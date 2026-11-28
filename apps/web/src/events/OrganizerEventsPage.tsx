@@ -236,8 +236,8 @@ export default function OrganizerEventsPage({ service }: { service: EventService
     search.current?.focus()
   }
   return (
-    <div className={styles.workspace}>
-    <main className={`${styles.page} ${styles.draftsPage}`}>
+    <div className={styles.workspace} data-organizer-workspace="">
+    <main className={`${styles.page} ${styles.draftsPage}`} data-organizer-page="">
       <header className={headerStyles.pageHeader}>
         <div>
           <h1 ref={title} tabIndex={-1}>My Events</h1>

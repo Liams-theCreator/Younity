@@ -433,8 +433,8 @@ function Editor({
   const selectedCategories =
     categories.data?.filter((option) => values.categoryIds.includes(option.id)) ?? []
   return (
-    <div className={styles.workspace}>
-      <main className={styles.page}>
+    <div className={styles.workspace} data-organizer-workspace="">
+      <main className={styles.page} data-organizer-page="">
         <header className={styles.pageHeader}>
           <div>
             <Link className={styles.back} to="/organizer/events" aria-label="Back to my events">
@@ -943,8 +943,8 @@ function SavedEditor({ id, service }: { id: string; service: EventServices }) {
   const resource = useEventResource(load)
   if (!resource.data)
     return (
-      <div className={styles.workspace}>
-      <main className={styles.page}>
+      <div className={styles.workspace} data-organizer-workspace="">
+      <main className={styles.page} data-organizer-page="">
         <section className={styles.card}>
           <Link to="/organizer/events">My events</Link>
           <EventState loading={resource.loading} error={resource.error} retry={resource.reload} />

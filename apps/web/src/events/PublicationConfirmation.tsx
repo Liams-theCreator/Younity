@@ -60,7 +60,7 @@ export default function PublicationConfirmation({ eventId, message, values }: {
   }
 
   return (
-    <div className={styles.workspace}>
+    <div className={styles.workspace} data-organizer-workspace="">
       <main className={`${styles.page} ${styles.confirmationPage}`}>
         <section className={styles.confirmationCard} aria-labelledby="publication-heading">
           <header className={styles.confirmationHeader}>

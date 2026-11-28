@@ -32,6 +32,14 @@ describe('account navigation after merging organizer and discovery pages', () =>
     },
   )
 
+  it('keeps the sidebar collapsed when navigating between organizer pages', async () => {
+    mount('/organizer/')
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
+    await userEvent.click(screen.getByRole('link', { name: 'My events' }))
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('link', { name: 'My events' })).toHaveAttribute('aria-current', 'page')
+  })
+
   it.each(['/organizer/', '/organizer/events'])('offers mobile navigation on %s', path => {
     mount(path)
     expect(screen.getByRole('button', { name: 'Open organizer navigation' })).toBeVisible()

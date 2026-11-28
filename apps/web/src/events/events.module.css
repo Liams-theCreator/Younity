@@ -486,9 +486,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (min-width: 1200px) {
-  .workspace { margin-left: 256px; }
-}
 @media (min-width: 768px) and (max-width: 1199px) {
   .navbar { width: 80px; }
   .navInner { padding: 24px 12px; align-items: center; }
@@ -499,7 +496,6 @@
   .accountTools { display: flex; justify-content: center; }
   .account { width: auto; }
   .accountMenu { left: calc(100% + 16px); right: auto; bottom: 0; }
-  .workspace { margin-left: 80px; }
   .page { padding: 24px; }
 }
 @media (max-width: 767px) {
@@ -510,4 +506,63 @@
   .pageHeader h1 { font-size: 28px; line-height: 36px; letter-spacing: -.015em; }
   .collectionAction { width: 100%; }
   .collectionAction .primaryLink { width: 100%; }
+}
+
+:global([data-organizer-workspace]) > :global([data-organizer-page]) {
+  max-width: 1440px;
+  padding-top: clamp(20px, 2.5vw, 32px);
+  padding-inline: clamp(16px, 2.5vw, 32px);
+}
+.navbar + :global([data-organizer-workspace]) {
+  margin-left: var(--organizer-sidebar-width, 0px);
+}
+@media (min-width: 768px) {
+  .navbar + :global([data-organizer-workspace]) { --organizer-sidebar-width: 80px; }
+}
+@media (min-width: 1200px) {
+  .navbar[data-organizer-sidebar='expanded'] + :global([data-organizer-workspace]) { --organizer-sidebar-width: 240px; }
+}
+.desktopBrandRow { display: contents; }
+.sidebarToggle { display: none; }
+@media (min-width: 1200px) {
+  .navbar[data-organizer-sidebar] { width: 240px; }
+  .navbar[data-organizer-sidebar] .navInner { padding: 22px 16px 16px; gap: 14px; }
+  .navbar[data-organizer-sidebar] .desktopBrandRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .navbar[data-organizer-sidebar] .brand { font-size: 20px; }
+  .navbar[data-organizer-sidebar] .navLinks { gap: 4px; }
+  .navbar[data-organizer-sidebar] .navLinks a { min-height: 42px; padding: 8px 10px; border-radius: 10px; }
+  .navbar[data-organizer-sidebar] .navLinks a .icon { font-size: 19px; }
+  .navbar[data-organizer-sidebar] .navLinks a[aria-current='page'] { background: #eef2ff; }
+  .navbar[data-organizer-sidebar] .sidebarToggle {
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    min-height: 40px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #52617a;
+    cursor: pointer;
+  }
+  .navbar[data-organizer-sidebar] .sidebarToggle:hover { background: #eef2ff; }
+  .navbar[data-organizer-sidebar='collapsed'] { width: 80px; }
+  .navbar[data-organizer-sidebar='collapsed'] .navInner { padding-inline: 12px; align-items: center; }
+  .navbar[data-organizer-sidebar='collapsed'] .desktopBrandRow { flex-direction: column; }
+  .navbar[data-organizer-sidebar='collapsed'] .navLinks a { justify-content: center; }
+  .navbar[data-organizer-sidebar='collapsed'] .navLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+  }
+  .navbar[data-organizer-sidebar='collapsed'] :is(.brandText, .workspacePill, .accountInfo, .account summary > .icon) { display: none; }
+  .navbar[data-organizer-sidebar='collapsed'] .accountTools { display: flex; justify-content: center; }
+  .navbar[data-organizer-sidebar='collapsed'] .account { width: auto; }
+  .navbar[data-organizer-sidebar='collapsed'] .accountMenu { left: calc(100% + 16px); right: auto; bottom: 0; }
 }

@@ -18,7 +18,7 @@ function mount(service: EventServices) {
 describe('organizer dashboard', () => {
   it('renders real zero metrics, empty sections, and working navigation', async () => {
     mount({ dashboard: vi.fn().mockResolvedValue(snapshot) })
-    expect(await screen.findByText('Campus club')).toBeVisible()
+    expect(await screen.findByTitle('Campus club')).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Organizer dashboard' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Your next event starts here' })).toBeVisible()
     const metrics = screen.getByRole('region', { name: 'Organization overview' })
@@ -53,7 +53,7 @@ describe('organizer dashboard', () => {
     mount({ dashboard })
     await screen.findByRole('alert')
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    await waitFor(() => expect(screen.getByText('Campus club')).toBeVisible())
+    await waitFor(() => expect(screen.getByTitle('Campus club')).toBeVisible())
     expect(dashboard).toHaveBeenCalledTimes(2)
   })
 })

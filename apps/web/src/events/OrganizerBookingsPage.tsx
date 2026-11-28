@@ -52,8 +52,8 @@ export default function OrganizerBookingsPage({ service }: { service: EventServi
     tabs.current[next]?.focus()
   }
   return (
-    <div className={styles.workspace}>
-    <main className={styles.page}>
+    <div className={styles.workspace} data-organizer-workspace="">
+    <main className={styles.page} data-organizer-page="">
       <header className={headerStyles.pageHeader}>
         <div>
           <h1 ref={title} tabIndex={-1}>Bookings</h1>

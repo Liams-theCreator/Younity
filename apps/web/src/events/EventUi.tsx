@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { EventUiError } from './model'
@@ -11,6 +11,7 @@ export function EventIcon({ name }: { name: string }) {
   )
 }
 export function OrganizerEventHeader() {
+  const [collapsed, setCollapsed] = useState(false)
   const { user, signOut } = useAuth()
   const menu = useRef<HTMLDialogElement>(null)
   const { pathname } = useLocation()
@@ -59,12 +60,23 @@ export function OrganizerEventHeader() {
           </div>
         </div>
       </dialog>
-    <header className={styles.navbar}>
+    <header className={styles.navbar} data-organizer-sidebar={collapsed ? 'collapsed' : 'expanded'}>
       <nav className={styles.navInner} aria-label="Organizer workspace">
-        <Link className={styles.brand} to="/organizer/events">
-          <EventIcon name="hub" />
-          <span className={styles.brandText}>Younity</span>
-        </Link>
+        <div className={styles.desktopBrandRow}>
+          <Link className={styles.brand} to="/organizer/events">
+            <EventIcon name="hub" />
+            <span className={styles.brandText}>Younity</span>
+          </Link>
+          <button
+            className={styles.sidebarToggle}
+            type="button"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed(value => !value)}
+          >
+            <EventIcon name={collapsed ? 'menu' : 'menu_open'} />
+          </button>
+        </div>
         <span className={styles.workspacePill}>
           <EventIcon name="account_balance" />
           Organizer workspace
