@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
-import { EventUiError, formatLabels, type DraftSummary, type EventServices } from './model'
+import { EventUiError, formatLabels, type DraftSummary, type EventServices, type ListedEventView } from './model'
 import { safeImageUrl } from './validation'
 import { useEventResource } from './useEventResource'
 import { EventIcon } from './EventUi'
 import styles from './events.module.css'
+import headerStyles from './reference-event.module.css'
+
+const viewLabels = { published: 'Published', drafts: 'Drafts', past: 'Past' } as const
+type EventView = ListedEventView | 'drafts'
+const views: EventView[] = ['published', 'drafts', 'past']
 
 function dateValue(value: string | null) {
   const timestamp = value ? Date.parse(value) : NaN
@@ -44,7 +49,8 @@ function DraftsLoading() {
   )
 }
 
-function DraftsError({ error, retry }: { error: EventUiError; retry: () => void }) {
+function DraftsError({ error, retry, isDraft }: { error: EventUiError; retry: () => void; isDraft: boolean }) {
+  const items = isDraft ? 'drafts' : 'events'
   const restricted = error.kind === 'forbidden'
   const missing = error.kind === 'not-found'
   return (
@@ -56,15 +62,15 @@ function DraftsError({ error, retry }: { error: EventUiError; retry: () => void 
             {restricted
               ? 'Access restricted'
               : missing
-                ? 'Drafts unavailable'
-                : 'Unable to load drafts'}
+                ? isDraft ? 'Drafts unavailable' : 'Events unavailable'
+                : `Unable to load ${items}`}
           </h3>
           <p role="alert">{error.message}</p>
         </div>
       </div>
       {!restricted && !missing && (
         <div className={styles.draftErrorActions}>
-          <p>Your saved drafts could not be loaded.</p>
+          <p>Your {items} could not be loaded.</p>
           <button type="button" onClick={retry}>
             <EventIcon name="refresh" />
             Retry connection
@@ -93,7 +99,8 @@ function DraftArtwork({ url }: { url: string | null }) {
   )
 }
 
-function DraftCard({ draft }: { draft: DraftSummary }) {
+function EventCard({ draft, view }: { draft: DraftSummary; view: EventView }) {
+  const isDraft = view === 'drafts'
   const [loadedAt] = useState(() => Date.now())
   const name = draft.title.trim() || 'Untitled event'
   const href = `/organizer/events/${encodeURIComponent(draft.id)}/edit`
@@ -108,8 +115,8 @@ function DraftCard({ draft }: { draft: DraftSummary }) {
       <div className={styles.draftContent}>
         <div className={styles.draftMeta}>
           <span className={styles.draftBadge}>
-            <EventIcon name="edit_note" />
-            Draft
+            <EventIcon name={isDraft ? 'edit_note' : 'event'} />
+            {isDraft ? 'Draft' : viewLabels[view]}
           </span>
           <span>
             {updated !== null ? (
@@ -131,14 +138,14 @@ function DraftCard({ draft }: { draft: DraftSummary }) {
           </span>
         </div>
         <h3>
-          <Link to={href}>{name}</Link>
+          {isDraft ? <Link to={href}>{name}</Link> : name}
         </h3>
         <div className={styles.draftDetails}>
           <span data-unset={start === null}>
             <EventIcon name={start === null ? 'schedule' : 'calendar_month'} />
             {start !== null ? (
               <>
-                Tentative:{' '}
+                {isDraft && 'Tentative: '}
                 <time dateTime={draft.startDate!}>
                   {new Date(start).toLocaleString('en-GB', {
                     dateStyle: 'medium',
@@ -159,14 +166,14 @@ function DraftCard({ draft }: { draft: DraftSummary }) {
           </span>
         </div>
       </div>
-      <Link
+      {isDraft && <Link
         className={`${styles.primaryLink} ${styles.continueLink}`}
         to={href}
         aria-label={`Continue editing ${name}`}
       >
         Continue editing
         <EventIcon name="arrow_forward" />
-      </Link>
+      </Link>}
     </li>
   )
 }
@@ -175,14 +182,24 @@ export default function OrganizerEventsPage({ service }: { service: EventService
   const { requestProtected } = useAuth()
   const title = useRef<HTMLHeadingElement>(null)
   const search = useRef<HTMLInputElement>(null)
+  const { state } = useLocation()
+  const [params, setParams] = useSearchParams()
+  const selectedView = params.get('view')
+  const view: EventView = selectedView === 'published' || selectedView === 'past' ? selectedView : 'drafts'
+  const isDraft = view === 'drafts'
+  const item = isDraft ? 'draft' : 'event'
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('modified')
   const load = useCallback(
     async (signal: AbortSignal) => {
+      if (view !== 'drafts') {
+        if (!service.listedEvents) throw new EventUiError('unavailable')
+        return service.listedEvents(view, { request: requestProtected, signal })
+      }
       if (!service.drafts) throw new EventUiError('unavailable')
       return service.drafts({ request: requestProtected, signal })
     },
-    [service, requestProtected],
+    [service, requestProtected, view],
   )
   const resource = useEventResource(load)
   useEffect(() => {
@@ -221,50 +238,57 @@ export default function OrganizerEventsPage({ service }: { service: EventService
   return (
     <div className={styles.workspace}>
     <main className={`${styles.page} ${styles.draftsPage}`}>
-      <header className={`${styles.pageHeader} ${styles.collectionHeader}`}>
+      <header className={headerStyles.pageHeader}>
         <div>
-          <h1 ref={title} tabIndex={-1}>
-            My Events
-          </h1>
-          <p>Good things start with a gathering. Pick up where you left off.</p>
+          <h1 ref={title} tabIndex={-1}>My Events</h1>
+          <p className={headerStyles.introduction}>Manage your published events, drafts, and past events.</p>
         </div>
-        <div className={styles.collectionAction}>
-          <Link className={styles.primaryLink} to="/organizer/events/new">
-            <EventIcon name="add" />
-            Create event
-          </Link>
-        </div>
+        <Link className={headerStyles.headerLink} to="/organizer/events/new">
+          <EventIcon name="add" /> Create event
+        </Link>
       </header>
+      {isDraft && state?.draftSaved === true && <p className={styles.notice} role="status">Draft saved.</p>}
       <section aria-labelledby="saved-drafts" aria-busy={resource.loading}>
         <h2 id="saved-drafts" className={styles.srOnly}>
-          Saved drafts
+          {isDraft ? 'Saved drafts' : `${viewLabels[view]} events`}
         </h2>
         <div className={styles.draftsToolbar}>
           <div
             className={`${styles.tabs} ${styles.eventViews}`}
             role="group"
             aria-label="Event views"
-            aria-describedby="event-views-note"
           >
-            <button type="button" disabled>
-              Published
-            </button>
-            <button type="button" aria-pressed="true">
-              Drafts{' '}
-              {resource.data && <span className={styles.draftCount}>{resource.data.length}</span>}
-            </button>
-            <button type="button" disabled>
-              Past
-            </button>
+            {views.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={view === option}
+                onClick={() => {
+                  if (view === option) return
+                  setParams((current) => {
+                    const next = new URLSearchParams(current)
+                    if (option === 'drafts') next.delete('view')
+                    else next.set('view', option)
+                    return next
+                  })
+                  setQuery('')
+                }}
+              >
+                {viewLabels[option]}{' '}
+                {view === option && resource.data && (
+                  <span className={styles.draftCount}>{resource.data.length}</span>
+                )}
+              </button>
+            ))}
           </div>
           <div className={styles.draftFilters}>
             <label className={styles.searchField}>
-              <span className={styles.srOnly}>Search saved drafts</span>
+              <span className={styles.srOnly}>{isDraft ? 'Search saved drafts' : 'Search events'}</span>
               <EventIcon name="search" />
               <input
                 ref={search}
                 type="search"
-                placeholder="Search saved drafts…"
+                placeholder={isDraft ? 'Search saved drafts…' : 'Search events…'}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 disabled={!resource.data?.length}
@@ -272,7 +296,7 @@ export default function OrganizerEventsPage({ service }: { service: EventService
               />
             </label>
             <label className={styles.draftSort}>
-              <span className={styles.srOnly}>Sort drafts</span>
+              <span className={styles.srOnly}>{`Sort ${item}s`}</span>
               <EventIcon name="sort" />
               <select
                 value={sort}
@@ -287,7 +311,7 @@ export default function OrganizerEventsPage({ service }: { service: EventService
             </label>
             <button
               type="button"
-              aria-label="Refresh drafts"
+              aria-label={`Refresh ${item}s`}
               onClick={resource.reload}
               disabled={resource.loading}
               className={styles.refreshDrafts}
@@ -296,35 +320,32 @@ export default function OrganizerEventsPage({ service }: { service: EventService
             </button>
           </div>
         </div>
-        <p id="event-views-note" className={styles.viewNote}>
-          Published and past events are not available yet.
-        </p>
-        <div id="draft-results">
+        <div id="draft-results" className={styles.eventResults}>
           {resource.loading && <DraftsLoading />}
-          {resource.error && <DraftsError error={resource.error} retry={resource.reload} />}
+          {resource.error && <DraftsError error={resource.error} retry={resource.reload} isDraft={isDraft} />}
           {resource.data?.length === 0 && (
             <div className={`${styles.card} ${styles.draftEmpty}`}>
               <div className={styles.emptyIcon}>
                 <EventIcon name="calendar_add_on" />
               </div>
-              <h3>No drafts in progress</h3>
-              <p>Your saved event drafts will appear here, ready for you to continue editing.</p>
-              <Link className={styles.primaryLink} to="/organizer/events/new">
+              <h3>{isDraft ? 'No drafts in progress' : `No ${view} events`}</h3>
+              {isDraft && <p>Your saved event drafts will appear here, ready for you to continue editing.</p>}
+              {isDraft && <Link className={styles.primaryLink} to="/organizer/events/new">
                 <EventIcon name="add" />
                 Create your first event
-              </Link>
+              </Link>}
             </div>
           )}
           {resource.data && resource.data.length > 0 && (
             <>
               <p className={styles.srOnly} role="status">
-                {drafts.length} {drafts.length === 1 ? 'draft' : 'drafts'}
+                {drafts.length} {item}{drafts.length === 1 ? '' : 's'}
                 {term ? ' matching your search' : ' available'}.
               </p>
               {drafts.length ? (
                 <ul className={styles.draftList}>
                   {drafts.map((draft) => (
-                    <DraftCard key={draft.id} draft={draft} />
+                    <EventCard key={draft.id} draft={draft} view={view} />
                   ))}
                 </ul>
               ) : (
@@ -332,7 +353,7 @@ export default function OrganizerEventsPage({ service }: { service: EventService
                   <div className={styles.emptyIcon}>
                     <EventIcon name="search_off" />
                   </div>
-                  <h3>No matching drafts</h3>
+                  <h3>No matching {item}s</h3>
                   <p>Try another title, format or location.</p>
                   <button type="button" onClick={clearSearch}>
                     Clear search

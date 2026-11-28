@@ -6,10 +6,22 @@ import { EventUiError, formatLabels, type EventServices } from '../events/model'
 import { useEventResource } from '../events/useEventResource'
 import { safeImageUrl } from '../events/validation'
 import styles from './OrganizerDashboardPage.module.css'
+import headerStyles from '../events/reference-event.module.css'
 
 function dateText(value: string) {
   return new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 }
+const eventDates = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' })
+const shortMonth = new Intl.DateTimeFormat('en-GB', { month: 'short' })
+
+function scheduleText(start: string, end: string) {
+  const first = new Date(start)
+  const last = new Date(end)
+  const allDay = first.getHours() === 0 && first.getMinutes() === 0 &&
+    last.getHours() === 23 && last.getMinutes() === 59
+  return allDay ? eventDates.formatRange(first, last) : dateText(start)
+}
+
 export default function OrganizerDashboardPage({ service }: { service: EventServices }) {
   const { user, requestProtected } = useAuth()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -21,29 +33,30 @@ export default function OrganizerDashboardPage({ service }: { service: EventServ
   const data = resource.data
   useEffect(() => { heading.current?.focus() }, [])
   const metrics = [
-    { label: 'Active events', value: data?.metrics.activeEvents, icon: 'event_available', detail: 'Upcoming and ongoing events' },
-    { label: 'Confirmed bookings', value: data?.metrics.confirmedBookings, icon: 'how_to_reg', detail: 'Across your organization’s events' },
-    { label: 'Capacity utilization', value: data?.metrics.capacityUtilization, icon: 'pie_chart', detail: 'Active events with a set capacity', percent: true },
-    { label: 'Event drafts', value: data?.metrics.draftCount, icon: 'edit_note', detail: 'Saved and ready to continue' },
+    { tone: 'blue', label: 'Active events', value: data?.metrics.activeEvents, icon: 'event_available', detail: 'Upcoming and ongoing events' },
+    { tone: 'teal', label: 'Confirmed bookings', value: data?.metrics.confirmedBookings, icon: 'how_to_reg', detail: 'Across your organization’s events' },
+    { tone: 'violet', label: 'Capacity utilization', value: data?.metrics.capacityUtilization, icon: 'pie_chart', detail: 'Active events with a set capacity', percent: true },
+    { tone: 'amber', label: 'Event drafts', value: data?.metrics.draftCount, icon: 'edit_note', detail: 'Saved and ready to continue' },
   ]
   return (
     <div className={styles.workspace}>
-      <main className={styles.page}>
-        <header className={styles.welcome}>
+      <div className={styles.page}>
+        <header className={headerStyles.pageHeader}>
           <div>
-            <span className={styles.verified}><EventIcon name="verified" />{data?.organizationName || 'Approved organization'}</span>
+            <span className={styles.verified}>
+              <EventIcon name="verified" />{data?.organizationName || 'Approved organization'}
+            </span>
             <h1 ref={heading} tabIndex={-1}>Organizer dashboard</h1>
-            <p>Welcome, <strong>{data?.organizerName || user?.email}</strong>. Plan your next student event and follow your community’s activity.</p>
+            <p className={headerStyles.introduction}>Welcome back, <strong>{data?.organizerName || user?.email}</strong>.</p>
           </div>
-          <div className={styles.actions} aria-label="Dashboard actions">
-            <Link className={styles.primary} to="/organizer/events/new"><EventIcon name="add" />Create event</Link>
-            <Link to="/organizer/events"><EventIcon name="calendar_today" />My events</Link>
-            <Link to="/organizer/bookings"><EventIcon name="group" />Bookings</Link>
-          </div>
+          <Link className={headerStyles.headerLink} to="/organizer/events/new">
+            <EventIcon name="add" /> Create event
+          </Link>
         </header>
+        <main>
         <section className={styles.metrics} aria-label="Organization overview" aria-busy={resource.loading}>
           {metrics.map(metric => (
-            <article className={styles.metric} key={metric.label}>
+            <article className={styles.metric} data-tone={metric.tone} key={metric.label}>
               <div><h2>{metric.label}</h2><span className={styles.metricIcon}><EventIcon name={metric.icon} /></span></div>
               <strong className={styles.value}>{resource.loading ? '…' : metric.value == null ? '—' : `${metric.value.toLocaleString('en-GB')}${metric.percent ? '%' : ''}`}</strong>
               {metric.percent && metric.value != null && <div className={styles.meter} role="meter" aria-label="Capacity utilization" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, metric.value)} aria-valuetext={`${metric.value}%`}><i style={{ width: `${Math.min(100, metric.value)}%` }} /></div>}
@@ -56,17 +69,24 @@ export default function OrganizerDashboardPage({ service }: { service: EventServ
           <div className={styles.columns}>
             <div className={styles.mainColumn}>
               <section className={styles.panel} aria-labelledby="upcoming-events">
-                <div className={styles.sectionHeading}><h2 id="upcoming-events"><EventIcon name="calendar_month" />Upcoming events &amp; schedule</h2><Link to="/organizer/events">View events<EventIcon name="arrow_forward" /></Link></div>
+                <div className={styles.sectionHeading}><h2 id="upcoming-events"><EventIcon name="calendar_month" />Upcoming events</h2><Link to="/organizer/events?view=published">View published events<EventIcon name="arrow_forward" /></Link></div>
                 {data.upcomingEvents.length === 0 ? (
                   <div className={styles.empty}><EventIcon name="event_available" /><h3>Your next event starts here</h3><p>Upcoming published events will appear in your schedule.</p><Link to="/organizer/events/new">Create an event<EventIcon name="arrow_forward" /></Link></div>
                 ) : (
                   <ul className={styles.eventList}>{data.upcomingEvents.map(event => {
                     const image = safeImageUrl(event.imageUrl || '')
+                    const date = new Date(event.startDate)
                     return <li className={styles.eventCard} key={event.id}>
-                      <div className={styles.eventImage}>{image ? <img src={image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true }} /> : <EventIcon name="event" />}</div>
+                      <div className={styles.eventImage}>
+                        <span className={styles.dateTile} aria-hidden="true">
+                          <strong>{date.getDate()}</strong>
+                          <span>{shortMonth.format(date)}</span>
+                        </span>
+                        {image && <img src={image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true }} />}
+                      </div>
                       <div className={styles.eventBody}>
-                        <span className={styles.format}>{formatLabels[event.format]}</span><h3>{event.title}</h3>
-                        <p><EventIcon name="schedule" /><time dateTime={event.startDate}>{dateText(event.startDate)}</time></p>
+                        <span className={styles.format} data-format={event.format}>{formatLabels[event.format]}</span><h3>{event.title}</h3>
+                        <p><EventIcon name="schedule" /><time dateTime={event.startDate}>{scheduleText(event.startDate, event.endDate)}</time></p>
                         {event.location && <p><EventIcon name="pin_drop" />{event.location}</p>}
                         <div className={styles.eventFooter}><span><strong>{event.confirmedCount}</strong> confirmed{event.capacity !== null ? ` / ${event.capacity} capacity` : ''}</span><Link to="/organizer/bookings">Bookings<EventIcon name="arrow_forward" /></Link></div>
                       </div>
@@ -94,18 +114,11 @@ export default function OrganizerDashboardPage({ service }: { service: EventServ
                 )}
                 <Link className={styles.panelLink} to="/organizer/bookings">View booking directory<EventIcon name="chevron_right" /></Link>
               </section>
-              <section className={styles.panel} aria-labelledby="workspace-tools">
-                <div className={styles.sectionHeading}><h2 id="workspace-tools"><EventIcon name="auto_stories" />Workspace tools</h2></div>
-                <div className={styles.tools}>
-                  <Link to="/organizer/events/new"><EventIcon name="add_circle" /><span><strong>Create an event</strong><small>Details, schedule and event picture</small></span><EventIcon name="arrow_forward" /></Link>
-                  <Link to="/organizer/events"><EventIcon name="edit_calendar" /><span><strong>Manage your events</strong><small>Find drafts and continue editing</small></span><EventIcon name="arrow_forward" /></Link>
-                  <Link to="/organizer/bookings"><EventIcon name="confirmation_number" /><span><strong>Review bookings</strong><small>Confirmed and cancelled attendees</small></span><EventIcon name="arrow_forward" /></Link>
-                </div>
-              </section>
             </div>
           </div>
         )}
-      </main>
+        </main>
+      </div>
     </div>
   )
 }

@@ -23,24 +23,30 @@ export function ReferenceCover({ value, alt }: { value: string; alt: string }) {
 export default function ReferencePreview({
   values,
   categories,
+  showBannerLink,
 }: {
   values: EventValues
   categories: CategoryOption[]
+  showBannerLink: boolean
 }) {
   const { user } = useAuth()
   const date = values.startDate ? new Date(values.startDate) : null
   const end = values.endDate ? new Date(values.endDate) : null
   const valid = date && Number.isFinite(date.getTime())
-  const endValid = end && Number.isFinite(end.getTime()) && valid && end > date
+  const formatDate = (value: Date) => value.toLocaleDateString('en-GB', {
+    weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
+  })
+  const endOnDifferentDay = end && Number.isFinite(end.getTime()) &&
+    values.startDate.slice(0, 10) !== values.endDate.slice(0, 10)
   const category = categories.find((option) => option.id === values.categoryIds[0])?.label
   return (
-    <aside className={styles.preview} aria-label="Event preview">
+    <aside id="event-preview" className={styles.preview} aria-label="Event preview" tabIndex={-1}>
       <div className={styles.previewTop}>
         <span>
           <i aria-hidden="true" />
-          Live preview · Attendee view
+          Live preview
         </span>
-        <EventIcon name="visibility" />
+        <span className={styles.previewView}>Attendee view</span>
       </div>
       <div className={styles.previewMedia}>
         <ReferenceCover value={values.imageUrl} alt="Event banner preview" />
@@ -58,30 +64,29 @@ export default function ReferencePreview({
           <EventIcon name="event" />
           {valid ? (
             <span>
-              {date
-                .toLocaleDateString('en-GB', { weekday: 'short', month: 'short', day: 'numeric' })
-                .toUpperCase()}{' '}
-              · {date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
-              {endValid &&
-                ` – ${end.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`}
+              {formatDate(date)}
+              {endOnDifferentDay && ` – ${formatDate(end)}`}
             </span>
           ) : (
             'Choose an event schedule'
           )}
         </p>
         <h2>{values.title.trim() || 'Your event title'}</h2>
-        <p className={styles.previewOrganizer}>
-          <EventIcon name="verified" />
-          {user?.email}
-        </p>
+        {user?.email && (
+          <p className={styles.previewOrganizer}>
+            <EventIcon name="verified" />
+            {user.email}
+          </p>
+        )}
+        {values.description.trim() && <p className={styles.previewDescription}>{values.description.trim()}</p>}
         <div className={styles.previewPills}>
           <span>
             <EventIcon name="pin_drop" />
             {values.format ? formatLabels[values.format] : 'Choose a format'}
             {values.format !== 'ONLINE' && values.location ? ` · ${values.location}` : ''}
-            {values.room ? ` · ${values.room}` : ''}
+            {values.format !== 'ONLINE' && values.room ? ` · ${values.room}` : ''}
           </span>
-          {values.campus && <span>{values.campus}</span>}
+          {values.format !== 'ONLINE' && values.campus && <span>{values.campus}</span>}
         </div>
         <div className={styles.capacityPreview}>
           <div>
@@ -91,17 +96,17 @@ export default function ReferencePreview({
             </span>
             <strong>{values.capacity || 'Not set'}</strong>
           </div>
-          <div className={styles.capacityTrack} aria-hidden="true" />
-          <p>Preview only · Attendance is not shown</p>
         </div>
         <button type="button" className={styles.primary} disabled>
-          RSVP to Event
+          {values.registrationMode === 'EXTERNAL' ? 'Register for event' : 'RSVP to Event'}
           <EventIcon name="arrow_forward" />
         </button>
       </div>
-      <div className={styles.previewFooter}>
-        {values.imageUrl ? 'Your event, as students will see it.' : 'Example artwork · Add a banner to make it yours.'}
-      </div>
+      {!values.imageUrl && (
+        <div className={styles.previewFooter}>
+          Example image.{showBannerLink && <> <a href="#event-banner-heading">Add a banner</a></>}
+        </div>
+      )}
     </aside>
   )
 }

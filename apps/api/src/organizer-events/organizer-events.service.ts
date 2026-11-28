@@ -22,6 +22,36 @@ import { UpdateOrganizerEventDto } from './dto/update-organizer-event.dto.js';
 export class OrganizerEventsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async listDrafts(userId: string) {
+    return { drafts: await this.listEvents(userId, { status: EventStatus.DRAFT }) };
+  }
+
+  async listPublished(userId: string, view: 'published' | 'past') {
+    const now = new Date();
+    const status = { in: [EventStatus.PUBLISHED, EventStatus.FULL] };
+    const filter: Prisma.EventWhereInput = view === 'published'
+      ? { status, endDate: { gt: now } }
+      : { OR: [{ status: EventStatus.COMPLETED }, { status, endDate: { lte: now } }] };
+    return { events: await this.listEvents(userId, filter) };
+  }
+
+  private async listEvents(userId: string, filter: Prisma.EventWhereInput) {
+    await this.approvedOrganization(userId);
+    return this.prisma.event.findMany({
+      where: { ...this.ownedEvent(userId), ...filter },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        title: true,
+        updatedAt: true,
+        startDate: true,
+        format: true,
+        location: true,
+        imageUrl: true,
+      },
+    });
+  }
+
   create(userId: string, dto: CreateOrganizerEventDto) {
     return this.createEvent(userId, dto, EventStatus.DRAFT);
   }
@@ -53,18 +83,7 @@ export class OrganizerEventsService {
     dto: CreateOrganizerEventDto,
     status: EventStatus,
   ) {
-    const organization = await this.prisma.organization.findFirst({
-      where: {
-        ownerId: userId,
-        verificationStatus: VerificationStatus.APPROVED,
-      },
-      select: { id: true },
-    });
-
-    if (!organization) {
-      throw new ForbiddenException('An approved organization is required');
-    }
-
+    const organization = await this.approvedOrganization(userId);
     const data = this.eventData(dto);
     this.validateDates(
       data.startDate!,
@@ -274,6 +293,20 @@ export class OrganizerEventsService {
       ...fields,
       categoryIds: categories.map((link) => link.categoryId),
     };
+  }
+
+  private async approvedOrganization(userId: string) {
+    const organization = await this.prisma.organization.findFirst({
+      where: {
+        ownerId: userId,
+        verificationStatus: VerificationStatus.APPROVED,
+      },
+      select: { id: true },
+    });
+    if (!organization) {
+      throw new ForbiddenException('An approved organization is required');
+    }
+    return organization;
   }
 
   private ownedEvent(userId: string) {

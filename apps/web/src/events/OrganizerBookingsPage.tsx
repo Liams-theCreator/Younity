@@ -4,6 +4,7 @@ import { EventUiError, type EventServices } from './model'
 import { useEventResource } from './useEventResource'
 import { EventIcon } from './EventUi'
 import styles from './simple-events.module.css'
+import headerStyles from './reference-event.module.css'
 
 const statuses = ['CONFIRMED', 'CANCELLED'] as const
 function dateText(value: string | null | undefined) {
@@ -53,14 +54,10 @@ export default function OrganizerBookingsPage({ service }: { service: EventServi
   return (
     <div className={styles.workspace}>
     <main className={styles.page}>
-      <header className={styles.headingRow}>
+      <header className={headerStyles.pageHeader}>
         <div>
-          <h1 ref={title} tabIndex={-1}>
-            Bookings
-          </h1>
-          <p className={styles.introduction}>
-            The people behind every gathering. Keep track of who’s coming.
-          </p>
+          <h1 ref={title} tabIndex={-1}>Bookings</h1>
+          <p className={headerStyles.introduction}>Track confirmed and cancelled bookings across your events.</p>
         </div>
       </header>
       <section className={styles.card} aria-label="Event bookings">

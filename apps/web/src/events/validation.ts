@@ -12,6 +12,21 @@ export function safeImageUrl(value: string) {
 function timestamp(value: string) {
   return value ? new Date(value).getTime() : NaN
 }
+const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/
+const calendarDate = /^\d{4}-\d{2}-\d{2}$/
+
+export function registrationDeadlineTime(value: string, start: string) {
+  if (dateTime.test(value)) return timestamp(value)
+  if (!calendarDate.test(value)) return NaN
+
+  const day = new Date(value + 'T00:00:00Z')
+  if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== value) return NaN
+
+  // A deadline on the event day closes when the event starts.
+  if (start.slice(0, 10) === value && Number.isFinite(timestamp(start))) return timestamp(start)
+  return timestamp(value + 'T23:59:59.999')
+}
+
 export function validateEvent(
   values: EventValues,
   intent: 'draft' | 'publish',
@@ -29,14 +44,10 @@ export function validateEvent(
     Array.from(values.description).length > rules.descriptionMaxLength
   )
     errors.description = `Use at most ${rules.descriptionMaxLength} characters.`
-  for (const field of [
-    'startDate',
-    'endDate',
-    ...(values.registrationMode === 'AUTOMATIC' || rules.draftCoreRequired ? (['registrationDeadline'] as const) : []),
-  ] as const) {
+  for (const field of ['startDate', 'endDate'] as const) {
     if (
       values[field] &&
-      (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(values[field]) ||
+      (!dateTime.test(values[field]) ||
         !Number.isFinite(timestamp(values[field])))
     )
       errors[field] = 'Enter a valid date and time.'
@@ -47,13 +58,13 @@ export function validateEvent(
     timestamp(values.endDate) <= timestamp(values.startDate)
   )
     errors.endDate = 'The end must be after the start.'
-  if (
-    (values.registrationMode === 'AUTOMATIC' || rules.draftCoreRequired) &&
-    values.registrationDeadline &&
-    values.startDate &&
-    timestamp(values.registrationDeadline) > timestamp(values.startDate)
-  )
-    errors.registrationDeadline = 'The deadline must not be after the event starts.'
+  if ((values.registrationMode === 'AUTOMATIC' || rules.draftCoreRequired) && values.registrationDeadline) {
+    const deadline = registrationDeadlineTime(values.registrationDeadline, values.startDate)
+    if (!Number.isFinite(deadline))
+      errors.registrationDeadline = 'Enter a valid date.'
+    else if (deadline > timestamp(values.startDate))
+      errors.registrationDeadline = 'The deadline must not be after the event starts.'
+  }
   if (
     values.capacity &&
     (!/^[1-9]\d*$/.test(values.capacity) || !Number.isSafeInteger(Number(values.capacity)))

@@ -28,16 +28,36 @@ export function OrganizerEventHeader() {
       <dialog ref={menu} className={styles.mobileDialog} aria-label="Organizer navigation" onClick={(event) => {
         if (event.target === event.currentTarget) menu.current?.close()
       }}>
-        <button type="button" aria-label="Close organizer navigation" onClick={() => menu.current?.close()}>
-          <EventIcon name="close" />
-        </button>
-        <nav aria-label="Mobile organizer workspace">
-          <Link to="/organizer/events" aria-current={eventsCurrent ? 'page' : undefined} onClick={() => menu.current?.close()}><EventIcon name="calendar_month" />My events</Link>
-          <NavLink to="/organizer/events/new" onClick={() => menu.current?.close()}><EventIcon name="add_circle" />Create event</NavLink>
-          <NavLink to="/organizer/bookings" onClick={() => menu.current?.close()}><EventIcon name="confirmation_number" />Bookings</NavLink>
-          <NavLink to="/organizer/" end onClick={() => menu.current?.close()}><EventIcon name="dashboard" />Dashboard</NavLink>
-          <button type="button" onClick={() => { void signOut().catch(() => undefined) }}>Sign out</button>
-        </nav>
+        <div className={styles.drawerBody}>
+          <div className={styles.drawerHeading}>
+            <div className={styles.drawerIdentity}>
+              <span className={styles.drawerMark}><EventIcon name="hub" /></span>
+              <div>
+                <strong>Younity</strong>
+                <span className={styles.drawerWorkspace}>Organizer workspace</span>
+              </div>
+            </div>
+            <button type="button" aria-label="Close organizer navigation" onClick={() => menu.current?.close()}>
+              <EventIcon name="close" />
+            </button>
+          </div>
+          <nav aria-label="Mobile organizer workspace">
+            <NavLink to="/organizer/" end onClick={() => menu.current?.close()}><EventIcon name="dashboard" />Dashboard</NavLink>
+            <Link to="/organizer/events" aria-current={eventsCurrent ? 'page' : undefined} onClick={() => menu.current?.close()}><EventIcon name="calendar_month" />My events</Link>
+            <NavLink to="/organizer/events/new" onClick={() => menu.current?.close()}><EventIcon name="add_circle" />Create event</NavLink>
+            <NavLink to="/organizer/bookings" onClick={() => menu.current?.close()}><EventIcon name="confirmation_number" />Bookings</NavLink>
+          </nav>
+          <div className={styles.drawerAccount}>
+            <span className={styles.drawerAvatar} aria-hidden="true">{user?.email.slice(0, 1).toUpperCase()}</span>
+            <div>
+              <strong>Organizer account</strong>
+              {user?.email && <span title={user.email}>{user.email}</span>}
+            </div>
+            <button type="button" aria-label="Sign out" onClick={() => { void signOut().catch(() => undefined) }}>
+              <EventIcon name="logout" />
+            </button>
+          </div>
+        </div>
       </dialog>
     <header className={styles.navbar}>
       <nav className={styles.navInner} aria-label="Organizer workspace">

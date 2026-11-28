@@ -16,3 +16,6 @@ __pycache__/
 
 # Locally uploaded event banners
 /apps/api/uploads/
+
+# Local test account provisioning
+/create-local-accounts.sh
