@@ -14,7 +14,7 @@ const request = vi.mocked(apiRequest)
 const event: EventDetail = {
   id: 'event-1', title: 'Workshop', description: 'A workshop', organization: { id: 'org', name: 'Club' },
   startDate: '2099-01-03T10:00:00Z', endDate: '2099-01-03T12:00:00Z', format: 'ONLINE',
-  location: null, categories: [{ id: 'category', name: 'AI', slug: 'ai' }],
+  location: null, imageUrl: null, categories: [{ id: 'category', name: 'AI', slug: 'ai' }],
   registrationMode: 'AUTOMATIC', registrationDeadline: '2099-01-02T10:00:00Z',
   availability: 'OPEN', externalRegistrationUrl: null,
 }
