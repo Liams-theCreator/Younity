@@ -52,11 +52,13 @@ export type EventRules = {
 }
 // Bounds/options reflect the current Prisma schema, not a final publish policy.
 export const baselineRules: EventRules = {
+  capacityMax: 1000,
   titleMaxLength: 255,
   categoryRequired: false,
   automaticDeadlineRequired: false,
 }
 export type CategoryOption = { id: string; label: string }
+export type ListedEventView = 'published' | 'past'
 export type DraftSummary = {
   id: string
   title: string
@@ -110,6 +112,7 @@ export type EventServices = {
   // Owner-supplied upload integration; this does not specify an HTTP endpoint.
   uploadBanner?: (file: File, context: EventContext) => Promise<{ url: string }>
   drafts?: (context: EventContext) => Promise<DraftSummary[]>
+  listedEvents?: (view: ListedEventView, context: EventContext) => Promise<DraftSummary[]>
   draft?: (id: string, context: EventContext) => Promise<EventDraft>
   // Abdellah owns implementation of these callbacks; no second write client.
   saveDraft?: (
@@ -119,7 +122,7 @@ export type EventServices = {
   publish?: (
     input: { id?: string; values: EventValues },
     context: EventContext,
-  ) => Promise<{ message: string }>
+  ) => Promise<{ message: string; eventId?: string }>
   bookings?: (
     selection: { status: 'CONFIRMED' | 'CANCELLED'; page: string | null },
     context: EventContext,

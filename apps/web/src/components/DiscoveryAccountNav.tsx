@@ -10,7 +10,7 @@ const accountLabels: Record<AuthDestination, string> = {
   '/organizer/pending': 'Application status',
   '/organizer/status': 'Application status',
   '/organizer/approved': 'Application decision',
-  '/organizer/dashboard': 'Organizer dashboard',
+  '/organizer/': 'Organizer dashboard',
   '/admin/applications': 'Application reviews',
 }
 

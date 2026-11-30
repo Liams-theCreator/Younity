@@ -72,7 +72,8 @@ export class CreateOrganizerEventDto {
 
   @ApiPropertyOptional({ maxLength: 500, nullable: true })
   @IsOptional()
-  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  // Uploaded banners use the frontend origin, which can be localhost.
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true, require_tld: false, disallow_auth: true })
   @MaxLength(500)
   imageUrl?: string | null;
 
@@ -81,11 +82,11 @@ export class CreateOrganizerEventDto {
   @IsDateString({ strict: true })
   registrationDeadline?: string | null;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 2147483647, nullable: true })
+  @ApiPropertyOptional({ minimum: 1, maximum: 1000, nullable: true })
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(2147483647)
+  @Max(1000)
   capacity?: number | null;
 
   @ApiPropertyOptional({ maxLength: 500, nullable: true })

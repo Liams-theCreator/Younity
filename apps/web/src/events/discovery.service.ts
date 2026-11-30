@@ -1,4 +1,5 @@
 import { apiRequest } from '../api/client'
+import { safeImageUrl } from './validation'
 import {
   EventsError, formats, type Category, type EventSummary,
   type EventDetail, type EventResults, type Booking,
@@ -49,6 +50,7 @@ function summary(value: unknown): EventSummary {
     organization: { id: text(organization.id), name: text(organization.name) },
     startDate, endDate, format: row.format as EventSummary['format'],
     location: nullableText(row.location), categories: tags,
+    imageUrl: typeof row.imageUrl === 'string' ? safeImageUrl(row.imageUrl) : null,
     registrationMode: row.registrationMode as EventSummary['registrationMode'],
     registrationDeadline, availability: row.availability as EventSummary['availability'],
   }

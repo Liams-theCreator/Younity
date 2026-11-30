@@ -10,6 +10,7 @@ export type EventSummary = {
   endDate: string
   format: EventFormat
   location: string | null
+  imageUrl: string | null
   categories: Category[]
   registrationMode: 'AUTOMATIC' | 'EXTERNAL'
   registrationDeadline: string | null

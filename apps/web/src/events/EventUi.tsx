@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { EventUiError } from './model'
@@ -11,6 +11,7 @@ export function EventIcon({ name }: { name: string }) {
   )
 }
 export function OrganizerEventHeader() {
+  const [collapsed, setCollapsed] = useState(false)
   const { user, signOut } = useAuth()
   const menu = useRef<HTMLDialogElement>(null)
   const { pathname } = useLocation()
@@ -28,29 +29,60 @@ export function OrganizerEventHeader() {
       <dialog ref={menu} className={styles.mobileDialog} aria-label="Organizer navigation" onClick={(event) => {
         if (event.target === event.currentTarget) menu.current?.close()
       }}>
-        <button type="button" aria-label="Close organizer navigation" onClick={() => menu.current?.close()}>
-          <EventIcon name="close" />
-        </button>
-        <nav aria-label="Mobile organizer workspace">
-          <Link to="/organizer/events" aria-current={eventsCurrent ? 'page' : undefined} onClick={() => menu.current?.close()}><EventIcon name="calendar_month" />My events</Link>
-          <NavLink to="/organizer/events/new" onClick={() => menu.current?.close()}><EventIcon name="add_circle" />Create event</NavLink>
-          <NavLink to="/organizer/bookings" onClick={() => menu.current?.close()}><EventIcon name="confirmation_number" />Bookings</NavLink>
-          <NavLink to="/organizer/dashboard" onClick={() => menu.current?.close()}><EventIcon name="dashboard" />Dashboard</NavLink>
-          <button type="button" onClick={() => { void signOut().catch(() => undefined) }}>Sign out</button>
-        </nav>
+        <div className={styles.drawerBody}>
+          <div className={styles.drawerHeading}>
+            <div className={styles.drawerIdentity}>
+              <span className={styles.drawerMark}><EventIcon name="hub" /></span>
+              <div>
+                <strong>Younity</strong>
+                <span className={styles.drawerWorkspace}>Organizer workspace</span>
+              </div>
+            </div>
+            <button type="button" aria-label="Close organizer navigation" onClick={() => menu.current?.close()}>
+              <EventIcon name="close" />
+            </button>
+          </div>
+          <nav aria-label="Mobile organizer workspace">
+            <NavLink to="/organizer/" end onClick={() => menu.current?.close()}><EventIcon name="dashboard" />Dashboard</NavLink>
+            <Link to="/organizer/events" aria-current={eventsCurrent ? 'page' : undefined} onClick={() => menu.current?.close()}><EventIcon name="calendar_month" />My events</Link>
+            <NavLink to="/organizer/events/new" onClick={() => menu.current?.close()}><EventIcon name="add_circle" />Create event</NavLink>
+            <NavLink to="/organizer/bookings" onClick={() => menu.current?.close()}><EventIcon name="confirmation_number" />Bookings</NavLink>
+          </nav>
+          <div className={styles.drawerAccount}>
+            <span className={styles.drawerAvatar} aria-hidden="true">{user?.email.slice(0, 1).toUpperCase()}</span>
+            <div>
+              <strong>Organizer account</strong>
+              {user?.email && <span title={user.email}>{user.email}</span>}
+            </div>
+            <button type="button" aria-label="Sign out" onClick={() => { void signOut().catch(() => undefined) }}>
+              <EventIcon name="logout" />
+            </button>
+          </div>
+        </div>
       </dialog>
-    <header className={styles.navbar}>
+    <header className={styles.navbar} data-organizer-sidebar={collapsed ? 'collapsed' : 'expanded'}>
       <nav className={styles.navInner} aria-label="Organizer workspace">
-        <Link className={styles.brand} to="/organizer/events">
-          <EventIcon name="hub" />
-          <span className={styles.brandText}>Younity</span>
-        </Link>
+        <div className={styles.desktopBrandRow}>
+          <Link className={styles.brand} to="/organizer/events">
+            <EventIcon name="hub" />
+            <span className={styles.brandText}>Younity</span>
+          </Link>
+          <button
+            className={styles.sidebarToggle}
+            type="button"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed(value => !value)}
+          >
+            <EventIcon name={collapsed ? 'menu' : 'menu_open'} />
+          </button>
+        </div>
         <span className={styles.workspacePill}>
           <EventIcon name="account_balance" />
           Organizer workspace
         </span>
         <div className={styles.navLinks}>
-          <NavLink to="/organizer/dashboard" title="Dashboard"><EventIcon name="dashboard" /><span className={styles.navLabel}>Dashboard</span></NavLink>
+          <NavLink to="/organizer/" end title="Dashboard"><EventIcon name="dashboard" /><span className={styles.navLabel}>Dashboard</span></NavLink>
           <Link to="/organizer/events" aria-current={eventsCurrent ? 'page' : undefined} title="My events"><EventIcon name="calendar_month" /><span className={styles.navLabel}>My events</span></Link>
           <NavLink to="/organizer/events/new" title="Create event"><EventIcon name="add_circle" /><span className={styles.navLabel}>Create event</span></NavLink>
           <NavLink to="/organizer/bookings" title="Bookings"><EventIcon name="confirmation_number" /><span className={styles.navLabel}>Bookings</span></NavLink>
@@ -78,7 +110,7 @@ export function OrganizerEventHeader() {
               <EventIcon name="expand_more" />
             </summary>
             <div className={styles.accountMenu}>
-              <Link to="/organizer/dashboard">Dashboard</Link>
+              <Link to="/organizer/">Dashboard</Link>
               <button
                 type="button"
                 className={styles.signOut}
