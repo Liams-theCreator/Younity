@@ -15,11 +15,11 @@ export class OrganizerDashboardService {
       if (!organization) throw new ForbiddenException('Approved organizer access required.');
       const owned = { createdById: userId, organization: { ownerId: userId, verificationStatus: 'APPROVED' as const } };
       const now = new Date();
-      const active: Prisma.EventWhereInput = { ...owned, status: { in: ['PUBLISHED', 'FULL'] }, endDate: { gt: now } };
+      const active: Prisma.EventWhereInput = { ...owned, removedAt: null, status: { in: ['PUBLISHED', 'FULL'] }, endDate: { gt: now } };
       const [activeEvents, confirmedBookings, draftCount, upcomingEvents, drafts, recentBookings, capacityEvents] = await Promise.all([
         tx.event.count({ where: active }),
         tx.eventRegistration.count({ where: { event: owned, status: 'CONFIRMED' } }),
-        tx.event.count({ where: { ...owned, status: 'DRAFT' } }),
+        tx.event.count({ where: { ...owned, removedAt: null, status: 'DRAFT' } }),
         tx.event.findMany({
           where: active,
           orderBy: [{ startDate: 'asc' }, { id: 'asc' }], take: 3,
@@ -29,7 +29,7 @@ export class OrganizerDashboardService {
           },
         }),
         tx.event.findMany({
-          where: { ...owned, status: 'DRAFT' }, orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }], take: 3,
+          where: { ...owned, removedAt: null, status: 'DRAFT' }, orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }], take: 3,
           select: { id: true, title: true, startDate: true, updatedAt: true, location: true, format: true },
         }),
         tx.eventRegistration.findMany({

@@ -23,7 +23,7 @@ describe('organizer dashboard snapshot', () => {
   it('scopes every event/participant read to the approved session owner', async () => {
     await db.service.overview('owner');
     for (const [query] of [...db.tx.event.count.mock.calls, ...db.tx.event.findMany.mock.calls]) {
-      expect(query.where).toMatchObject({ createdById: 'owner', organization: { ownerId: 'owner', verificationStatus: 'APPROVED' } });
+      expect(query.where).toMatchObject({ createdById: 'owner', organization: { ownerId: 'owner', verificationStatus: 'APPROVED' }, removedAt: null });
     }
     for (const [query] of [...db.tx.eventRegistration.count.mock.calls, ...db.tx.eventRegistration.findMany.mock.calls]) {
       expect(query.where.event).toMatchObject({ createdById: 'owner', organization: { ownerId: 'owner', verificationStatus: 'APPROVED' } });

@@ -35,6 +35,7 @@ const publicAfterEndMs = 48 * 60 * 60 * 1000;
 function publicEvents(now: Date): Prisma.EventWhereInput {
   return {
     status: { in: [EventStatus.PUBLISHED, EventStatus.FULL] },
+    removedAt: null,
     endDate: { gte: new Date(now.getTime() - publicAfterEndMs) },
   };
 }
