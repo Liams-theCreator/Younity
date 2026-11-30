@@ -60,11 +60,33 @@ describe('account navigation after merging organizer and discovery pages', () =>
     auth.destination = '/admin/applications'
     const view = mount('/admin/applications/application-id')
     expect(screen.getByRole('link', { name: /Younity Admin/ })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Application reviews' })).toHaveAttribute('aria-current', 'page')
+    await userEvent.click(screen.getByRole('link', { name: 'Events' }))
+    expect(screen.getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Application reviews' })).not.toHaveAttribute('aria-current')
     view.unmount()
     mount('/events')
     expect(screen.queryByRole('link', { name: /Younity Admin/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Account menu' }))
     expect(screen.getByRole('link', { name: 'Application reviews' })).toHaveAttribute('href', '/admin/applications')
+  })
+
+  it('links eligible students to My bookings and keeps their account menu there', async () => {
+    auth.destination = '/student/dashboard'
+    mount('/events')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Account menu' }))
+    const link = screen.getByRole('link', { name: 'My bookings' })
+    expect(link).toHaveAttribute('href', '/student/bookings')
+    await user.click(link)
+    expect(screen.getByRole('button', { name: 'Account menu' })).toBeVisible()
+  })
+
+  it('does not offer My bookings during student onboarding', async () => {
+    auth.destination = '/student/preferences'
+    mount('/events')
+    await userEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    expect(screen.queryByRole('link', { name: 'My bookings' })).not.toBeInTheDocument()
   })
 
   it('leaves account navigation to the status page layout', () => {
