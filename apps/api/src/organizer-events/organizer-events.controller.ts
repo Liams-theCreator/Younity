@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
@@ -97,5 +98,15 @@ export class OrganizerEventsController {
     @Body() dto: UpdateOrganizerEventDto,
   ) {
     return this.organizerEventsService.update(user.id, id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Permanently delete an owned event draft' })
+  async deleteDraft(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<void> {
+    await this.organizerEventsService.deleteDraft(user.id, id);
   }
 }

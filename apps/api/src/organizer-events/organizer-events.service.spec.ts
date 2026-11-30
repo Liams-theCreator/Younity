@@ -258,6 +258,88 @@ describe('OrganizerEventsService', () => {
     },
   );
 
+  describe('draft deletion', () => {
+    const tx = {
+      $queryRaw: vi.fn(),
+      event: { findFirst: vi.fn(), delete: vi.fn() },
+      eventCategory: { deleteMany: vi.fn() },
+    };
+
+    beforeEach(() => {
+      prisma.$transaction.mockImplementation(async (work) => work(tx));
+      tx.event.findFirst.mockResolvedValue({ status: 'DRAFT' });
+    });
+
+    it('locks before reading and deletes category links before the guarded event delete', async () => {
+      await expect(
+        service.deleteDraft('owner', 'event'),
+      ).resolves.toBeUndefined();
+      expect(prisma.$transaction).toHaveBeenCalledExactlyOnceWith(
+        expect.any(Function),
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        },
+      );
+      expect(tx.$queryRaw).toHaveBeenCalledWith(
+        ['SELECT id FROM events WHERE id = ', '::uuid FOR UPDATE'],
+        'event',
+      );
+      const ownership = {
+        createdById: 'owner',
+        organization: { ownerId: 'owner', verificationStatus: 'APPROVED' },
+      };
+      expect(tx.event.findFirst).toHaveBeenCalledWith({
+        where: { id: 'event', ...ownership },
+        select: { status: true },
+      });
+      expect(tx.eventCategory.deleteMany).toHaveBeenCalledWith({
+        where: { eventId: 'event' },
+      });
+      expect(tx.event.delete).toHaveBeenCalledWith({
+        where: { id: 'event', ...ownership, status: 'DRAFT' },
+      });
+      expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        tx.event.findFirst.mock.invocationCallOrder[0]!,
+      );
+      expect(
+        tx.eventCategory.deleteMany.mock.invocationCallOrder[0],
+      ).toBeLessThan(tx.event.delete.mock.invocationCallOrder[0]!);
+      expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 without deleting anything when the owned approved event is not found', async () => {
+      tx.event.findFirst.mockResolvedValue(null);
+      await expect(service.deleteDraft('owner', 'event')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(tx.eventCategory.deleteMany).not.toHaveBeenCalled();
+      expect(tx.event.delete).not.toHaveBeenCalled();
+    });
+
+    it.each(['PUBLISHED', 'PENDING_REVIEW', 'FULL', 'CANCELLED', 'COMPLETED'])(
+      'returns 409 without deleting anything for status %s',
+      async (status) => {
+        tx.event.findFirst.mockResolvedValue({ status });
+        await expect(
+          service.deleteDraft('owner', 'event'),
+        ).rejects.toBeInstanceOf(ConflictException);
+        expect(tx.eventCategory.deleteMany).not.toHaveBeenCalled();
+        expect(tx.event.delete).not.toHaveBeenCalled();
+      },
+    );
+
+    it('rejects the transaction if the final guarded deletion fails', async () => {
+      const error = new Prisma.PrismaClientKnownRequestError('Record not found', {
+        code: 'P2025',
+        clientVersion: '7.10.0',
+      });
+      tx.event.delete.mockRejectedValue(error);
+      await expect(service.deleteDraft('owner', 'event')).rejects.toBe(error);
+      expect(tx.eventCategory.deleteMany).toHaveBeenCalledOnce();
+      expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+    });
+  });
+
   describe('published edits', () => {
     const published = {
       ...event,

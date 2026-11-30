@@ -30,7 +30,7 @@ export class OrganizerEventsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
-  ) {}
+  ) { }
 
   async listDrafts(userId: string) {
     await this.approvedOrganization(userId);
@@ -141,6 +141,28 @@ export class OrganizerEventsService {
     return this.saveEvent(userId, event, await this.updateData(event, dto));
   }
 
+  async deleteDraft(userId: string, id: string): Promise<void> {
+    await this.prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM events WHERE id = ${id}::uuid FOR UPDATE`;
+        const event = await tx.event.findFirst({
+          where: { id, ...this.ownedEvent(userId) },
+          select: { status: true },
+        });
+        if (!event) throw new NotFoundException('Event not found');
+        if (event.status !== EventStatus.DRAFT) {
+          throw new ConflictException('Only draft events can be deleted');
+        }
+
+        await tx.eventCategory.deleteMany({ where: { eventId: id } });
+        await tx.event.delete({
+          where: { id, ...this.ownedEvent(userId), status: EventStatus.DRAFT },
+        });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
+  }
+
   private async updateData(
     event: {
       startDate: Date;
@@ -166,18 +188,18 @@ export class OrganizerEventsService {
       ...(categoryIds === undefined
         ? {}
         : {
-            // Relation-only writes do not advance Prisma's parent @updatedAt.
-            // Always invalidate a competing read, even within one millisecond.
-            updatedAt: new Date(
-              Math.max(Date.now(), event.updatedAt.getTime() + 1),
-            ),
-            categories: {
-              deleteMany: {},
-              create: categoryIds.map((id) => ({
-                category: { connect: { id } },
-              })),
-            },
-          }),
+          // Relation-only writes do not advance Prisma's parent @updatedAt.
+          // Always invalidate a competing read, even within one millisecond.
+          updatedAt: new Date(
+            Math.max(Date.now(), event.updatedAt.getTime() + 1),
+          ),
+          categories: {
+            deleteMany: {},
+            create: categoryIds.map((id) => ({
+              category: { connect: { id } },
+            })),
+          },
+        }),
     };
   }
 
@@ -243,12 +265,12 @@ export class OrganizerEventsService {
           changes.length === 0
             ? []
             : await tx.eventRegistration.findMany({
-                where: { eventId: id, status: 'CONFIRMED' },
-                select: {
-                  studentId: true,
-                  student: { select: { email: true } },
-                },
-              });
+              where: { eventId: id, status: 'CONFIRMED' },
+              select: {
+                studentId: true,
+                student: { select: { email: true } },
+              },
+            });
         return { saved, recipients, changes };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },

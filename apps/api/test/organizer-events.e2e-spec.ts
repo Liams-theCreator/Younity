@@ -379,6 +379,97 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
       .expect(409);
   });
 
+  describe('draft deletion', () => {
+    it('returns 204 and removes the owned draft and its category links', async () => {
+      const draft = await createDraft({ categoryIds });
+      expect(await links(draft.body.id)).toEqual([...categoryIds].sort());
+      const response = await request(app.getHttpServer())
+        .delete(path(draft.body.id))
+        .set('Cookie', cookie)
+        .expect(204);
+      expect(response.text).toBe('');
+      expect(
+        await prisma.event.findUnique({ where: { id: draft.body.id } }),
+      ).toBeNull();
+      expect(await links(draft.body.id)).toEqual([]);
+      expect(
+        await prisma.category.count({ where: { id: { in: categoryIds } } }),
+      ).toBe(categoryIds.length);
+      await request(app.getHttpServer())
+        .delete(path(draft.body.id))
+        .set('Cookie', cookie)
+        .expect(404);
+    });
+
+    it('returns 404 for another organizer’s draft and preserves its fields and links', async () => {
+      const draft = await request(app.getHttpServer())
+        .post('/api/organizer-events')
+        .set('Cookie', otherCookie)
+        .send({ ...base, categoryIds })
+        .expect(201);
+      const before = await prisma.event.findUniqueOrThrow({
+        where: { id: draft.body.id },
+      });
+      await request(app.getHttpServer())
+        .delete(path(draft.body.id))
+        .set('Cookie', cookie)
+        .expect(404);
+      expect(
+        await prisma.event.findUniqueOrThrow({ where: { id: draft.body.id } }),
+      ).toEqual(before);
+      expect(await links(draft.body.id)).toEqual([...categoryIds].sort());
+    });
+
+    it('returns 409 for an owned published event and preserves its fields and links', async () => {
+      const published = await request(app.getHttpServer())
+        .post('/api/organizer-events/publish')
+        .set('Cookie', cookie)
+        .send({ ...base, categoryIds })
+        .expect(201);
+      const before = await prisma.event.findUniqueOrThrow({
+        where: { id: published.body.id },
+      });
+      await request(app.getHttpServer())
+        .delete(path(published.body.id))
+        .set('Cookie', cookie)
+        .expect(409);
+      expect(
+        await prisma.event.findUniqueOrThrow({
+          where: { id: published.body.id },
+        }),
+      ).toEqual(before);
+      expect(await links(published.body.id)).toEqual([...categoryIds].sort());
+    });
+
+    it('rolls back category-link deletion if the final event deletion fails', async () => {
+      const draft = await createDraft({ categoryIds });
+      const before = await prisma.event.findUniqueOrThrow({
+        where: { id: draft.body.id },
+      });
+      const name = `fail_draft_delete_${randomUUID().replaceAll('-', '')}`;
+      await prisma.$executeRawUnsafe(
+        `CREATE FUNCTION ${name}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Injected draft deletion failure'; END $$`,
+      );
+      try {
+        await prisma.$executeRawUnsafe(
+          `CREATE TRIGGER ${name} BEFORE DELETE ON events FOR EACH ROW WHEN (OLD.id = '${draft.body.id}'::uuid) EXECUTE FUNCTION ${name}()`,
+        );
+        await expect(
+          app.get(OrganizerEventsService).deleteDraft(ownerId, draft.body.id),
+        ).rejects.toThrow();
+        expect(
+          await prisma.event.findUniqueOrThrow({ where: { id: draft.body.id } }),
+        ).toEqual(before);
+        expect(await links(draft.body.id)).toEqual([...categoryIds].sort());
+      } finally {
+        await prisma.$executeRawUnsafe(
+          `DROP TRIGGER IF EXISTS ${name} ON events`,
+        );
+        await prisma.$executeRawUnsafe(`DROP FUNCTION ${name}()`);
+      }
+    });
+  });
+
   describe('published event booking notifications', () => {
     beforeEach(() => mail.sendEventUpdateEmail.mockReset());
 
