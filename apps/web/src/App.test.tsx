@@ -11,6 +11,8 @@ import {
 } from 'vitest'
 import App from './App'
 import { apiRequest } from './api/client'
+import type { Booking, EventDetail } from './events/discovery.model'
+import type { StudentBookingsService } from './student/studentBookings'
 
 vi.mock('./api/client', () => ({
   apiRequest: vi.fn(),
@@ -68,6 +70,64 @@ describe('S4-05 protected pages', () => {
 
     expect(await screen.findByRole('heading', { name: 'Application reviews', level: 1 })).toBeVisible()
     expect(screen.queryByRole('heading', { name: 'My bookings' })).not.toBeInTheDocument()
+  })
+
+  it('loads the latest student bookings when opening the list after a reservation', async () => {
+    const event: EventDetail = {
+      id: 'workshop', title: 'Design for Campus', description: 'A student design workshop',
+      organization: { id: 'club', name: 'Design Club' },
+      startDate: '2099-12-12T14:00:00Z', endDate: '2099-12-12T16:00:00Z',
+      format: 'HYBRID', location: 'Campus library', imageUrl: null,
+      categories: [{ id: 'design', name: 'Design', slug: 'design' }],
+      registrationMode: 'AUTOMATIC', registrationDeadline: '2099-12-11T10:00:00Z',
+      availability: 'OPEN', externalRegistrationUrl: null,
+    }
+    let booking: Booking = null
+    vi.mocked(apiRequest).mockImplementation(async (input, options) => {
+      switch (input) {
+        case '/api/auth/me':
+          return Response.json({
+            id: 'student-user', email: 'student@example.test', role: 'STUDENT',
+            status: 'ACTIVE', organization: null, onboarding: { complete: true, nextStep: 'NONE' },
+          })
+        case '/api/events/workshop':
+          return Response.json({ event })
+        case '/api/events/workshop/my-booking':
+          if (options?.method === 'POST') {
+            booking = { id: 'reservation', status: 'CONFIRMED' }
+            return Response.json({ booking }, { status: 201 })
+          }
+          return Response.json({ booking })
+        default:
+          throw new Error(`Unexpected request ${String(input)}`)
+      }
+    })
+    const bookingsService: StudentBookingsService = {
+      list: vi.fn(async () => booking ? [{
+        ...booking, eventId: event.id, title: event.title, organizerName: event.organization.name,
+        startDate: event.startDate, format: event.format,
+        eventRemoved: false, canDownloadTicket: true, canJoinOnline: true,
+      }] : []),
+      downloadTicket: vi.fn(),
+      joinOnline: vi.fn(),
+    }
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/events/workshop']}>
+        <App studentBookingsService={bookingsService} />
+      </MemoryRouter>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Reserve a place' }))
+    expect(await screen.findByText('Reservation successful.')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Account menu' }))
+    await user.click(screen.getByRole('link', { name: 'My bookings' }))
+
+    expect(await screen.findByRole('heading', { name: event.title })).toBeVisible()
+    expect(screen.getByText('Confirmed')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Download ticket' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Join online' })).toBeEnabled()
+    expect(bookingsService.list).toHaveBeenCalledTimes(1)
   })
 })
 

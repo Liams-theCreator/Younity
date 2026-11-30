@@ -5,6 +5,10 @@
 
 Both routes use the existing session guard. The frontend services receive the protected request helper and an abort signal. The service interfaces describe the UI's needs and leave HTTP paths, payloads, and error mapping to adapters built against published backend contracts. When a service is unavailable, the page explains that state and makes no speculative API request.
 
+## S3-04 integration
+
+[PR #31](https://github.com/Liams-theCreator/Younity/pull/31) supplies reserve, cancel, and current booking actions on the event detail page through `/api/events/:eventId/my-booking`. The S4-05 branch includes those changes. Opening **My bookings** afterward reads the latest reservations through its own service. The combined frontend test uses a fixture for this list read. The student list, ticket download, protected joining, and admin moderation still require the API handoffs below.
+
 ## API handoffs
 
 | Owner | What the frontend needs |
@@ -18,5 +22,5 @@ Once these contracts are published, add the real API adapters and supply them to
 ## Live acceptance
 
 1. As an admin, open **Events** and expand a row. Validate a blank reason, cancel the confirmation, then retry a failed removal with the reason preserved. Confirm a successful removal updates the visible state, hides the public event, and preserves bookings. Verify organizer email with S4-03.
-2. As a student, open **My bookings**. Download a confirmed ticket and check that the list stays open. Open the protected join link from an eligible online or hybrid row. Verify in-person, cancelled, removed, and denied cases.
+2. As a student, reserve a place on an event detail page and open **My bookings** from the account menu. Confirm the new reservation appears. Download its ticket and check that the list stays open. Open the protected join link from an eligible online or hybrid row. Verify in-person, cancelled, removed, and denied cases.
 3. Confirm admin and student routes respect existing session and onboarding rules. Check keyboard and mobile layouts and repeat-click protection. Record the real-service results in the PR before marking it ready for review.
