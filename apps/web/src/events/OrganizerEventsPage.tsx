@@ -1,3 +1,4 @@
+import { defaultEventArtwork } from './eventArtwork'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
@@ -104,7 +105,7 @@ function EventCard({ draft, view }: { draft: DraftSummary; view: EventView }) {
   const [loadedAt] = useState(() => Date.now())
   const name = draft.title.trim() || 'Untitled event'
   const href = `/organizer/events/${encodeURIComponent(draft.id)}/edit`
-  const image = safeImageUrl(draft.imageUrl ?? '')
+  const image = safeImageUrl(draft.imageUrl ?? '') ?? (isDraft ? null : defaultEventArtwork)
   const start = dateValue(draft.startDate)
   const updated = dateValue(draft.updatedAt)
   return (

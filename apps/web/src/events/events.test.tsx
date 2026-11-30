@@ -312,14 +312,15 @@ describe('creation reference design and write handoff', () => {
     expect(screen.getByLabelText('Start date')).toHaveFocus()
     expect(service.publish).not.toHaveBeenCalled()
   })
-  it('offers banner uploads without a URL field and keeps example artwork out of saved values', async () => {
+  it('offers banner uploads without a URL field and keeps default artwork out of saved values', async () => {
     const service = services()
     service.draft.mockResolvedValue({ ...draft, values: { ...emptyEvent, registrationMode: 'AUTOMATIC' } })
     mount(service, `/organizer/events/${draft.id}/edit`)
     expect(await screen.findByRole('button', { name: 'Choose photo' })).toBeDisabled()
     expect(screen.queryByText('Use image URL')).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/Event banner image URL/)).not.toBeInTheDocument()
-    expect(screen.getAllByRole('img', { name: 'Example event cover' })).toHaveLength(2)
+    expect(screen.getAllByRole('img', { name: 'Default event cover' })).toHaveLength(2)
+    expect(screen.queryByText('Example image', { exact: false })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
     await waitFor(() =>
       expect(service.saveDraft).toHaveBeenCalledWith(
@@ -618,6 +619,7 @@ describe('saved drafts and participant screens', () => {
     expect(await screen.findByRole('link', { name: /Continue editing/ })).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'Published' }))
     expect(await screen.findByRole('heading', { name: 'Live campus event' })).toBeVisible()
+    expect(screen.getByRole('list').querySelector('img')).toHaveAttribute('src', '/images/campus-gathering.webp')
     expect(screen.queryByRole('link', { name: /Continue editing/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Past' }))
     expect(await screen.findByRole('heading', { name: 'Finished campus event' })).toBeVisible()

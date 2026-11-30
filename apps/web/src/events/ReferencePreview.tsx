@@ -1,3 +1,4 @@
+import { defaultEventArtwork } from './eventArtwork'
 import { useState } from 'react'
 import { useAuth } from '../auth/useAuth'
 import { EventIcon } from './EventUi'
@@ -9,8 +10,8 @@ function Cover({ url, alt }: { url: string | null; alt: string }) {
   const [failed, setFailed] = useState(false)
   return (
     <img
-      src={url && !failed ? url : '/images/campus-gathering.webp'}
-      alt={url && !failed ? alt : 'Example event cover'}
+      src={url && !failed ? url : defaultEventArtwork}
+      alt={url && !failed ? alt : 'Default event cover'}
       onError={() => setFailed(true)}
       referrerPolicy="no-referrer"
     />
@@ -23,11 +24,9 @@ export function ReferenceCover({ value, alt }: { value: string; alt: string }) {
 export default function ReferencePreview({
   values,
   categories,
-  showBannerLink,
 }: {
   values: EventValues
   categories: CategoryOption[]
-  showBannerLink: boolean
 }) {
   const { user } = useAuth()
   const date = values.startDate ? new Date(values.startDate) : null
@@ -102,11 +101,6 @@ export default function ReferencePreview({
           <EventIcon name="arrow_forward" />
         </button>
       </div>
-      {!values.imageUrl && (
-        <div className={styles.previewFooter}>
-          Example image.{showBannerLink && <> <a href="#event-banner-heading">Add a banner</a></>}
-        </div>
-      )}
     </aside>
   )
 }

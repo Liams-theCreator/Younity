@@ -1,3 +1,4 @@
+import { defaultEventArtwork } from './eventArtwork'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import ReferenceIcon from '../components/ReferenceIcon'
@@ -19,7 +20,7 @@ const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 export default function EventCard({ event }: { event: EventSummary }) {
   const titleId = useId()
   const [failedImage, setFailedImage] = useState<string | null>(null)
-  const image = event.imageUrl
+  const image = event.imageUrl ?? defaultEventArtwork
 
   return (
     <article className={styles.eventCard}>

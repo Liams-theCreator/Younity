@@ -825,7 +825,6 @@ function Editor({
                   >
                     <div className={styles.bannerThumbnail}>
                       <ReferenceCover value={values.imageUrl} alt="Selected event banner" />
-                      <span>{values.imageUrl ? 'Active image' : 'Example image'}</span>
                     </div>
                     <div className={styles.bannerCopy}>
                       <h3>
@@ -876,17 +875,19 @@ function Editor({
                   </div>
                 </section>
               </form>
-              <ReferencePreview showBannerLink={!guided} values={values} categories={categories.data ?? []} />
+              <ReferencePreview values={values} categories={categories.data ?? []} />
             </div>
             <aside className={styles.actionDock} aria-label="Action Dock">
               <div>
                 <div className={styles.savedState}>
-                  <span aria-hidden="true" data-saved={Boolean(savedDraft && !dirty)} />
-                  {savedDraft
-                    ? `Last saved ${new Date(savedDraft.updatedAt).toLocaleTimeString('en-GB')}${dirty ? ' · Unsaved changes' : ''}`
-                    : dirty
-                      ? 'Unsaved changes'
-                      : 'Not saved yet'}
+                  {(savedDraft || dirty) && (
+                    <>
+                      <span aria-hidden="true" data-saved={Boolean(savedDraft && !dirty)} />
+                      {savedDraft
+                        ? `Last saved ${new Date(savedDraft.updatedAt).toLocaleTimeString('en-GB')}${dirty ? ' · Unsaved changes' : ''}`
+                        : 'Unsaved changes'}
+                    </>
+                  )}
                   {(!service.saveDraft || !service.publish) && <p role="status">{availability}</p>}
                   {service.publish && !values.registrationMode && (
                     <p role="status">
