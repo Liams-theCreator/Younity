@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, NavLink } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import AdminIcon from './AdminIcon'
 import styles from './review.module.css'
@@ -13,7 +13,10 @@ export default function AdminHeader() {
           <span>Younity Admin</span>
           <span className={styles.adminPill}>ADMIN</span>
         </Link>
-        <Link to="/admin/applications" className={styles.navActive} aria-current="page">Application reviews</Link>
+        <div className={styles.navSections}>
+          <NavLink to="/admin/applications" className={styles.navSection}>Application reviews</NavLink>
+          <NavLink to="/admin/events" className={styles.navSection}>Events</NavLink>
+        </div>
         <div className={styles.account}>
           <span className={styles.avatar} aria-hidden="true">{user?.email.slice(0, 2).toUpperCase()}</span>
           <div className={styles.accountInfo}><strong>{user?.email}</strong><span>Administrator</span></div>

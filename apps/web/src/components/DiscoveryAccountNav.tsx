@@ -80,6 +80,11 @@ export default function DiscoveryAccountNav({ destination, signOut }: Props) {
               <ReferenceIcon name="person" /> {accountLabels[destination]}
             </Link>
           )}
+          {destination === '/student/dashboard' && (
+            <Link to="/student/bookings" className={styles.accountItem} onClick={() => setOpen(false)}>
+              <ReferenceIcon name="confirmation_number" /> My bookings
+            </Link>
+          )}
           <button
             type="button"
             className={styles.accountItem}

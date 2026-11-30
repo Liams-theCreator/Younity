@@ -3,11 +3,25 @@ import AuthRoutes from './auth/AuthRoutes'
 import LogoutButton from './components/LogoutButton'
 import OrganizationStatusPage from './pages/OrganizationStatusPage'
 import type { ApplicationReviewService } from './admin/model'
+import type { EventModerationService } from './admin/eventModeration'
 import { adminReviewService } from './admin/service'
 import type { EventServices } from './events/model'
 import { organizerEventService } from './events/service'
+import type { StudentBookingsService } from './student/studentBookings'
 
-export default function App({ reviewService = adminReviewService, eventServices = organizerEventService }: { reviewService?: ApplicationReviewService; eventServices?: EventServices } = {}) {
+type AppProps = {
+  reviewService?: ApplicationReviewService
+  eventServices?: EventServices
+  moderationService?: EventModerationService
+  studentBookingsService?: StudentBookingsService
+}
+
+export default function App({
+  reviewService = adminReviewService,
+  eventServices = organizerEventService,
+  moderationService,
+  studentBookingsService,
+}: AppProps = {}) {
   return (
     <AuthProvider>
       <LogoutButton />
@@ -15,6 +29,8 @@ export default function App({ reviewService = adminReviewService, eventServices 
       <AuthRoutes
         reviewService={reviewService}
         eventServices={eventServices}
+        moderationService={moderationService}
+        studentBookingsService={studentBookingsService}
         pendingPage={<OrganizationStatusPage />}
       />
     </AuthProvider>

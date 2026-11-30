@@ -28,6 +28,49 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
+describe('S4-05 protected pages', () => {
+  it.each([
+    ['/admin/events', 'ADMIN', 'Event moderation'],
+    ['/student/bookings', 'STUDENT', 'My bookings'],
+  ])('opens %s for an eligible %s without calling an unconfigured endpoint', async (path, role, heading) => {
+    vi.mocked(apiRequest).mockResolvedValueOnce(Response.json({
+      id: 'current-user',
+      email: 'signed-in@example.test',
+      role,
+      status: 'ACTIVE',
+      organization: null,
+    }))
+
+    render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: heading, level: 1 })).toBeVisible()
+    expect(apiRequest).toHaveBeenCalledTimes(1)
+    expect(apiRequest).toHaveBeenCalledWith('/api/auth/me', expect.anything())
+  })
+
+  it.each(['/admin/events', '/student/bookings'])('requires a session at %s', async (path) => {
+    render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+
+    expect(await screen.findByRole('form', { name: 'Sign in to Younity' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: /event moderation|my bookings/i })).not.toBeInTheDocument()
+  })
+
+  it('redirects an admin away from student bookings', async () => {
+    vi.mocked(apiRequest).mockResolvedValueOnce(Response.json({
+      id: 'admin-user',
+      email: 'admin@example.test',
+      role: 'ADMIN',
+      status: 'ACTIVE',
+      organization: null,
+    }))
+
+    render(<MemoryRouter initialEntries={['/student/bookings']}><App /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: 'Application reviews', level: 1 })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'My bookings' })).not.toBeInTheDocument()
+  })
+})
+
 describe('merged registration and login routes', () => {
   it.each(['/', '/register', '/register/'])(
     'opens login from %s',
