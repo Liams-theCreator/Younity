@@ -1,7 +1,7 @@
 FROM node:22.23.2-bookworm-slim AS development
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends openssl ca-certificates \
+    && apt-get install -y --no-install-recommends openssl ca-certificates python3-gi-cairo gir1.2-pango-1.0 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
