@@ -151,9 +151,10 @@ describe('organizer event access and unavailable integration', () => {
     ).toBeVisible()
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled()
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(await screen.findByRole('heading', { name: 'My Events' })).toBeVisible()
     expect(await screen.findByText('Draft saved.')).toBeVisible()
     expect(screen.queryByText(/Changes made here have not been saved/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument()
   })
 
   it('shows the real empty editor without fake sample data or guessed API requests', async () => {
@@ -161,7 +162,7 @@ describe('organizer event access and unavailable integration', () => {
     expect(await screen.findByRole('heading', { name: 'Create Event' })).toBeVisible()
     expect(screen.getByRole('textbox', { name: /Event title/ })).toHaveValue('')
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument()
     expect(screen.getByText(/Saving and publishing are currently unavailable/)).toBeVisible()
     expect(screen.queryByText('Alex Rivera')).not.toBeInTheDocument()
     expect(request.mock.calls.every(([url]) => url === '/api/auth/me')).toBe(true)
@@ -209,9 +210,10 @@ describe('creation reference design and write handoff', () => {
     const service = services()
     const response = deferred<EventDraft>()
     service.saveDraft.mockReturnValueOnce(response.promise)
-    mount(service)
+    await openDraft(service)
     const panel = await screen.findByRole('complementary', { name: 'Event preview' })
     const title = screen.getByRole('textbox', { name: /Event title/ })
+    await userEvent.clear(title)
     await userEvent.type(title, 'My event')
     expect(within(panel).getByRole('heading', { name: 'My event' })).toBeVisible()
     expect(screen.queryByText('Draft saved.')).not.toBeInTheDocument()
@@ -236,9 +238,61 @@ describe('creation reference design and write handoff', () => {
     expect(service.saveDraft).toHaveBeenCalledTimes(1)
     confirm.mockRestore()
   })
-  it('renders the three sections and focuses category and schedule errors', async () => {
+  it('guides new events through details, venue, registration, and banner in order', async () => {
     const service = services()
     mount(service)
+    const title = await screen.findByRole('textbox', { name: /Event title/ })
+    const next = () => userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(screen.queryByRole('heading', { name: 'Format & Venue' })).not.toBeInTheDocument()
+    await next()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check the highlighted fields')
+    await userEvent.type(title, 'Robotics workshop')
+    await userEvent.type(screen.getByRole('textbox', { name: /Description/ }), 'Build a robot.')
+    const robotics = await screen.findByRole('checkbox', { name: 'Robotics' })
+    robotics.focus()
+    await userEvent.keyboard(' ')
+    expect(robotics).toBeChecked()
+    expect(screen.getByText('1 selected')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Remove Robotics' })).toBeVisible()
+    await next()
+    expect(screen.getByRole('heading', { name: 'Format & Venue' })).toHaveFocus()
+    await next()
+    expect(screen.queryByRole('heading', { name: 'Registration & Ticketing' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: 'In person' }))
+    await userEvent.type(screen.getByRole('textbox', { name: /Building/ }), 'Engineering hall')
+    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2035-12-10' } })
+    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2035-12-10' } })
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await next()
+    expect(screen.getByLabelText('End date')).toHaveValue('2035-12-10')
+    await userEvent.click(screen.getByRole('button', { name: 'Apply Schedule' }))
+    await next()
+    expect(screen.getByRole('heading', { name: 'Registration & Ticketing' })).toHaveFocus()
+    const deadlinePicker = screen.getByRole('button', { name: 'Registration deadline' })
+    expect(deadlinePicker).toHaveTextContent('Open calendar')
+    await userEvent.click(deadlinePicker)
+    expect(deadlinePicker).toHaveTextContent('Close calendar')
+    expect(screen.getByRole('button', { name: 'Tuesday, 11 December 2035' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Monday, 10 December 2035' })).toHaveFocus()
+    await userEvent.keyboard('{ArrowLeft}{Enter}')
+    expect(screen.getByRole('button', { name: 'Registration deadline' })).toHaveFocus()
+    expect(deadlinePicker).toHaveTextContent('9 Dec 2035')
+    expect(deadlinePicker).toHaveTextContent('Change date')
+    await next()
+    expect(screen.getByRole('heading', { name: 'Event Banner Image' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(title).toHaveValue('Robotics workshop')
+    expect(service.publish).not.toHaveBeenCalled()
+  })
+
+  it('renders the three sections and focuses category and schedule errors', async () => {
+    const service = services()
+    service.draft.mockResolvedValue({ ...draft, values: { ...emptyEvent, registrationMode: 'AUTOMATIC' } })
+    mount(service, `/organizer/events/${draft.id}/edit`)
     expect(await screen.findByRole('heading', { name: 'Event Details' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Format & Venue' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Registration & Ticketing' })).toBeVisible()
@@ -255,23 +309,18 @@ describe('creation reference design and write handoff', () => {
       .getAllByRole('link', { name: 'Required before publishing.' })
       .find((link) => link.getAttribute('href') === '#event-startDate')!
     await userEvent.click(dateLink)
-    expect(screen.getByLabelText('Start date & time')).toHaveFocus()
+    expect(screen.getByLabelText('Start date')).toHaveFocus()
     expect(service.publish).not.toHaveBeenCalled()
   })
-  it('validates optional banner URLs and keeps the reference artwork outside saved values', async () => {
+  it('offers banner uploads without a URL field and keeps default artwork out of saved values', async () => {
     const service = services()
-    mount(service)
-    await userEvent.click(await screen.findByText('Use image URL'))
-    const banner = screen.getByRole('textbox', { name: /Event banner image URL/ })
-    await userEvent.type(banner, 'javascript:alert(1)')
-    await userEvent.tab()
-    expect(
-      screen.getByText('Enter a complete http:// or https:// link without credentials.'),
-    ).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Change photo' })).toBeDisabled()
-    expect(screen.getAllByRole('img', { name: 'Example event cover' })).toHaveLength(2)
-    await userEvent.click(screen.getByRole('button', { name: 'Remove banner' }))
-    expect(banner).toHaveValue('')
+    service.draft.mockResolvedValue({ ...draft, values: { ...emptyEvent, registrationMode: 'AUTOMATIC' } })
+    mount(service, `/organizer/events/${draft.id}/edit`)
+    expect(await screen.findByRole('button', { name: 'Choose photo' })).toBeDisabled()
+    expect(screen.queryByText('Use image URL')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Event banner image URL/)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('img', { name: 'Default event cover' })).toHaveLength(2)
+    expect(screen.queryByText('Example image', { exact: false })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
     await waitFor(() =>
       expect(service.saveDraft).toHaveBeenCalledWith(
@@ -282,7 +331,8 @@ describe('creation reference design and write handoff', () => {
   })
   it('updates conditional format and registration fields without inventing modes', async () => {
     const service = services()
-    mount(service)
+    service.draft.mockResolvedValue({ ...draft, values: { ...emptyEvent, registrationMode: 'AUTOMATIC' } })
+    mount(service, `/organizer/events/${draft.id}/edit`)
     await userEvent.type(
       await screen.findByRole('textbox', { name: /Event title/ }),
       'Robotics workshop',
@@ -298,7 +348,8 @@ describe('creation reference design and write handoff', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Hybrid' }))
     expect(screen.getByRole('textbox', { name: /Venue/ })).toBeRequired()
     expect(screen.queryByLabelText(/Registration mode/i)).not.toBeInTheDocument()
-    expect(screen.getByLabelText(/Registration deadline/)).toBeRequired()
+    expect(screen.getByRole('button', { name: 'Registration deadline' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByLabelText(/Capacity/)).toHaveAttribute('max', '1000')
     expect(screen.queryByRole('option', { name: /Approval Required/ })).not.toBeInTheDocument()
   })
   it('retains external registration on a loaded draft without exposing a mode selector', async () => {
@@ -330,7 +381,7 @@ describe('creation reference design and write handoff', () => {
   it('allows partial saving but does not guess registration settings for new events', async () => {
     const service = services()
     mount({ ...service, registrationMode: undefined })
-    expect(await screen.findByRole('button', { name: 'Publish' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Continue' })).toBeEnabled()
     expect(screen.queryByLabelText(/Registration mode/i)).not.toBeInTheDocument()
     fireEvent.submit(screen.getByRole('form'))
     expect(service.publish).not.toHaveBeenCalled()
@@ -344,7 +395,7 @@ describe('creation reference design and write handoff', () => {
   })
   it('requires schedule changes to be applied or cancelled before either action can save them', async () => {
     const service = await openDraft()
-    await userEvent.selectOptions(screen.getByLabelText('Start date & time'), '11:00')
+    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-12-11' } })
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Publish event from action dock' })).toBeDisabled()
     fireEvent.submit(screen.getByRole('form'))
@@ -358,8 +409,8 @@ describe('creation reference design and write handoff', () => {
       expect(service.saveDraft).toHaveBeenCalledWith(
         expect.objectContaining({
           values: expect.objectContaining({
-            startDate: '2026-12-10T11:00',
-            endDate: values.endDate,
+            startDate: '2026-12-10T00:00',
+            endDate: '2026-12-11T23:59:59.999',
           }),
         }),
         expect.anything(),
@@ -372,7 +423,7 @@ describe('creation reference design and write handoff', () => {
     const uploadBanner = vi
       .fn<NonNullable<EventServices['uploadBanner']>>()
       .mockReturnValue(response.promise)
-    mount({ ...service, uploadBanner })
+    mount({ ...service, uploadBanner }, `/organizer/events/${draft.id}/edit`)
     const input = await screen.findByLabelText('Select event banner')
     const file = new File(['image bytes'], 'banner.png', { type: 'image/png' })
     fireEvent.change(input, { target: { files: [file] } })
@@ -408,7 +459,8 @@ describe('creation reference design and write handoff', () => {
     const uploadBanner = vi
       .fn<NonNullable<EventServices['uploadBanner']>>()
       .mockReturnValue(response.promise)
-    const view = mount({ ...services(), uploadBanner })
+    const service = services()
+    const view = mount({ ...service, uploadBanner }, `/organizer/events/${draft.id}/edit`)
     const input = await screen.findByLabelText('Select event banner')
     fireEvent.change(input, {
       target: { files: [new File(['text'], 'file.txt', { type: 'text/plain' })] },
@@ -427,7 +479,8 @@ describe('creation reference design and write handoff', () => {
   })
   it('validates required publish fields, focuses feedback and links to fields', async () => {
     const service = services()
-    mount(service)
+    service.draft.mockResolvedValue({ ...draft, values: { ...emptyEvent, registrationMode: 'AUTOMATIC' } })
+    mount(service, `/organizer/events/${draft.id}/edit`)
     await userEvent.click(await screen.findByRole('button', { name: 'Publish' }))
     const summary = await screen.findByRole('alert')
     expect(summary).toHaveFocus()
@@ -437,30 +490,31 @@ describe('creation reference design and write handoff', () => {
     expect(screen.getByRole('textbox', { name: /Event title/ })).toHaveFocus()
     expect(service.publish).not.toHaveBeenCalled()
   })
-  it('saves an incomplete draft only through the supplied callback and reuses its identity', async () => {
-    const service = services()
-    mount(service)
-    await userEvent.type(
-      await screen.findByRole('textbox', { name: /Event title/ }),
-      'Unfinished event',
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
-    expect(await screen.findByRole('status', { name: '' })).toHaveTextContent('Draft saved.')
-    expect(service.saveDraft).toHaveBeenCalledWith(
-      expect.objectContaining({
-        values: expect.objectContaining({ title: 'Unfinished event', description: '' }),
-      }),
-      expect.objectContaining({ request: expect.any(Function), signal: expect.any(AbortSignal) }),
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
-    await waitFor(() =>
-      expect(service.saveDraft).toHaveBeenLastCalledWith(
-        expect.objectContaining({ id: draft.id }),
-        expect.anything(),
-      ),
-    )
-    expect(service.publish).not.toHaveBeenCalled()
-  })
+  it.each(['Save draft', 'Save draft from action dock'])(
+    'opens the Drafts view only after %s succeeds',
+    async (buttonName) => {
+      const service = services()
+      const response = deferred<EventDraft>()
+      service.saveDraft.mockReturnValueOnce(response.promise)
+      mount(service)
+      await userEvent.type(await screen.findByRole('textbox', { name: /Event title/ }), 'Unfinished event')
+      await userEvent.click(screen.getByRole('button', { name: buttonName }))
+      expect(screen.getByRole('heading', { name: 'Create Event' })).toBeVisible()
+      expect(service.saveDraft).toHaveBeenCalledWith(
+        expect.objectContaining({
+          values: expect.objectContaining({ title: 'Unfinished event', description: '' }),
+        }),
+        expect.objectContaining({ request: expect.any(Function), signal: expect.any(AbortSignal) }),
+      )
+      await act(async () => response.resolve(draft))
+      expect(await screen.findByRole('heading', { name: 'My Events' })).toBeVisible()
+      expect(screen.getByText('Draft saved.')).toBeVisible()
+      expect(await screen.findByRole('button', { name: /^Drafts/ })).toHaveAttribute('aria-pressed', 'true')
+      expect(await screen.findByRole('link', { name: `Continue editing ${values.title}` })).toBeVisible()
+      expect(service.saveDraft).toHaveBeenCalledTimes(1)
+      expect(service.publish).not.toHaveBeenCalled()
+    },
+  )
   it('locks duplicate submit events and displays only the integration-confirmed publication outcome', async () => {
     const service = await openDraft()
     const response = deferred<{ message: string }>()
@@ -471,9 +525,27 @@ describe('creation reference design and write handoff', () => {
     expect(screen.getByRole('button', { name: 'Publishing…' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled()
     await act(async () => response.resolve({ message: 'Event sent for review.' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Event sent for review.')
-    expect(screen.getByRole('status')).toHaveFocus()
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled()
+    expect(await screen.findByRole('heading', { name: 'Event submitted' })).toHaveFocus()
+    expect(screen.getByText('Event sent for review.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'View live event' })).not.toBeInTheDocument()
+  })
+  it('shows a focused confirmation with links after the API confirms publication', async () => {
+    const user = userEvent.setup()
+    const service = await openDraft()
+    service.publish.mockResolvedValueOnce({ message: 'Event published.', eventId: draft.id })
+    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    expect(await screen.findByRole('heading', { name: 'Event published!' })).toHaveFocus()
+    expect(screen.getByText(values.title)).toBeVisible()
+    expect(screen.getByRole('link', { name: 'View live event' })).toHaveAttribute('href', `/events/${draft.id}`)
+    expect(screen.getByRole('link', { name: 'My published events' })).toHaveAttribute('href', '/organizer/events?view=published')
+    const url = new URL(`/events/${draft.id}`, window.location.origin).href
+    expect(screen.getByRole('textbox', { name: 'Share event link' })).toHaveValue(url)
+    await user.click(screen.getByRole('button', { name: 'Copy link' }))
+    expect(await navigator.clipboard.readText()).toBe(url)
+    expect(await screen.findByText('Link copied.')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'QR code' }))
+    expect(await screen.findByRole('img', { name: 'Public event link QR code' })).toBeVisible()
   })
   it('preserves entered values after server validation errors', async () => {
     const service = await openDraft()
@@ -535,6 +607,26 @@ describe('saved drafts and participant screens', () => {
     expect(await screen.findByDisplayValue(values.title)).toBeVisible()
     expect(service.draft).toHaveBeenCalledWith(draft.id, expect.anything())
   })
+  it('switches between published events, past events and editable drafts', async () => {
+    const service = {
+      ...services(),
+      listedEvents: vi.fn().mockImplementation(async (view) => [{
+        id: draft.id, title: view === 'published' ? 'Live campus event' : 'Finished campus event',
+        startDate: values.startDate, updatedAt: draft.updatedAt, format: 'ONLINE',
+      }]),
+    }
+    mount(service, '/organizer/events')
+    expect(await screen.findByRole('link', { name: /Continue editing/ })).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Published' }))
+    expect(await screen.findByRole('heading', { name: 'Live campus event' })).toBeVisible()
+    expect(screen.getByRole('list').querySelector('img')).toHaveAttribute('src', '/images/campus-gathering.webp')
+    expect(screen.queryByRole('link', { name: /Continue editing/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Past' }))
+    expect(await screen.findByRole('heading', { name: 'Finished campus event' })).toBeVisible()
+    expect(screen.queryByText('Live campus event')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Drafts' }))
+    expect(await screen.findByRole('link', { name: /Continue editing/ })).toBeVisible()
+  })
   it('shows a genuine empty result only after the draft adapter returns no data', async () => {
     const service = services()
     service.drafts.mockResolvedValue([])
@@ -594,8 +686,8 @@ describe('saved drafts and participant screens', () => {
   it('does not invent event counts, draft samples or unsupported actions when reads are unavailable', async () => {
     mount(undefined, '/organizer/events')
     expect(await screen.findByRole('alert')).toHaveTextContent('temporarily unavailable')
-    expect(screen.getByRole('button', { name: 'Published' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Past' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Published' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Past' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Drafts' })).toHaveTextContent(/^Drafts$/)
     expect(screen.queryByRole('button', { name: /Delete|More draft/ })).not.toBeInTheDocument()
     expect(

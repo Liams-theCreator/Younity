@@ -1,4 +1,5 @@
-import { useId } from 'react'
+import { defaultEventArtwork } from './eventArtwork'
+import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import ReferenceIcon from '../components/ReferenceIcon'
 import { formatLabels, type Availability, type EventFormat, type EventSummary } from './discovery.model'
@@ -18,6 +19,8 @@ const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
 export default function EventCard({ event }: { event: EventSummary }) {
   const titleId = useId()
+  const [failedImage, setFailedImage] = useState<string | null>(null)
+  const image = event.imageUrl ?? defaultEventArtwork
 
   return (
     <article className={styles.eventCard}>
@@ -27,7 +30,18 @@ export default function EventCard({ event }: { event: EventSummary }) {
         aria-labelledby={titleId}
       >
         <div className={styles.eventCover} data-format={event.format}>
-          <ReferenceIcon name={formatIcons[event.format]} />
+          {image && image !== failedImage ? (
+            <img
+              className={styles.eventBanner}
+              src={image}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => setFailedImage(image)}
+            />
+          ) : (
+            <ReferenceIcon name={formatIcons[event.format]} />
+          )}
           <ul className={styles.categories} aria-label="Event categories">
             {event.categories.map(category => <li key={category.id}>{category.name}</li>)}
           </ul>

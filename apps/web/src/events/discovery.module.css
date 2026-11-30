@@ -359,6 +359,14 @@
   background: radial-gradient(ellipse at 82% 25%, #d8e2ff, transparent 72%), #f1f4f9;
 }
 
+.eventBanner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .eventCover > :global(.reference-icon) {
   position: absolute;
   top: 50%;

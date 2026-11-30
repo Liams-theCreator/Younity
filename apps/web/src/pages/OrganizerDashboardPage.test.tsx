@@ -18,7 +18,7 @@ function mount(service: EventServices) {
 describe('organizer dashboard', () => {
   it('renders real zero metrics, empty sections, and working navigation', async () => {
     mount({ dashboard: vi.fn().mockResolvedValue(snapshot) })
-    expect(await screen.findByText('Campus club')).toBeVisible()
+    expect(await screen.findByTitle('Campus club')).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Organizer dashboard' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Your next event starts here' })).toBeVisible()
     const metrics = screen.getByRole('region', { name: 'Organization overview' })
@@ -29,7 +29,7 @@ describe('organizer dashboard', () => {
   it('shows saved drafts, upcoming capacities, and participant activity from the snapshot', async () => {
     mount({ dashboard: vi.fn().mockResolvedValue({
       ...snapshot, metrics: { activeEvents: 1, confirmedBookings: 8, capacityUtilization: 80, draftCount: 1 },
-      upcomingEvents: [{ id: 'event', title: 'Campus talk', startDate: '2027-06-10T10:00:00Z', endDate: '2027-06-10T12:00:00Z', format: 'ONLINE', imageUrl: null, location: null, capacity: 10, confirmedCount: 8 }],
+      upcomingEvents: [{ id: 'event', title: 'Campus talk', startDate: new Date(2027, 5, 10).toISOString(), endDate: new Date(2027, 5, 10, 23, 59, 59, 999).toISOString(), format: 'ONLINE', imageUrl: null, location: null, capacity: 10, confirmedCount: 8 }],
       drafts: [{ id: 'draft', title: 'Next workshop', updatedAt: '2026-11-26T10:00:00Z', startDate: null, format: 'ONLINE' }],
       recentBookings: [{ id: 'booking', participantName: 'Aya Example', eventTitle: 'Campus talk', status: 'CONFIRMED', updatedAt: '2026-11-26T11:00:00Z' }],
     }) })
@@ -37,6 +37,8 @@ describe('organizer dashboard', () => {
     expect(screen.getByRole('link', { name: 'Continue editing Next workshop' })).toHaveAttribute('href', '/organizer/events/draft/edit')
     expect(screen.getByRole('meter', { name: 'Capacity utilization' })).toHaveAttribute('aria-valuenow', '80')
     expect(screen.getByText('/ 10 capacity', { exact: false })).toBeVisible()
+    expect(screen.getByText('10 Jun 2027', { exact: true })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'View published events' })).toHaveAttribute('href', '/organizer/events?view=published')
   })
   it('clears a denied refresh and removes participant information', async () => {
     const dashboard = vi.fn().mockResolvedValueOnce({ ...snapshot, recentBookings: [{ id: 'booking', participantName: 'Aya Example', eventTitle: 'Talk', status: 'CONFIRMED', updatedAt: '2026-11-26T11:00:00Z' }] }).mockRejectedValue(new EventUiError('forbidden'))
@@ -51,7 +53,7 @@ describe('organizer dashboard', () => {
     mount({ dashboard })
     await screen.findByRole('alert')
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    await waitFor(() => expect(screen.getByText('Campus club')).toBeVisible())
+    await waitFor(() => expect(screen.getByTitle('Campus club')).toBeVisible())
     expect(dashboard).toHaveBeenCalledTimes(2)
   })
 })

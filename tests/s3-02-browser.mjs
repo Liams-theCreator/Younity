@@ -34,21 +34,31 @@ page.on('response', response => {
 });
 const check = (name, detail = {}) => { evidence.checks.push({ name, ...detail }); console.log(`PASS ${name} ${JSON.stringify(detail)}`); };
 async function visible(text) { await page.getByText(text, { exact: true }).waitFor({ state: 'visible' }); }
-async function form(title, category) {
+async function form(title, category, inspectCategories) {
   await page.goto(`${base}/organizer/events/new`);
   await page.getByLabel('Event Title', { exact: false }).fill(title);
   await page.getByLabel('Description', { exact: false }).fill('Real S3-02 browser acceptance fixture.');
   await page.getByRole('button', { name: 'Add Category', exact: true }).click();
   await page.getByRole('checkbox', { name: category.name, exact: true }).check();
+  await inspectCategories?.();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('radio', { name: 'Online', exact: true }).check();
   await page.getByLabel('Online event link', { exact: false }).fill('https://example.test/s302-meeting');
-  await page.getByRole('button', { name: 'Next Week', exact: true }).click();
-  await page.getByLabel('Start date & time', { exact: true }).selectOption('10:00');
-  await page.getByLabel('End date & time', { exact: true }).selectOption('12:00');
+  const start = new Date();
+  start.setUTCDate(start.getUTCDate() + 7);
+  const startDay = start.toISOString().slice(0, 10);
+  await page.getByLabel('Start date', { exact: true }).fill(startDay);
+  await page.getByLabel('End date', { exact: true }).fill(startDay);
   await page.getByRole('button', { name: 'Apply Schedule', exact: true }).click();
-  const deadline = new Date(); deadline.setUTCDate(deadline.getUTCDate() + 6); deadline.setUTCHours(9, 0, 0, 0);
-  await page.getByLabel('Registration deadline', { exact: false }).fill(deadline.toISOString().slice(0, 16));
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  const deadline = new Date(start);
+  deadline.setUTCDate(deadline.getUTCDate() - 1);
+  const deadlinePicker = page.getByRole('button', { name: 'Registration deadline', exact: true });
+  await deadlinePicker.click();
+  await page.keyboard.press('ArrowLeft');
+  await page.locator(`[data-day="${deadline.toISOString().slice(0, 10)}"]`).filter({ visible: true }).last().click();
   await page.getByLabel('Capacity (Max attendees)', { exact: false }).fill('50');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
 }
 const save = () => page.getByRole('button', { name: 'Save draft', exact: true });
 const publish = () => page.getByRole('button', { name: 'Publish', exact: true });
@@ -115,8 +125,9 @@ try {
   const category = seeded.find(c => c.slug === 'ai-data');
   const failureCategory = seeded.find(c => c.slug === 'fintech');
   const run = Date.now();
-  await form(`S302 draft ${run}`, category);
-  for (const item of seeded) assert.equal(await page.getByRole('checkbox', { name: item.name, exact: true }).count(), 1);
+  await form(`S302 draft ${run}`, category, async () => {
+    for (const item of seeded) assert.equal(await page.getByRole('checkbox', { name: item.name, exact: true }).count(), 1);
+  });
   check('React picker shows all ten actual seeded categories');
   await page.screenshot({ path: `${output}/desktop-form.png`, fullPage: true });
   const first = await pendingWrite(save(), 'Save draft');
@@ -128,7 +139,8 @@ try {
   assert.equal((await event(id)).status, 'DRAFT');
   assert.equal(evidence.writes.filter(w => w.method === 'POST' && w.path === '/api/organizer-events').length, 1);
   check('Keyboard save creates exactly one DRAFT with selected categoryIds', { id });
-  await page.getByRole('link', { name: 'Open saved draft', exact: true }).click();
+  await page.waitForURL('**/organizer/events');
+  await page.getByRole('link', { name: `Continue editing ${first.body.title}`, exact: true }).click();
   await page.getByLabel('Event Title', { exact: false }).waitFor();
   assert.equal(await page.getByLabel('Event Title', { exact: false }).inputValue(), first.body.title);
   await page.getByRole('button', { name: 'Add Category', exact: true }).click();
@@ -150,7 +162,7 @@ try {
   await page.screenshot({ path: `${output}/mobile-saved-draft.png`, fullPage: true });
   const published = await writeResponse(() => keyboard(page.getByRole('button', { name: 'Publish event from action dock' })));
   assert.equal(published.status, 200);
-  await visible('Event published.');
+  await page.getByRole('heading', { name: 'Event published!', exact: true }).waitFor({ state: 'visible' });
   const row = await event(id);
   assert.equal(row.status, 'PUBLISHED');
   assert.deepEqual(row.category_ids, [category.id]);
@@ -160,14 +172,15 @@ try {
   await form(`S302 direct ${run}`, category);
   const direct = await pendingWrite(publish(), 'Direct Publish');
   assert.equal(direct.status, 201);
-  await visible('Event published.');
+  await page.getByRole('heading', { name: 'Event published!', exact: true }).waitFor({ state: 'visible' });
   assert.equal((await event(direct.body.id)).status, 'PUBLISHED');
   assert.equal(evidence.writes.filter(w => w.path === '/api/organizer-events/publish').length, 1);
   check('Keyboard direct publish creates exactly one PUBLISHED event', await event(direct.body.id));
   await page.setViewportSize({ width: 390, height: 844 });
   const failureTitle = `S302 retained failure ${run}`;
   await form(failureTitle, failureCategory);
-  const retainedLabels = ['Event Title', 'Description', 'Online event link', 'Registration deadline', 'Capacity (Max attendees)'];
+  const retainedLabels = ['Event Title', 'Description', 'Online event link', 'Capacity (Max attendees)'];
+  const retainedDeadline = await page.getByRole('button', { name: 'Registration deadline', exact: true }).textContent();
   const retainedValues = await Promise.all(retainedLabels.map(label => page.getByLabel(label, { exact: false }).inputValue()));
   removedCategory = (await db.query('DELETE FROM categories WHERE id=$1 RETURNING *', [failureCategory.id])).rows[0];
   for (const [intent, button] of [['save', page.getByRole('button', { name: 'Save draft from action dock' })], ['publish', page.getByRole('button', { name: 'Publish event from action dock' })]]) {
@@ -176,7 +189,8 @@ try {
     await page.getByRole('alert').waitFor({ state: 'visible' });
     assert.equal(await page.getByLabel('Event Title', { exact: false }).inputValue(), failureTitle);
     assert.equal(await page.getByLabel('Description', { exact: false }).inputValue(), 'Real S3-02 browser acceptance fixture.');
-    assert.equal(await page.getByRole('checkbox', { name: failureCategory.name, exact: true }).isChecked(), true);
+    assert.equal(await page.getByLabel(failureCategory.name, { exact: true }).isChecked(), true);
+    assert.equal(await page.getByRole('button', { name: 'Registration deadline', exact: true }).textContent(), retainedDeadline);
     assert.deepEqual(await Promise.all(retainedLabels.map(label => page.getByLabel(label, { exact: false }).inputValue())), retainedValues);
     assert.equal((await db.query('SELECT count(*)::int AS count FROM events WHERE title=$1', [failureTitle])).rows[0].count, 0);
     check(`Real backend ${intent} 400 displays feedback and preserves entered values`, { response: failed.body });

@@ -14,6 +14,7 @@ describe('OrganizerEventsController', () => {
   const eventId = 'a7495653-79c3-4fd2-98f5-84f92aa5e2da';
   const service = {
     listDrafts: vi.fn(),
+    listPublished: vi.fn(),
     create: vi.fn(),
     findOne: vi.fn(),
     update: vi.fn(),
@@ -97,6 +98,16 @@ describe('OrganizerEventsController', () => {
     );
   });
 
+  it.each([null, 'https://localhost:8443/api/organizer-event-images/f278523b-20df-43aa-8244-69bc361629a0.png'])(
+    'saves an optional banner value of %s',
+    async (imageUrl) => {
+      const input = { ...body, imageUrl };
+      service.create.mockResolvedValue({ id: eventId, ...input, status: 'DRAFT' });
+      await request(app.getHttpServer()).post('/api/organizer-events').send(input).expect(201);
+      expect(service.create).toHaveBeenCalledWith(user!.id, input);
+    },
+  );
+
   it('publishes a completed form with 201 and returns the published event', async () => {
     const form = {
       ...body,
@@ -124,6 +135,15 @@ describe('OrganizerEventsController', () => {
     expect(response.body).toEqual(published);
     expect(service.publishDraft).toHaveBeenCalledWith(user!.id, eventId);
     expect(service.publish).not.toHaveBeenCalled();
+  });
+
+  it.each(['published', 'past'] as const)('serves the %s collection using the signed-in owner', async (view) => {
+    service.listPublished.mockResolvedValue({ events: [{ id: eventId }] });
+    await request(app.getHttpServer()).get(`/api/organizer-events/${view}`)
+      .expect('Cache-Control', 'no-store').expect(200, { events: [{ id: eventId }] });
+    expect(service.listPublished).toHaveBeenCalledWith(user!.id, view);
+    user = undefined;
+    await request(app.getHttpServer()).get(`/api/organizer-events/${view}`).expect(401);
   });
 
   it.each([
@@ -204,8 +224,10 @@ describe('OrganizerEventsController', () => {
     { categoryIds: [eventId, eventId] },
     { categoryIds: [eventId, eventId.toUpperCase()] },
     { capacity: 0 },
+    { capacity: 1001 },
     { capacity: '10' },
     { onlineUrl: 'ftp://example.com/event' },
+    { imageUrl: 'ftp://localhost/banner.png' },
     { status: 'PUBLISHED' },
     { createdById: 'another-user' },
     { organizationId: 'another-org' },

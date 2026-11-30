@@ -180,6 +180,16 @@ describe('merged registration and login routes', () => {
           },
         }),
       )
+      .mockResolvedValueOnce(
+        Response.json({
+          organizationName: 'Campus Club',
+          organizerName: 'Organizer',
+          metrics: { activeEvents: 0, confirmedBookings: 0, draftCount: 0, capacityUtilization: null },
+          upcomingEvents: [],
+          drafts: [],
+          recentBookings: [],
+        }),
+      )
 
     render(
       <MemoryRouter initialEntries={['/organizer/pending']}>

@@ -9,11 +9,12 @@ export default function LogoutButton() {
   const { pathname } = useLocation()
   const eventsRoute = useMatch('/events/*')
   const adminRoute = useMatch('/admin/applications/*')
+  const organizerDashboardRoute = useMatch('/organizer/')
   const organizerEventsRoute = useMatch('/organizer/events/*')
 
   if (status !== 'authenticated') return null
-  if (destination === '/organizer/dashboard' && (
-    pathname === '/organizer/dashboard' || organizerEventsRoute || pathname === '/organizer/bookings'
+  if (destination === '/organizer/' && (
+    organizerDashboardRoute || organizerEventsRoute || pathname === '/organizer/bookings'
   )) return <OrganizerEventHeader />
   if (adminRoute && destination === '/admin/applications') return <AdminHeader />
   if (!eventsRoute) return null
