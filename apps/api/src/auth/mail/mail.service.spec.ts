@@ -35,6 +35,70 @@ describe('MailService', () => {
   });
 });
 
+describe('event update emails', () => {
+  beforeEach(() => {
+    sendMail.mockClear();
+    vi.stubEnv('FRONTEND_ORIGIN', 'https://students.example.test:8443');
+  });
+
+  it('sends old/new values, UTC times, confirmation and the configured booking link', async () => {
+    await new MailService().sendEventUpdateEmail({
+      recipient: 'student@example.test',
+      eventId: 'event-id',
+      eventName: 'Campus workshop',
+      changes: [
+        {
+          field: 'startDate',
+          before: '2026-12-01T10:00:00Z',
+          after: '2026-12-02T11:30:00Z',
+        },
+        {
+          field: 'endDate',
+          before: '2026-12-01T12:00:00Z',
+          after: '2026-12-02T13:00:00Z',
+        },
+        { field: 'location', before: 'Old hall', after: 'New hall' },
+      ],
+    });
+    expect(sendMail).toHaveBeenCalledExactlyOnceWith({
+      from: 'Younity <no-reply@younity.test>',
+      to: 'student@example.test',
+      subject: 'Event updated: Campus workshop',
+      text: [
+        'The details for Campus workshop have changed.',
+        '',
+        'Start date and time:',
+        'Old: 2026-12-01 10:00:00.000 UTC',
+        'New: 2026-12-02 11:30:00.000 UTC',
+        'End date and time:',
+        'Old: 2026-12-01 12:00:00.000 UTC',
+        'New: 2026-12-02 13:00:00.000 UTC',
+        'Venue:',
+        'Old: Old hall',
+        'New: New hall',
+        '',
+        'Your booking is still confirmed.',
+        '',
+        'View your booking:',
+        'https://students.example.test:8443/events/event-id',
+      ].join('\n'),
+    });
+  });
+
+  it('includes only supplied changes and renders missing venues clearly', async () => {
+    await new MailService().sendEventUpdateEmail({
+      recipient: 'student@example.test',
+      eventId: 'event-id',
+      eventName: 'Workshop',
+      changes: [{ field: 'location', before: null, after: 'New hall' }],
+    });
+    const message = sendMail.mock.calls[0]![0];
+    expect(message.text).toContain('Venue:\nOld: Not specified\nNew: New hall');
+    expect(message.text).not.toContain('Start date and time');
+    expect(message.text).not.toContain('End date and time');
+  });
+});
+
 describe('organization decision emails', () => {
   it.each(['APPROVED', 'REJECTED', 'NEEDS_CHANGES'] as const)(
     'sends %s using the shared transport and stable message ID',

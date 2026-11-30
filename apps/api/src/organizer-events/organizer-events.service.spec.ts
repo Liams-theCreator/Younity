@@ -2,18 +2,22 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
+import { MailService } from '../auth/mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrganizerEventsService } from './organizer-events.service.js';
 
 describe('OrganizerEventsService', () => {
   let service: OrganizerEventsService;
+  const mail = { sendEventUpdateEmail: vi.fn() };
   const prisma = {
     organization: { findFirst: vi.fn() },
     category: { findMany: vi.fn() },
     event: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+    $transaction: vi.fn(),
   };
   const categoryId = 'a7495653-79c3-4fd2-98f5-84f92aa5e2da';
   const otherCategoryId = 'b7495653-79c3-4fd2-98f5-84f92aa5e2da';
@@ -42,7 +46,10 @@ describe('OrganizerEventsService', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
-    service = new OrganizerEventsService(prisma as unknown as PrismaService);
+    service = new OrganizerEventsService(
+      prisma as unknown as PrismaService,
+      mail as unknown as MailService,
+    );
     prisma.organization.findFirst.mockResolvedValue({ id: 'organization' });
     prisma.event.findFirst.mockResolvedValue(event);
     prisma.category.findMany.mockResolvedValue([{ id: categoryId }]);
@@ -124,7 +131,7 @@ describe('OrganizerEventsService', () => {
     });
   });
 
-  it.each(['PENDING_REVIEW', 'PUBLISHED', 'FULL', 'CANCELLED', 'COMPLETED'])(
+  it.each(['PENDING_REVIEW', 'FULL', 'CANCELLED', 'COMPLETED'])(
     'blocks editing an event with status %s',
     async (status) => {
       prisma.event.findFirst.mockResolvedValue({ ...event, status });
@@ -250,6 +257,210 @@ describe('OrganizerEventsService', () => {
       expect(prisma.event.update).not.toHaveBeenCalled();
     },
   );
+
+  describe('published edits', () => {
+    const published = {
+      ...event,
+      status: 'PUBLISHED' as const,
+      format: 'IN_PERSON' as const,
+      location: 'Old hall',
+      categories: [{ categoryId }],
+    };
+    const tx = {
+      $queryRaw: vi.fn(),
+      event: { findFirst: vi.fn(), update: vi.fn() },
+      category: { findMany: vi.fn() },
+      eventRegistration: { findMany: vi.fn() },
+    };
+    const recipients = [
+      { studentId: 'student-1', student: { email: 'one@example.test' } },
+      { studentId: 'student-2', student: { email: 'two@example.test' } },
+    ];
+    let committed: boolean;
+
+    beforeEach(() => {
+      vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-24T10:00:00Z'));
+      committed = false;
+      prisma.event.findFirst.mockResolvedValue(published);
+      tx.event.findFirst.mockResolvedValue(published);
+      tx.event.update.mockResolvedValue(published);
+      tx.eventRegistration.findMany.mockResolvedValue(recipients);
+      prisma.$transaction.mockImplementation(async (work) => {
+        const result = await work(tx);
+        expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+        committed = true;
+        return result;
+      });
+      mail.sendEventUpdateEmail.mockImplementation(async () => {
+        expect(committed).toBe(true);
+      });
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it.each([
+      ['startDate', '2026-12-01T11:00:00.000Z'],
+      ['endDate', '2026-12-01T13:00:00.000Z'],
+      ['location', 'New hall'],
+    ] as const)(
+      'notifies each confirmed student after a saved %s change commits',
+      async (field, value) => {
+        const saved = {
+          ...published,
+          [field]: field === 'location' ? value : new Date(value),
+        };
+        tx.event.update.mockResolvedValue(saved);
+        const result = await service.update('owner', 'event', {
+          [field]: value,
+        });
+        expect(result).toMatchObject({
+          [field]: saved[field],
+          status: 'PUBLISHED',
+        });
+        expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        });
+        expect(tx.$queryRaw).toHaveBeenCalledWith(
+          ['SELECT id FROM events WHERE id = ', '::uuid FOR UPDATE'],
+          'event',
+        );
+        expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+          tx.event.findFirst.mock.invocationCallOrder[0]!,
+        );
+        expect(tx.event.findFirst).toHaveBeenCalledWith({
+          include,
+          where: {
+            id: 'event',
+            createdById: 'owner',
+            organization: { ownerId: 'owner', verificationStatus: 'APPROVED' },
+          },
+        });
+        expect(tx.eventRegistration.findMany).toHaveBeenCalledExactlyOnceWith({
+          where: { eventId: 'event', status: 'CONFIRMED' },
+          select: { studentId: true, student: { select: { email: true } } },
+        });
+        expect(mail.sendEventUpdateEmail).toHaveBeenCalledTimes(2);
+        for (const recipient of recipients) {
+          expect(mail.sendEventUpdateEmail).toHaveBeenCalledWith({
+            recipient: recipient.student.email,
+            eventId: 'event',
+            eventName: published.title,
+            changes: [
+              {
+                field,
+                before:
+                  field === 'location'
+                    ? published.location
+                    : published[field].toISOString(),
+                after: value,
+              },
+            ],
+          });
+        }
+      },
+    );
+
+    it.each([
+      {},
+      {
+        startDate: '2026-12-01T11:00:00+01:00',
+        endDate: dto.endDate,
+        location: 'Old hall',
+      },
+      { title: 'New title' },
+      { imageUrl: 'https://example.test/new.png' },
+    ])(
+      'does not notify for an unchanged save or unrelated fields: %j',
+      async (patch) => {
+        // Distinct Date instances with the same timestamps are an unchanged save.
+        tx.event.update.mockResolvedValue({
+          ...published,
+          ...patch,
+          startDate: new Date(published.startDate),
+          endDate: new Date(published.endDate),
+        });
+        await service.update('owner', 'event', patch);
+        expect(tx.event.update).toHaveBeenCalledOnce();
+        expect(tx.eventRegistration.findMany).not.toHaveBeenCalled();
+        expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+      },
+    );
+
+    it('compares persisted values rather than the requested fields', async () => {
+      await service.update('owner', 'event', { location: 'Unsaved venue' });
+      expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+    });
+
+    it('does not email when no confirmed bookings remain', async () => {
+      tx.event.update.mockResolvedValue({ ...published, location: 'New hall' });
+      tx.eventRegistration.findMany.mockResolvedValue([]);
+      await service.update('owner', 'event', { location: 'New hall' });
+      expect(tx.eventRegistration.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { eventId: 'event', status: 'CONFIRMED' },
+        }),
+      );
+      expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { location: null },
+      { format: 'ONLINE' as const, onlineUrl: null },
+      { endDate: dto.startDate },
+      { registrationDeadline: null },
+      { categoryIds: [] },
+      { capacity: 0 },
+    ])(
+      'validates the resulting published event before saving: %j',
+      async (patch) => {
+        await expect(
+          service.update('owner', 'event', patch),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(tx.event.update).not.toHaveBeenCalled();
+        expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+      },
+    );
+
+    it('rechecks ownership and approval under the event lock', async () => {
+      tx.event.findFirst.mockResolvedValue(null);
+      await expect(
+        service.update('owner', 'event', { location: 'New hall' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(tx.event.update).not.toHaveBeenCalled();
+      expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+    });
+
+    it('does not send emails if the transaction fails to commit', async () => {
+      tx.event.update.mockResolvedValue({ ...published, location: 'New hall' });
+      prisma.$transaction.mockImplementation(async (work) => {
+        await work(tx);
+        throw new Error('Commit failed');
+      });
+      await expect(
+        service.update('owner', 'event', { location: 'New hall' }),
+      ).rejects.toThrow('Commit failed');
+      expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+    });
+
+    it('logs delivery failures, keeps the saved update and tries the next student', async () => {
+      const log = vi
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => {});
+      tx.event.update.mockResolvedValue({ ...published, location: 'New hall' });
+      mail.sendEventUpdateEmail.mockRejectedValueOnce(
+        new Error('SMTP unavailable'),
+      );
+      await expect(
+        service.update('owner', 'event', { location: 'New hall' }),
+      ).resolves.toMatchObject({ location: 'New hall' });
+      expect(committed).toBe(true);
+      expect(log).toHaveBeenCalledWith(
+        expect.stringContaining('event event, student student-1'),
+        expect.stringContaining('SMTP unavailable'),
+      );
+      expect(mail.sendEventUpdateEmail).toHaveBeenCalledTimes(2);
+    });
+  });
 
   describe('publication', () => {
     const completeForm = {

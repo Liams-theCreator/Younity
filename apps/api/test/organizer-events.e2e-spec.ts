@@ -8,9 +8,11 @@ import { AppModule } from '../src/app.module.js';
 import { configureApplication } from '../src/config/application.js';
 import { validateEnvironment } from '../src/config/environment.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { MailService } from '../src/auth/mail/mail.service.js';
 import { OrganizerEventsService } from '../src/organizer-events/organizer-events.service.js';
 
 describe('Organizer events with PostgreSQL and real JWT guards', () => {
+  const mail = { sendEventUpdateEmail: vi.fn() };
   let app: INestApplication;
   let prisma: PrismaService;
   let ownerId: string;
@@ -55,7 +57,10 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
     process.env.DATABASE_URL = url;
     const module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(MailService)
+      .useValue(mail)
+      .compile();
     app = module.createNestApplication();
     app.use(cookieParser());
     configureApplication(app, validateEnvironment());
@@ -367,11 +372,257 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
       .patch(path(result.body.id))
       .set('Cookie', cookie)
       .send({ categoryIds: [] })
-      .expect(409);
+      .expect(400);
     await request(app.getHttpServer())
       .post(`${path(result.body.id)}/publish`)
       .set('Cookie', cookie)
       .expect(409);
+  });
+
+  describe('published event booking notifications', () => {
+    beforeEach(() => mail.sendEventUpdateEmail.mockReset());
+
+    async function bookedEvent(statuses: ('CONFIRMED' | 'CANCELLED')[]) {
+      const result = await request(app.getHttpServer())
+        .post('/api/organizer-events/publish')
+        .set('Cookie', cookie)
+        .send({
+          ...base,
+          format: 'IN_PERSON',
+          location: 'Old venue',
+          categoryIds: [categoryIds[0]],
+        })
+        .expect(201);
+      const bookings = [];
+      for (const status of statuses) {
+        const student = await prisma.user.create({
+          data: {
+            firstName: 'Booked',
+            lastName: 'Student',
+            email: `event-edit-${randomUUID()}@example.test`,
+            passwordHash: 'unused-fixture',
+            role: 'STUDENT',
+            status: 'ACTIVE',
+            emailVerifiedAt: new Date(),
+          },
+        });
+        userIds.push(student.id);
+        const booking = await prisma.eventRegistration.create({
+          data: {
+            eventId: result.body.id,
+            studentId: student.id,
+            status,
+          },
+        });
+        bookings.push({ ...booking, email: student.email });
+      }
+      return { event: result.body, bookings };
+    }
+
+    it.each(['dates', 'venue'] as const)(
+      'saves a %s edit after bookings and emails each confirmed student after commit',
+      async (field) => {
+        const { event, bookings } = await bookedEvent([
+          'CONFIRMED',
+          'CONFIRMED',
+          'CANCELLED',
+        ]);
+        const patch =
+          field === 'venue'
+            ? { location: 'New venue' }
+            : {
+                startDate: new Date(
+                  Date.parse(base.startDate) + 3600000,
+                ).toISOString(),
+                endDate: new Date(
+                  Date.parse(base.endDate) + 3600000,
+                ).toISOString(),
+              };
+        const persistedAtDelivery: unknown[] = [];
+        mail.sendEventUpdateEmail.mockImplementation(async () => {
+          persistedAtDelivery.push(
+            await prisma.event.findUniqueOrThrow({ where: { id: event.id } }),
+          );
+        });
+        const saved = await request(app.getHttpServer())
+          .patch(path(event.id))
+          .set('Cookie', cookie)
+          .send(patch)
+          .expect(200);
+        expect(saved.body).toMatchObject({ ...patch, status: 'PUBLISHED' });
+        expect(mail.sendEventUpdateEmail).toHaveBeenCalledTimes(2);
+        for (const booking of bookings.filter((b) => b.status === 'CONFIRMED')) {
+          expect(mail.sendEventUpdateEmail).toHaveBeenCalledWith({
+            recipient: booking.email,
+            eventId: event.id,
+            eventName: base.title,
+            changes:
+              field === 'venue'
+                ? [
+                    {
+                      field: 'location',
+                      before: 'Old venue',
+                      after: 'New venue',
+                    },
+                  ]
+                : [
+                    {
+                      field: 'startDate',
+                      before: base.startDate,
+                      after: patch.startDate,
+                    },
+                    {
+                      field: 'endDate',
+                      before: base.endDate,
+                      after: patch.endDate,
+                    },
+                  ],
+          });
+        }
+        expect(persistedAtDelivery).toHaveLength(2);
+        for (const row of persistedAtDelivery) {
+          expect(row).toMatchObject(
+            field === 'venue'
+              ? patch
+              : {
+                  startDate: new Date(patch.startDate!),
+                  endDate: new Date(patch.endDate!),
+                },
+          );
+        }
+        for (const booking of bookings) {
+          expect(
+            await prisma.eventRegistration.findUniqueOrThrow({
+              where: { id: booking.id },
+            }),
+          ).toEqual(
+            expect.objectContaining({
+              status: booking.status,
+              updatedAt: booking.updatedAt,
+            }),
+          );
+        }
+      },
+    );
+
+    it('does not email an unchanged PATCH or edits limited to title and image', async () => {
+      const { event } = await bookedEvent(['CONFIRMED']);
+      for (const patch of [
+        {},
+        {
+          startDate: base.startDate,
+          endDate: base.endDate,
+          location: 'Old venue',
+        },
+        { title: 'New title', imageUrl: 'https://example.test/new.png' },
+      ]) {
+        await request(app.getHttpServer())
+          .patch(path(event.id))
+          .set('Cookie', cookie)
+          .send(patch)
+          .expect(200);
+      }
+      expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+    });
+
+    it('does not email cancelled bookings when the venue changes', async () => {
+      const { event, bookings } = await bookedEvent(['CANCELLED']);
+      await request(app.getHttpServer())
+        .patch(path(event.id))
+        .set('Cookie', cookie)
+        .send({ location: 'New venue' })
+        .expect(200);
+      expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+      expect(
+        await prisma.eventRegistration.findUniqueOrThrow({
+          where: { id: bookings[0]!.id },
+        }),
+      ).toMatchObject({ status: 'CANCELLED' });
+    });
+
+    it('waits for a concurrent booking cancellation before selecting recipients', async () => {
+      const { event, bookings } = await bookedEvent(['CONFIRMED']);
+      let locked!: (pid: number) => void;
+      const lockAcquired = new Promise<number>((resolve) => {
+        locked = resolve;
+      });
+      let release!: () => void;
+      const canCommit = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const cancellation = prisma.$transaction(async (tx) => {
+        // Match the booking service's cancellation transaction and lock order.
+        await tx.$queryRaw`SELECT id FROM events WHERE id = ${event.id}::uuid FOR UPDATE`;
+        await tx.eventRegistration.update({
+          where: { id: bookings[0]!.id },
+          data: { status: 'CANCELLED' },
+        });
+        const [{ pid }] = await tx.$queryRaw<
+          { pid: number }[]
+        >`SELECT pg_backend_pid() AS pid`;
+        locked(pid);
+        await canCommit;
+      });
+      const pid = await lockAcquired;
+      const patch = request(app.getHttpServer())
+        .patch(path(event.id))
+        .set('Cookie', cookie)
+        .send({ location: 'New venue' })
+        .then((response) => response);
+      try {
+        await expect
+          .poll(
+            async () => {
+              const [{ waiting }] = await prisma.$queryRaw<
+                { waiting: boolean }[]
+              >`
+              SELECT EXISTS (
+                SELECT 1 FROM pg_stat_activity
+                WHERE ${pid}::integer = ANY(pg_blocking_pids(pid))
+              ) AS waiting`;
+              return waiting;
+            },
+            { timeout: 2000 },
+          )
+          .toBe(true);
+        expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+      } finally {
+        release();
+        await cancellation;
+        await patch;
+      }
+      expect((await patch).status).toBe(200);
+      expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+      expect(
+        await prisma.eventRegistration.findUniqueOrThrow({
+          where: { id: bookings[0]!.id },
+        }),
+      ).toMatchObject({ status: 'CANCELLED' });
+    });
+
+    it('keeps published validation and ownership checks after bookings', async () => {
+      const { event } = await bookedEvent(['CONFIRMED']);
+      await request(app.getHttpServer())
+        .patch(path(event.id))
+        .set('Cookie', otherCookie)
+        .send({ location: 'Other venue' })
+        .expect(404);
+      for (const patch of [
+        { location: null },
+        { endDate: base.startDate },
+        { registrationDeadline: null },
+      ]) {
+        await request(app.getHttpServer())
+          .patch(path(event.id))
+          .set('Cookie', cookie)
+          .send(patch)
+          .expect(400);
+      }
+      expect(
+        await prisma.event.findUniqueOrThrow({ where: { id: event.id } }),
+      ).toMatchObject({ location: 'Old venue' });
+      expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+    });
   });
 
   it('saves, reloads, edits and publishes the same draft with persistent categories', async () => {

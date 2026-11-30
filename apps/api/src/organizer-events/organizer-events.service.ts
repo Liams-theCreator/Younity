@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
@@ -14,13 +15,22 @@ import {
   RegistrationMode,
   VerificationStatus,
 } from '../generated/prisma/client.js';
+import {
+  MailService,
+  type EventUpdateChange,
+} from '../auth/mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateOrganizerEventDto } from './dto/create-organizer-event.dto.js';
 import { UpdateOrganizerEventDto } from './dto/update-organizer-event.dto.js';
 
 @Injectable()
 export class OrganizerEventsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(OrganizerEventsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mail: MailService,
+  ) {}
 
   async listDrafts(userId: string) {
     await this.approvedOrganization(userId);
@@ -63,7 +73,7 @@ export class OrganizerEventsService {
       registrationDeadline: event.registrationDeadline?.toISOString() ?? null,
     });
 
-    return this.updateDraft(userId, event, { status: EventStatus.PUBLISHED });
+    return this.saveEvent(userId, event, { status: EventStatus.PUBLISHED });
   }
 
   private async createEvent(
@@ -119,10 +129,28 @@ export class OrganizerEventsService {
   async update(userId: string, id: string, dto: UpdateOrganizerEventDto) {
     const event = await this.findOne(userId, id);
 
+    if (event.status === EventStatus.PUBLISHED) {
+      return this.updatePublished(userId, id, dto);
+    }
     if (event.status !== EventStatus.DRAFT) {
-      throw new ConflictException('Only draft events can be edited');
+      throw new ConflictException(
+        'Only draft or published events can be edited',
+      );
     }
 
+    return this.saveEvent(userId, event, await this.updateData(event, dto));
+  }
+
+  private async updateData(
+    event: {
+      startDate: Date;
+      endDate: Date;
+      registrationDeadline: Date | null;
+      updatedAt: Date;
+    },
+    dto: UpdateOrganizerEventDto,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<Prisma.EventUpdateInput> {
     const data = this.eventData(dto);
     this.validateDates(
       data.startDate ?? event.startDate,
@@ -132,8 +160,8 @@ export class OrganizerEventsService {
         : event.registrationDeadline,
     );
 
-    const categoryIds = await this.validateCategoryIds(dto.categoryIds);
-    return this.updateDraft(userId, event, {
+    const categoryIds = await this.validateCategoryIds(dto.categoryIds, db);
+    return {
       ...data,
       ...(categoryIds === undefined
         ? {}
@@ -150,20 +178,113 @@ export class OrganizerEventsService {
               })),
             },
           }),
-    });
+    };
   }
 
-  private async updateDraft(
+  private async updatePublished(
     userId: string,
-    event: { id: string; updatedAt: Date },
+    id: string,
+    dto: UpdateOrganizerEventDto,
+  ) {
+    const { saved, recipients, changes } = await this.prisma.$transaction(
+      async (tx) => {
+        // Use the same lock as booking reserve/cancel before reading the event.
+        await tx.$queryRaw`SELECT id FROM events WHERE id = ${id}::uuid FOR UPDATE`;
+        const row = await tx.event.findFirst({
+          where: { id, ...this.ownedEvent(userId) },
+          include: { categories: { select: { categoryId: true } } },
+        });
+        if (!row) throw new NotFoundException('Event not found');
+        if (row.status !== EventStatus.PUBLISHED) {
+          throw new ConflictException(
+            'Event changed; reload it before saving again',
+          );
+        }
+        const before = this.withCategoryIds(row);
+        const data = await this.updateData(before, dto, tx);
+        // Validate the complete resulting form, retaining omitted saved fields.
+        this.validatePublication({
+          ...before,
+          ...Object.fromEntries(
+            Object.entries(dto).filter(([, value]) => value !== undefined),
+          ),
+          startDate:
+            dto.startDate === undefined
+              ? before.startDate.toISOString()
+              : dto.startDate,
+          endDate:
+            dto.endDate === undefined
+              ? before.endDate.toISOString()
+              : dto.endDate,
+          registrationDeadline:
+            dto.registrationDeadline === undefined
+              ? (before.registrationDeadline?.toISOString() ?? null)
+              : dto.registrationDeadline,
+        });
+        const saved = await this.saveEvent(userId, before, data, tx);
+        const changes: EventUpdateChange[] = [];
+        for (const field of ['startDate', 'endDate'] as const) {
+          if (before[field].getTime() !== saved[field].getTime()) {
+            changes.push({
+              field,
+              before: before[field].toISOString(),
+              after: saved[field].toISOString(),
+            });
+          }
+        }
+        if (before.location !== saved.location) {
+          changes.push({
+            field: 'location',
+            before: before.location,
+            after: saved.location,
+          });
+        }
+        const recipients =
+          changes.length === 0
+            ? []
+            : await tx.eventRegistration.findMany({
+                where: { eventId: id, status: 'CONFIRMED' },
+                select: {
+                  studentId: true,
+                  student: { select: { email: true } },
+                },
+              });
+        return { saved, recipients, changes };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
+
+    // Delivery is outside the transaction: failures must never undo a saved edit.
+    for (const recipient of recipients) {
+      try {
+        await this.mail.sendEventUpdateEmail({
+          recipient: recipient.student.email,
+          eventId: saved.id,
+          eventName: saved.title,
+          changes,
+        });
+      } catch (error) {
+        this.logger.error(
+          `Event update email failed for event ${id}, student ${recipient.studentId}`,
+          error instanceof Error ? error.stack : String(error),
+        );
+      }
+    }
+    return saved;
+  }
+
+  private async saveEvent(
+    userId: string,
+    event: { id: string; updatedAt: Date; status: EventStatus },
     data: Prisma.EventUpdateInput,
+    db: Prisma.TransactionClient = this.prisma,
   ) {
     try {
-      const saved = await this.prisma.event.update({
+      const saved = await db.event.update({
         where: {
           id: event.id,
           ...this.ownedEvent(userId),
-          status: EventStatus.DRAFT,
+          status: event.status,
           // Protect validation against concurrent changes to fields, links or status.
           updatedAt: event.updatedAt,
         },
@@ -245,7 +366,10 @@ export class OrganizerEventsService {
     }
   }
 
-  private async validateCategoryIds(categoryIds?: string[]) {
+  private async validateCategoryIds(
+    categoryIds?: string[],
+    db: Prisma.TransactionClient = this.prisma,
+  ) {
     if (categoryIds === undefined) return undefined;
     if (
       !Array.isArray(categoryIds) ||
@@ -260,7 +384,7 @@ export class OrganizerEventsService {
       throw new BadRequestException('categoryIds must contain distinct UUIDs');
     }
     if (ids.length > 0) {
-      const categories = await this.prisma.category.findMany({
+      const categories = await db.category.findMany({
         where: { id: { in: ids } },
         select: { id: true },
       });
