@@ -87,8 +87,8 @@ undo moderation.
 
 ## Integration state
 
-This branch is stacked on Aadel's open S4-02 PR #33 because that PR owns the
-`removedAt` column and event-row lock contract. Once #33 lands in `main`, rebase
-this branch onto `main` before merging. S4-05 PR #32 can then implement its
-real adapter against the response examples above. This document records the
-wire contract for that handoff.
+The S4-02 migration from Aadel's PR #33 is now part of `main` and provides the
+`removedAt` column and event-row lock contract. This branch builds on that
+shared foundation and adds the moderation reason and actor metadata. S4-05 PR
+#32 is also in `main`; this document records the wire contract for that
+frontend integration.
