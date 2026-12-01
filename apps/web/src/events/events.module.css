@@ -254,7 +254,7 @@
 @media (max-width: 1100px) { .workspacePill { display: none; } .navInner { gap: 18px; } .accountEmail { max-width: 160px; } }
 @media (max-width: 1023px) { .editorGrid { grid-template-columns: minmax(0, 1fr); } .preview { position: static; } .previewImage { height: 220px; } }
 @media (max-width: 900px) { .accountInfo { display: none; } }
-@media (min-width: 768px) and (max-width: 1000px) { .draftCard { flex-wrap: wrap; } .continueLink { margin-left: 136px; } }
+@media (min-width: 768px) and (max-width: 1000px) { .draftCard { flex-wrap: wrap; } }
 @media (max-width: 767px) {
   .navInner { flex-wrap: wrap; gap: 10px 16px; padding: 12px 16px 0; }
   .brand { font-size: 20px; }
@@ -303,7 +303,7 @@
   .draftMeta { gap: 7px; font-size: 10px; }
   .draftList h3 { font-size: 15px; }
   .draftDetails { font-size: 11px; }
-  .continueLink { grid-column: 1 / -1; min-width: 0; }
+  .draftCard > .eventActions { grid-column: 1 / -1; }
   .draftEmpty { padding-block: 36px; }
   .bookingToolbar { align-items: stretch; }
   .searchField { max-width: none; flex-basis: 100%; min-width: 0; }
@@ -566,3 +566,57 @@
   .navbar[data-organizer-sidebar='collapsed'] .account { width: auto; }
   .navbar[data-organizer-sidebar='collapsed'] .accountMenu { left: calc(100% + 16px); right: auto; bottom: 0; }
 }
+
+.eventActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.eventActions > button {
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.eventDialog {
+  box-sizing: border-box;
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1rem, 5vw, 2rem);
+  border: 0;
+  border-radius: 1rem;
+  background: var(--organizer-surface, #fff);
+  color: var(--organizer-ink, #14213a);
+}
+
+.eventDialog::backdrop {
+  background: rgb(15 23 42 / 65%);
+}
+
+.eventDialog h2 {
+  margin: 0;
+}
+
+.eventDialog video {
+  width: 100%;
+  max-height: 45dvh;
+  object-fit: contain;
+  border-radius: 0.5rem;
+  background: #111827;
+}
+
+.eventDialog .eventActions {
+  margin-top: 1rem;
+}
+
+.eventActions > .dangerAction {
+  background: #991b1b;
+  color: #fff;
+}
+
+.draftCard > .eventActions { min-width: 0; }
