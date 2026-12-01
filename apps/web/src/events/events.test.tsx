@@ -986,6 +986,41 @@ describe('organizer event controls', () => {
     expect(screen.getByRole('heading', { name: 'My Events' })).toHaveFocus()
   })
 
+  it('only offers editing for upcoming published events and reserves deletion for drafts', async () => {
+    const service = {
+      ...services(),
+      loadEditableEvent: vi.fn(),
+      deleteEvent: vi.fn(),
+      listedEvents: vi.fn().mockResolvedValue([
+        { id: 'upcoming', title: 'Upcoming workshop', startDate: '2099-01-01T10:00:00Z', format: 'IN_PERSON', updatedAt: draft.updatedAt },
+        { id: 'live', title: 'Live workshop', startDate: '2020-01-01T10:00:00Z', format: 'IN_PERSON', updatedAt: draft.updatedAt },
+      ]),
+    }
+    mount(service, '/organizer/events?view=published')
+    expect(await screen.findByRole('link', { name: 'Edit Upcoming workshop' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Edit Live workshop' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^Past/ }))
+    await screen.findByRole('heading', { name: 'Live workshop' })
+    expect(screen.queryByRole('link', { name: /^Edit/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps a stale draft visible when deletion returns a published-event conflict', async () => {
+    const service = {
+      ...services(),
+      deleteEvent: vi.fn().mockRejectedValue(new EventUiError('conflict', {}, 'Only draft events can be deleted')),
+    }
+    mount(service, '/organizer/events')
+    await userEvent.click(await screen.findByRole('button', { name: `Delete ${values.title}` }))
+    const dialog = screen.getByRole('dialog', { name: 'Delete event?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete draft' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Only draft events can be deleted')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Keep event' }))
+    expect(screen.getByRole('link', { name: `Continue editing ${values.title}` })).toBeInTheDocument()
+    expect(screen.queryByText('Draft deleted.')).not.toBeInTheDocument()
+  })
+
   it('edits a published event and displays the API snapshot without a publish action', async () => {
     const published = { ...draft, status: 'PUBLISHED' as const }
     const service = {
@@ -995,7 +1030,8 @@ describe('organizer event controls', () => {
     }
     mount(service, `/organizer/events/${draft.id}/edit`)
     const title = await screen.findByDisplayValue(values.title)
-    expect(screen.getByText(/Confirmed attendees may receive an email/)).toBeInTheDocument()
+    expect(screen.getByText(/Confirmed attendees are emailed/)).toBeInTheDocument()
+    expect(screen.getByRole('spinbutton', { name: /Capacity/ })).toHaveAccessibleDescription('Capacity is locked once a booking is confirmed.')
     expect(screen.queryByRole('button', { name: /^Publish/ })).not.toBeInTheDocument()
     fireEvent.change(title, { target: { value: 'Edited title' } })
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))

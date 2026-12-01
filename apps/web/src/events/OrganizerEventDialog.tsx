@@ -6,7 +6,6 @@ import styles from './events.module.css'
 type Props = {
   event: DraftSummary
   action: 'delete' | 'scan'
-  published: boolean
   service: EventServices
   onClose: () => void
   onDeleted: () => void
@@ -15,7 +14,7 @@ type Props = {
 type ScanState = 'idle' | 'starting' | 'scanning' | 'submitting' | 'permission' | 'camera' |
   'invalid' | 'restricted' | 'failed' | CheckInResult['result']
 
-export default function OrganizerEventDialog({ event, action, published, service, onClose, onDeleted }: Props) {
+export default function OrganizerEventDialog({ event, action, service, onClose, onDeleted }: Props) {
   const { requestProtected } = useAuth()
   const dialog = useRef<HTMLDialogElement>(null)
   const video = useRef<HTMLVideoElement>(null)
@@ -183,15 +182,13 @@ export default function OrganizerEventDialog({ event, action, published, service
       <p>{name}</p>
       {action === 'delete' ? (
         <>
-          <p>{published
-            ? 'Published events are live. Only drafts can be deleted from My Events.'
-            : 'This permanently deletes the draft.'}</p>
+          <p>This permanently deletes the draft.</p>
           {message && <p role="alert">{message}</p>}
           <div className={styles.eventActions}>
-            <button type="button" onClick={close} disabled={deleting}>{published ? 'Close' : 'Keep event'}</button>
-            {!published && <button className={styles.dangerAction} type="button" onClick={() => void remove()} disabled={deleting}>
+            <button type="button" onClick={close} disabled={deleting}>Keep event</button>
+            <button className={styles.dangerAction} type="button" onClick={() => void remove()} disabled={deleting}>
               {deleting ? 'Deleting…' : 'Delete draft'}
-            </button>}
+            </button>
           </div>
         </>
       ) : (

@@ -450,7 +450,7 @@ function Editor({
             <h1 ref={title} tabIndex={-1}>
               {guided ? 'Create Event' : 'Edit Event'}
             </h1>
-            <p className={styles.introduction}>{published ? 'Changes apply to the live event. Confirmed attendees may receive an email when the schedule or location changes.' : 'Set up your event and see how it will appear to students.'}</p>
+            <p className={styles.introduction}>{published ? 'Changes apply to the live event. Confirmed attendees are emailed when the date, time, or venue changes.' : 'Set up your event and see how it will appear to students.'}</p>
           </div>
           {!accessError && (
             <div className={styles.actionRow} role="group" aria-label="Event actions">
@@ -791,7 +791,9 @@ function Editor({
                       type: 'number',
                       icon: 'group',
                       placeholder: 'e.g. 120',
-                      hint: rules.capacityMax ? `Up to ${rules.capacityMax.toLocaleString('en-GB')} attendees.` : undefined,
+                      hint: published
+                        ? 'Capacity is locked once a booking is confirmed.'
+                        : rules.capacityMax ? `Up to ${rules.capacityMax.toLocaleString('en-GB')} attendees.` : undefined,
                     })}
                   </div>
                   {(values.registrationMode === 'AUTOMATIC' || (rules.draftCoreRequired && values.registrationDeadline)) &&

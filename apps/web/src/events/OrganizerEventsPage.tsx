@@ -176,14 +176,14 @@ function EventCard({ draft, view, service, open }: {
         </div>
       </div>
       <div className={styles.eventActions}>
-        {(isDraft || (view === 'published' && service.loadEditableEvent)) && (
+        {(isDraft || (view === 'published' && service.loadEditableEvent && start !== null && start > loadedAt)) && (
           <Link className={`${styles.primaryLink} ${styles.continueLink}`} to={href}
             aria-label={`${isDraft ? 'Continue editing' : 'Edit'} ${name}`}>
             {isDraft ? 'Continue editing' : 'Edit event'}
             <EventIcon name="arrow_forward" />
           </Link>
         )}
-        {service.deleteEvent && view !== 'past' && (
+        {service.deleteEvent && isDraft && (
           <button type="button" aria-label={`Delete ${name}`} onClick={() => open('delete', draft)}>
             Delete event
           </button>
@@ -391,7 +391,6 @@ export default function OrganizerEventsPage({ service }: { service: EventService
       {selected && <OrganizerEventDialog
         event={selected.event}
         action={selected.action}
-        published={!isDraft}
         service={service}
         onClose={() => setSelected(null)}
         onDeleted={() => {
