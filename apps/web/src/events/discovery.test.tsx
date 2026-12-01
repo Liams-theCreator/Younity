@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,7 +23,7 @@ let booking: { id: string; status: string } | null
 let bookingFailure: boolean
 let missing: boolean
 let external: boolean
-function results(page = 1, items = [event], total = 25) {
+function results(page = 1, items: Array<typeof event & { imageUrl?: string }> = [event], total = 25) {
   return { items, categories: [category], page, pageSize: 12, total }
 }
 function mount(path = '/events') {
@@ -61,6 +61,18 @@ beforeEach(() => {
 })
 
 describe('S3-07 proposed discovery contract', () => {
+  it('shows the published banner and falls back if the image fails to load', async () => {
+    const imageUrl = 'https://localhost:8443/api/organizer-event-images/banner.jpg'
+    request.mockImplementation(async input => String(input) === '/api/auth/me'
+      ? new Response(null, { status: 401 }) : Response.json(results(1, [{ ...event, imageUrl }])))
+    mount()
+    const card = await screen.findByRole('link', { name: event.title })
+    const banner = card.querySelector('img')
+    expect(banner).toHaveAttribute('src', imageUrl)
+    fireEvent.error(banner!)
+    expect(card.querySelector('img')).toBeNull()
+  })
+
   it('browses real routes without authentication or a booking mutation', async () => {
     mount()
     expect(await screen.findByRole('link', { name: event.title })).toBeVisible()

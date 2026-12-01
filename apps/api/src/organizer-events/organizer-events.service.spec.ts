@@ -16,7 +16,12 @@ describe('OrganizerEventsService', () => {
   const prisma = {
     organization: { findFirst: vi.fn() },
     category: { findMany: vi.fn() },
-    event: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+    event: {
+      create: vi.fn(),
+      findFirst: vi.fn(),
+      findMany: vi.fn(),
+      update: vi.fn(),
+    },
     $transaction: vi.fn(),
   };
   const categoryId = 'a7495653-79c3-4fd2-98f5-84f92aa5e2da';
@@ -53,6 +58,23 @@ describe('OrganizerEventsService', () => {
     prisma.organization.findFirst.mockResolvedValue({ id: 'organization' });
     prisma.event.findFirst.mockResolvedValue(eventFixture);
     prisma.category.findMany.mockResolvedValue([{ id: categoryId }]);
+  });
+
+  it('splits public events at their end date and scopes both lists to the approved owner', async () => {
+    prisma.event.findMany.mockResolvedValue([]);
+    const statuses = { in: ['PUBLISHED', 'FULL'] };
+    const owner = {
+      createdById: 'owner',
+      organization: { ownerId: 'owner', verificationStatus: 'APPROVED' },
+    };
+    await expect(service.listPublished('owner', 'published')).resolves.toEqual({ events: [] });
+    await expect(service.listPublished('owner', 'past')).resolves.toEqual({ events: [] });
+    expect(prisma.event.findMany.mock.calls[0]![0].where).toEqual({
+      ...owner, status: statuses, endDate: { gt: expect.any(Date) },
+    });
+    expect(prisma.event.findMany.mock.calls[1]![0].where).toEqual({
+      ...owner, OR: [{ status: 'COMPLETED' }, { status: statuses, endDate: { lte: expect.any(Date) } }],
+    });
   });
 
   it('persists a draft with server-derived owner and organization', async () => {

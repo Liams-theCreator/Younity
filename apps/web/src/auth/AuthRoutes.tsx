@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import {
   Link,
   Navigate,
@@ -21,31 +21,40 @@ import EventDetailPage from '../events/EventDetailPage'
 import { useAuth } from './useAuth'
 import AdminApplicationsPage from '../admin/AdminApplicationsPage'
 import AdminApplicationDetailPage from '../admin/AdminApplicationDetailPage'
+import type { EventModerationService } from '../admin/eventModeration'
 import type { ApplicationReviewService } from '../admin/model'
 import { unavailableEventServices, type EventServices } from '../events/model'
 import EventCreationPage from '../events/EventCreationPage'
 import OrganizerEventsPage from '../events/OrganizerEventsPage'
 import OrganizerBookingsPage from '../events/OrganizerBookingsPage'
+import type { StudentBookingsService } from '../student/studentBookings'
+
+const AdminEventsPage = lazy(() => import('../admin/AdminEventsPage'))
+const StudentBookingsPage = lazy(() => import('../student/StudentBookingsPage'))
 
 type AuthRoutesProps = {
   pendingPage: ReactNode
   reviewService?: ApplicationReviewService
   eventServices?: EventServices
+  moderationService?: EventModerationService
+  studentBookingsService?: StudentBookingsService
 }
 
 export default function AuthRoutes({
   pendingPage,
   reviewService,
   eventServices = unavailableEventServices,
+  moderationService,
+  studentBookingsService,
 }: AuthRoutesProps) {
   const { destination } = useAuth()
 
   return (
     <Routes>
-      <Route path="/organizer/events" element={<ProtectedRoute destination="/organizer/dashboard" renderRedirect={to => <Navigate to={to} replace />}><OrganizerEventsPage service={eventServices} /></ProtectedRoute>} />
-      <Route path="/organizer/events/new" element={<ProtectedRoute destination="/organizer/dashboard" renderRedirect={to => <Navigate to={to} replace />}><EventCreationPage service={eventServices} /></ProtectedRoute>} />
-      <Route path="/organizer/events/:eventId/edit" element={<ProtectedRoute destination="/organizer/dashboard" renderRedirect={to => <Navigate to={to} replace />}><EventCreationPage service={eventServices} /></ProtectedRoute>} />
-      <Route path="/organizer/bookings" element={<ProtectedRoute destination="/organizer/dashboard" renderRedirect={to => <Navigate to={to} replace />}><OrganizerBookingsPage service={eventServices} /></ProtectedRoute>} />
+      <Route path="/organizer/events" element={<ProtectedRoute destination="/organizer/" renderRedirect={to => <Navigate to={to} replace />}><OrganizerEventsPage service={eventServices} /></ProtectedRoute>} />
+      <Route path="/organizer/events/new" element={<ProtectedRoute destination="/organizer/" renderRedirect={to => <Navigate to={to} replace />}><EventCreationPage service={eventServices} /></ProtectedRoute>} />
+      <Route path="/organizer/events/:eventId/edit" element={<ProtectedRoute destination="/organizer/" renderRedirect={to => <Navigate to={to} replace />}><EventCreationPage service={eventServices} /></ProtectedRoute>} />
+      <Route path="/organizer/bookings" element={<ProtectedRoute destination="/organizer/" renderRedirect={to => <Navigate to={to} replace />}><OrganizerBookingsPage service={eventServices} /></ProtectedRoute>} />
       <Route
         path="/admin/applications"
         element={
@@ -70,6 +79,19 @@ export default function AuthRoutes({
         }
       />
 
+      <Route
+        path="/admin/events"
+        element={
+          <ProtectedRoute
+            destination="/admin/applications"
+            renderRedirect={(to) => <Navigate to={to} replace />}
+          >
+            <Suspense fallback={<p role="status">Loading event moderation…</p>}>
+              <AdminEventsPage service={moderationService} />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
       <Route path="/events" element={<EventsPage />} />
       <Route path="/events/:eventId" element={<EventDetailPage />} />
       <Route
@@ -141,12 +163,29 @@ export default function AuthRoutes({
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/student/bookings"
+        element={
+          <ProtectedRoute
+            destination="/student/dashboard"
+            renderRedirect={(to) => <Navigate to={to} replace />}
+          >
+            <Suspense fallback={<p role="status">Loading My bookings…</p>}>
+              <StudentBookingsPage service={studentBookingsService} />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
 
       <Route
         path="/organizer/dashboard"
+        element={<Navigate to="/organizer/" replace />}
+      />
+      <Route
+        path="/organizer/"
         element={
           <ProtectedRoute
-            destination="/organizer/dashboard"
+            destination="/organizer/"
             renderRedirect={(to) => <Navigate to={to} replace />}
           >
             <OrganizerDashboardPage service={eventServices} />

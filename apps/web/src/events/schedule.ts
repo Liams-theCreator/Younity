@@ -1,9 +1,10 @@
 export function dayKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
-export function scheduleDuration(start: string, end: string) {
-  const minutes = (Date.parse(end) - Date.parse(start)) / 60000
-  return Number.isFinite(minutes) && minutes > 0
-    ? `${Math.floor(minutes / 60)}h ${minutes % 60 ? `${minutes % 60}m` : ''}`.trim()
-    : null
+
+export function parseDay(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date(year, month - 1, day, 12)
+  return dayKey(date) === value ? date : null
 }

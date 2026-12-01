@@ -40,6 +40,20 @@ export class OrganizerEventsController {
     return this.organizerEventsService.listDrafts(user.id);
   }
 
+  @Get('published')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'List upcoming and live published events for the organizer' })
+  listPublished(@CurrentUser() user: AuthenticatedUser) {
+    return this.organizerEventsService.listPublished(user.id, 'published');
+  }
+
+  @Get('past')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'List ended or completed events for the organizer' })
+  listPast(@CurrentUser() user: AuthenticatedUser) {
+    return this.organizerEventsService.listPublished(user.id, 'past');
+  }
+
   @Post()
   @ApiOperation({ summary: 'Save a new event as a draft' })
   create(

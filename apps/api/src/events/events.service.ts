@@ -47,6 +47,7 @@ const summaryFields = {
   endDate: true,
   format: true,
   location: true,
+  imageUrl: true,
   registrationMode: true,
   registrationDeadline: true,
   organization: { select: { id: true, orgName: true } },
@@ -91,6 +92,7 @@ function summary(event: SummaryRow, now: Date) {
     endDate: event.endDate,
     format: event.format,
     location: event.location,
+    imageUrl: event.imageUrl,
     categories: event.categories.map(({ category }) => category),
     organization: {
       id: event.organization.id,
