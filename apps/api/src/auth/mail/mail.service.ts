@@ -2,6 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { createTransport } from 'nodemailer';
 import { VERIFICATION_TTL_MINUTES } from '../email-verification/settings.js';
 
+export interface EventUpdateChange {
+  field: 'startDate' | 'endDate' | 'location';
+  before: string | null;
+  after: string | null;
+}
+
 @Injectable()
 export class MailService {
   private readonly transporter = createTransport({
@@ -12,6 +18,50 @@ export class MailService {
     greetingTimeout: 5000,
     socketTimeout: 10000,
   });
+
+  async sendEventUpdateEmail(input: {
+    recipient: string;
+    eventId: string;
+    eventName: string;
+    changes: EventUpdateChange[];
+  }): Promise<void> {
+    const origin = process.env.FRONTEND_ORIGIN;
+    if (!origin) throw new Error('FRONTEND_ORIGIN is required');
+    const link = new URL(
+      `/events/${encodeURIComponent(input.eventId)}`,
+      origin,
+    );
+    const labels = {
+      startDate: 'Start date and time',
+      endDate: 'End date and time',
+      location: 'Venue',
+    };
+    const display = (
+      field: EventUpdateChange['field'],
+      value: string | null,
+    ) => {
+      if (field === 'location') return value ?? 'Not specified';
+      return `${new Date(value!).toISOString().replace('T', ' ').replace('Z', '')} UTC`;
+    };
+    await this.transporter.sendMail({
+      from: process.env.MAIL_FROM ?? 'Younity <no-reply@younity.test>',
+      to: input.recipient,
+      subject: `Event updated: ${input.eventName}`,
+      text: [
+        `The details for ${input.eventName} have changed.`,
+        '',
+        ...input.changes.map(
+          ({ field, before, after }) =>
+            `${labels[field]}:\nOld: ${display(field, before)}\nNew: ${display(field, after)}`,
+        ),
+        '',
+        'Your booking is still confirmed.',
+        '',
+        'View your booking:',
+        link.toString(),
+      ].join('\n'),
+    });
+  }
 
   async sendDecisionEmail(input: {
     recipient: string;

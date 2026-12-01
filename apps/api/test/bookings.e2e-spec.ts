@@ -83,13 +83,13 @@ describe('Bookings with PostgreSQL and real JWT guards', () => {
   }
 
   function booking(
-    method: 'get' | 'post' | 'delete',
+    method: 'get' | 'post' | 'delete' | 'join',
     id: string,
     cookie?: string,
   ) {
-    const req = request(app.getHttpServer())[method](
-      `/api/events/${id}/my-booking`,
-    );
+    const req = request(app.getHttpServer())[
+      method === 'join' ? 'get' : method
+    ](`/api/events/${id}/my-booking${method === 'join' ? '/join' : ''}`);
     return cookie ? req.set('Cookie', cookie) : req;
   }
 
@@ -157,7 +157,7 @@ describe('Bookings with PostgreSQL and real JWT guards', () => {
         }),
         student({ role: 'ORGANIZER' }),
       ]);
-    for (const method of ['get', 'post', 'delete'] as const) {
+    for (const method of ['get', 'post', 'delete', 'join'] as const) {
       await booking(method, id).expect(401);
       for (const user of [
         owner,
@@ -178,12 +178,134 @@ describe('Bookings with PostgreSQL and real JWT guards', () => {
         (status) => event({ status }),
       ),
     );
-    for (const method of ['get', 'post', 'delete'] as const) {
+    for (const method of ['get', 'post', 'delete', 'join'] as const) {
       await booking(method, 'invalid', alice.cookie).expect(400);
       for (const id of [randomUUID(), ...unavailable.map((row) => row.id)]) {
         await booking(method, id, alice.cookie).expect(404);
       }
     }
+  });
+
+  describe('protected online joining (S4-01)', () => {
+    const onlineUrl = 'https://example.test/private-meeting';
+    const unavailable = {
+      statusCode: 404,
+      message: 'Online joining is unavailable',
+      error: 'Not Found',
+    };
+
+    async function confirmedEvent(
+      data: Partial<Prisma.EventUncheckedCreateInput> = {},
+    ) {
+      const row = await event({ onlineUrl, ...data });
+      await prisma.eventRegistration.create({
+        data: { eventId: row.id, studentId: alice.id, status: 'CONFIRMED' },
+      });
+      return row;
+    }
+
+    it.each([
+      ['ONLINE', 'PUBLISHED'],
+      ['HYBRID', 'PUBLISHED'],
+      ['ONLINE', 'FULL'],
+      ['HYBRID', 'FULL'],
+    ] as const)(
+      'returns only the meeting URL for a confirmed %s booking on a %s event',
+      async (format, status) => {
+        const { id } = await confirmedEvent({
+          format,
+          status,
+          // Joining stays available after registration closes and the event starts.
+          registrationDeadline: new Date(Date.now() - 3_600_000),
+          startDate: new Date(Date.now() - 1_800_000),
+        });
+        await booking('join', id, alice.cookie)
+          .expect(200, { onlineUrl })
+          .expect('Cache-Control', 'no-store');
+      },
+    );
+
+    it('denies another student’s confirmed booking and a student with no booking', async () => {
+      const own = await confirmedEvent();
+      const empty = await event({ onlineUrl });
+      await booking('join', own.id, bob.cookie).expect(404, unavailable);
+      await booking('join', empty.id, alice.cookie).expect(404, unavailable);
+      await booking('join', randomUUID(), alice.cookie).expect(
+        404,
+        unavailable,
+      );
+    });
+
+    it.each(['CANCELLED', 'PENDING', 'REJECTED'] as const)(
+      'denies a %s booking',
+      async (status) => {
+        const { id } = await confirmedEvent();
+        await prisma.eventRegistration.update({
+          where: { studentId_eventId: { studentId: alice.id, eventId: id } },
+          data: { status },
+        });
+        await booking('join', id, alice.cookie).expect(404, unavailable);
+      },
+    );
+
+    it('denies in-person events even with a stored meeting URL', async () => {
+      const { id } = await confirmedEvent({ format: 'IN_PERSON' });
+      await booking('join', id, alice.cookie).expect(404, unavailable);
+    });
+
+    it.each(['DRAFT', 'PENDING_REVIEW', 'CANCELLED', 'COMPLETED'] as const)(
+      'denies an event removed from availability with status %s',
+      async (status) => {
+        const { id } = await confirmedEvent();
+        // No separate REMOVED status/flag exists; availability follows event status.
+        await prisma.event.update({ where: { id }, data: { status } });
+        await booking('join', id, alice.cookie).expect(404, unavailable);
+      },
+    );
+
+    it.each([null, ''])(
+      'denies a missing meeting URL (%s)',
+      async (onlineUrl) => {
+        const { id } = await confirmedEvent({ onlineUrl });
+        await booking('join', id, alice.cookie).expect(404, unavailable);
+      },
+    );
+
+    it('rejects a signed-out request', async () => {
+      const { id } = await confirmedEvent();
+      await booking('join', id).expect(401, {
+        statusCode: 401,
+        message: 'Unauthorized',
+      });
+    });
+
+    it.each(['ONLINE', 'HYBRID'] as const)(
+      'keeps the %s meeting URL out of public detail and list responses',
+      async (format) => {
+        const row = await confirmedEvent({ format, title: randomUUID() });
+        for (const cookie of [undefined, alice.cookie]) {
+          const detail = request(app.getHttpServer()).get(
+            `/api/events/${row.id}`,
+          );
+          if (cookie) detail.set('Cookie', cookie);
+          await detail.expect(200).expect(({ body }) => {
+            expect(body.event.id).toBe(row.id);
+            expect(body.event).not.toHaveProperty('onlineUrl');
+            expect(JSON.stringify(body)).not.toContain(onlineUrl);
+          });
+          const list = request(app.getHttpServer())
+            .get('/api/events')
+            .query({ q: row.title });
+          if (cookie) list.set('Cookie', cookie);
+          await list.expect(200).expect(({ body }) => {
+            expect(body.items).toHaveLength(1);
+            expect(body.items[0].id).toBe(row.id);
+            expect(body.items[0]).not.toHaveProperty('onlineUrl');
+            expect(JSON.stringify(body)).not.toContain(onlineUrl);
+          });
+        }
+      },
+    );
   });
 
   it('rejects external mutations and enforces the explicit deadline for both writes', async () => {

@@ -20,6 +20,7 @@ describe('OrganizerEventsController', () => {
     update: vi.fn(),
     publish: vi.fn(),
     publishDraft: vi.fn(),
+    deleteDraft: vi.fn(),
   };
   const body = {
     title: 'Campus event',
@@ -150,6 +151,7 @@ describe('OrganizerEventsController', () => {
     ['post', '/api/organizer-events'],
     ['get', `/api/organizer-events/${eventId}`],
     ['patch', `/api/organizer-events/${eventId}`],
+    ['delete', `/api/organizer-events/${eventId}`],
     ['post', '/api/organizer-events/publish'],
     ['post', `/api/organizer-events/${eventId}/publish`],
   ] as const)('requires authentication for %s %s', async (method, path) => {
@@ -194,9 +196,13 @@ describe('OrganizerEventsController', () => {
     expect(service.update).not.toHaveBeenCalled();
     expect(service.publish).not.toHaveBeenCalled();
     expect(service.publishDraft).not.toHaveBeenCalled();
+    await request(app.getHttpServer())
+      .delete(`/api/organizer-events/${eventId}`)
+      .expect(403);
+    expect(service.deleteDraft).not.toHaveBeenCalled();
   });
 
-  it.each(['get', 'patch'] as const)(
+  it.each(['get', 'patch', 'delete'] as const)(
     'rejects malformed UUIDs for %s',
     async (method) => {
       await request(app.getHttpServer())
@@ -273,9 +279,12 @@ describe('OrganizerEventsController', () => {
     expect(service.listDrafts).toHaveBeenCalledWith(user!.id);
   });
 
-  it('does not expose a delete route', async () => {
-    await request(app.getHttpServer())
+  it('deletes a draft using session ownership and returns no content', async () => {
+    service.deleteDraft.mockResolvedValue(undefined);
+    const response = await request(app.getHttpServer())
       .delete(`/api/organizer-events/${eventId}`)
-      .expect(404);
+      .expect(204);
+    expect(response.text).toBe('');
+    expect(service.deleteDraft).toHaveBeenCalledExactlyOnceWith(user!.id, eventId);
   });
 });

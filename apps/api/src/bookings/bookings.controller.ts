@@ -36,6 +36,16 @@ export class BookingsController {
     return this.bookings.getOwnBooking(user, eventId);
   }
 
+  @Get('events/:eventId/my-booking/join')
+  @Header('Cache-Control', 'no-store')
+  @Roles(UserRole.STUDENT)
+  getJoinLink(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+  ) {
+    return this.bookings.getJoinLink(user, eventId);
+  }
+
   @Post('events/:eventId/my-booking')
   @Header('Cache-Control', 'no-store')
   @Roles(UserRole.STUDENT)

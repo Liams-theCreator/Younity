@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
@@ -30,7 +31,7 @@ import { UpdateOrganizerEventDto } from './dto/update-organizer-event.dto.js';
 export class OrganizerEventsController {
   constructor(
     private readonly organizerEventsService: OrganizerEventsService,
-  ) { }
+  ) {}
 
   @Get()
   @Header('Cache-Control', 'no-store')
@@ -102,12 +103,24 @@ export class OrganizerEventsController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Save changes to an existing event draft' })
+  @ApiOperation({
+    summary: 'Save changes to an owned draft or published event',
+  })
   update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: UpdateOrganizerEventDto,
   ) {
     return this.organizerEventsService.update(user.id, id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Permanently delete an owned event draft' })
+  async deleteDraft(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<void> {
+    await this.organizerEventsService.deleteDraft(user.id, id);
   }
 }

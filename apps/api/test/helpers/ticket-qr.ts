@@ -8,7 +8,11 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import jsQR from 'jsqr';
+import { createRequire } from 'node:module';
+
+const jsQR = createRequire(import.meta.url)(
+  'jsqr',
+) as typeof import('jsqr').default;
 
 export function decodeTicketQr(pdf: Buffer) {
   const directory = mkdtempSync(join(tmpdir(), 'younity-ticket-'));
