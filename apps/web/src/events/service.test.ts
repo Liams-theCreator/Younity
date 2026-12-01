@@ -135,3 +135,52 @@ it('uploads a banner as multipart form data through the protected transport', as
   expect(options?.body).toBeInstanceOf(FormData)
   expect((options?.body as FormData).get('file')).toBe(file)
 })
+
+describe('S4 event controls and check-in contracts', () => {
+  it('PATCHes changed published fields only and uses the saved snapshot', async () => {
+    const previous = await service.loadEditableEvent!(id, context({ ...event, status: 'PUBLISHED' }))
+    const ctx = context({ ...event, status: 'PUBLISHED', title: 'Saved title' })
+    const saved = await service.savePublished!({ previous, values: { ...previous.values, title: 'New title' } }, ctx)
+    expect(ctx.request).toHaveBeenCalledWith(`/api/organizer-events/${id}`, expect.objectContaining({
+      method: 'PATCH', body: JSON.stringify({ title: 'New title' }),
+    }))
+    expect(saved).toMatchObject({ values: { title: 'Saved title' }, status: 'PUBLISHED' })
+  })
+
+  it('exposes edit restrictions and ownership failures', async () => {
+    const previous = await service.loadEditableEvent!(id, context({ ...event, status: 'PUBLISHED' }))
+    const ctx = context({ message: 'Capacity is locked after a booking.' }, 409)
+    await expect(service.savePublished!({ previous, values: { ...previous.values, capacity: '100' } }, ctx))
+      .rejects.toMatchObject({ kind: 'conflict', message: 'Capacity is locked after a booking.' })
+    await expect(service.loadEditableEvent!(id, context({ message: 'Event not found' }, 404)))
+      .rejects.toMatchObject({ kind: 'not-found', message: 'Event not found' })
+  })
+
+  it('accepts a bodyless 204 deletion and surfaces the published deletion restriction', async () => {
+    const ctx = context()
+    ctx.request.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await expect(service.deleteEvent!(id, ctx)).resolves.toBeUndefined()
+    expect(ctx.request).toHaveBeenCalledWith(`/api/organizer-events/${id}`, expect.objectContaining({ method: 'DELETE' }))
+    await expect(service.deleteEvent!(id, context({ message: 'Only draft events can be deleted' }, 409)))
+      .rejects.toMatchObject({ kind: 'conflict', message: 'Only draft events can be deleted' })
+  })
+
+  it.each(['CHECKED_IN', 'ALREADY_CHECKED_IN'] as const)('reads the %s result and posts the exact QR value', async result => {
+    const checkedInAt = '2027-01-10T10:00:00.000Z'
+    const ctx = context({ result, attendance: { eventId: id, checkedInAt } })
+    await expect(service.checkIn!(id, 'opaque-token', ctx)).resolves.toEqual({ result, checkedInAt })
+    expect(ctx.request).toHaveBeenCalledWith(`/api/organizer/events/${id}/check-ins`, expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ ticketToken: 'opaque-token' }),
+    }))
+  })
+
+  it.each([
+    [400, 'INVALID_TICKET', 'invalid-ticket'],
+    [409, 'CHECK_IN_NOT_OPEN', 'check-in-unavailable'],
+    [404, 'EVENT_NOT_FOUND', 'not-found'],
+    [503, undefined, 'unavailable'],
+  ])('classifies HTTP %s %s', async (status, code, kind) => {
+    await expect(service.checkIn!(id, 'opaque-token', context({ code, message: 'API error' }, status)))
+      .rejects.toMatchObject({ kind })
+  })
+})

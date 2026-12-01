@@ -6,6 +6,7 @@ import { EventUiError, formatLabels, type DraftSummary, type EventServices, type
 import { safeImageUrl } from './validation'
 import { useEventResource } from './useEventResource'
 import { EventIcon } from './EventUi'
+import OrganizerEventDialog from './OrganizerEventDialog'
 import styles from './events.module.css'
 import headerStyles from './reference-event.module.css'
 
@@ -100,7 +101,14 @@ function DraftArtwork({ url }: { url: string | null }) {
   )
 }
 
-function EventCard({ draft, view }: { draft: DraftSummary; view: EventView }) {
+type EventAction = 'delete' | 'scan'
+
+function EventCard({ draft, view, service, open }: {
+  draft: DraftSummary
+  view: EventView
+  service: EventServices
+  open: (action: EventAction, event: DraftSummary) => void
+}) {
   const isDraft = view === 'drafts'
   const [loadedAt] = useState(() => Date.now())
   const name = draft.title.trim() || 'Untitled event'
@@ -167,14 +175,25 @@ function EventCard({ draft, view }: { draft: DraftSummary; view: EventView }) {
           </span>
         </div>
       </div>
-      {isDraft && <Link
-        className={`${styles.primaryLink} ${styles.continueLink}`}
-        to={href}
-        aria-label={`Continue editing ${name}`}
-      >
-        Continue editing
-        <EventIcon name="arrow_forward" />
-      </Link>}
+      <div className={styles.eventActions}>
+        {(isDraft || (view === 'published' && service.loadEditableEvent)) && (
+          <Link className={`${styles.primaryLink} ${styles.continueLink}`} to={href}
+            aria-label={`${isDraft ? 'Continue editing' : 'Edit'} ${name}`}>
+            {isDraft ? 'Continue editing' : 'Edit event'}
+            <EventIcon name="arrow_forward" />
+          </Link>
+        )}
+        {service.deleteEvent && view !== 'past' && (
+          <button type="button" aria-label={`Delete ${name}`} onClick={() => open('delete', draft)}>
+            Delete event
+          </button>
+        )}
+        {service.checkIn && view !== 'drafts' && draft.format !== 'ONLINE' && (
+          <button type="button" aria-label={`Scan tickets for ${name}`} onClick={() => open('scan', draft)}>
+            Scan tickets
+          </button>
+        )}
+      </div>
     </li>
   )
 }
@@ -191,6 +210,8 @@ export default function OrganizerEventsPage({ service }: { service: EventService
   const item = isDraft ? 'draft' : 'event'
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('modified')
+  const [selected, setSelected] = useState<{ action: EventAction; event: DraftSummary } | null>(null)
+  const [deleted, setDeleted] = useState(false)
   const load = useCallback(
     async (signal: AbortSignal) => {
       if (view !== 'drafts') {
@@ -248,6 +269,7 @@ export default function OrganizerEventsPage({ service }: { service: EventService
           <EventIcon name="add" /> Create event
         </Link>
       </header>
+      {deleted && <p className={styles.notice} role="status">Draft deleted.</p>}
       {isDraft && state?.draftSaved === true && <p className={styles.notice} role="status">Draft saved.</p>}
       <section aria-labelledby="saved-drafts" aria-busy={resource.loading}>
         <h2 id="saved-drafts" className={styles.srOnly}>
@@ -346,7 +368,8 @@ export default function OrganizerEventsPage({ service }: { service: EventService
               {drafts.length ? (
                 <ul className={styles.draftList}>
                   {drafts.map((draft) => (
-                    <EventCard key={draft.id} draft={draft} view={view} />
+                    <EventCard key={draft.id} draft={draft} view={view} service={service}
+                      open={(action, event) => setSelected({ action, event })} />
                   ))}
                 </ul>
               ) : (
@@ -365,6 +388,19 @@ export default function OrganizerEventsPage({ service }: { service: EventService
           )}
         </div>
       </section>
+      {selected && <OrganizerEventDialog
+        event={selected.event}
+        action={selected.action}
+        published={!isDraft}
+        service={service}
+        onClose={() => setSelected(null)}
+        onDeleted={() => {
+          setSelected(null)
+          setDeleted(true)
+          title.current?.focus()
+          resource.reload()
+        }}
+      />}
     </main>
     </div>
   )

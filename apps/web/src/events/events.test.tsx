@@ -17,6 +17,7 @@ import {
 import { safeImageUrl, validateEvent } from './validation'
 import { organizerEventService } from './service'
 
+vi.mock('jsqr', () => ({ default: () => ({ data: 'mock-ticket' }) }))
 vi.mock('../api/client', () => ({ apiRequest: vi.fn() }))
 const request = vi.mocked(apiRequest)
 // Frontend fixtures test the callback boundary only, not an agreed API schema.
@@ -951,4 +952,128 @@ it('requires an explicit save before publishing an edited persisted draft', asyn
   await userEvent.click(screen.getByRole('button', { name: 'Publish' }))
   await waitFor(() => expect(service.publish).toHaveBeenCalledTimes(1))
   expect(service.saveDraft).toHaveBeenCalledTimes(1)
+})
+
+describe('organizer event controls', () => {
+  beforeEach(() => {
+    // jsdom does not implement the native modal methods.
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true } },
+      close: { configurable: true, value(this: HTMLDialogElement) { this.open = false } },
+    })
+    return () => {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
+      Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
+    }
+  })
+  it('confirms a draft deletion, removes it on reload, and returns focus to the workspace', async () => {
+    const user = userEvent.setup()
+    const service = { ...services(), deleteEvent: vi.fn().mockResolvedValue(undefined) }
+    const items = await service.drafts({ request, signal: new AbortController().signal })
+    service.drafts.mockResolvedValueOnce(items).mockResolvedValueOnce([])
+    mount(service, '/organizer/events')
+    await user.click(await screen.findByRole('button', { name: `Delete ${values.title}` }))
+    let dialog = screen.getByRole('dialog', { name: 'Delete event?' })
+    expect(dialog).toHaveTextContent('This permanently deletes the draft.')
+    await user.click(within(dialog).getByRole('button', { name: 'Keep event' }))
+    expect(service.deleteEvent).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: `Delete ${values.title}` }))
+    dialog = screen.getByRole('dialog', { name: 'Delete event?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Delete draft' }))
+    expect(service.deleteEvent).toHaveBeenCalledWith(draft.id, expect.anything())
+    expect(await screen.findByText('No drafts in progress')).toBeInTheDocument()
+    expect(screen.getByText('Draft deleted.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'My Events' })).toHaveFocus()
+  })
+
+  it('edits a published event and displays the API snapshot without a publish action', async () => {
+    const published = { ...draft, status: 'PUBLISHED' as const }
+    const service = {
+      ...services(),
+      loadEditableEvent: vi.fn().mockResolvedValue(published),
+      savePublished: vi.fn().mockResolvedValue({ ...published, values: { ...values, title: 'Server title' } }),
+    }
+    mount(service, `/organizer/events/${draft.id}/edit`)
+    const title = await screen.findByDisplayValue(values.title)
+    expect(screen.getByText(/Confirmed attendees may receive an email/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Publish/ })).not.toBeInTheDocument()
+    fireEvent.change(title, { target: { value: 'Edited title' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByDisplayValue('Server title')).toBeInTheDocument()
+    expect(screen.getByText('Event updated.')).toBeInTheDocument()
+  })
+
+  it('shows camera permission denial and lets the organizer retry', async () => {
+    const previous = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices')
+    const getUserMedia = vi.fn().mockRejectedValue(new DOMException('Denied', 'NotAllowedError'))
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } })
+    try {
+      const service = {
+        ...services(),
+        listedEvents: vi.fn().mockResolvedValue(await services().drafts({ request, signal: new AbortController().signal })),
+        checkIn: vi.fn(),
+      }
+      mount(service, '/organizer/events?view=published')
+      await userEvent.click(await screen.findByRole('button', { name: `Scan tickets for ${values.title}` }))
+      const dialog = screen.getByRole('dialog', { name: 'Scan tickets' })
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Start camera' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('Camera permission denied')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Retry camera' }))
+      expect(getUserMedia).toHaveBeenCalledTimes(2)
+      expect(service.checkIn).not.toHaveBeenCalled()
+    } finally {
+      if (previous) Object.defineProperty(navigator, 'mediaDevices', previous)
+      else Reflect.deleteProperty(navigator, 'mediaDevices')
+    }
+  })
+
+  it.each([
+    ['CHECKED_IN', 'Ticket accepted.'],
+    ['ALREADY_CHECKED_IN', 'Already checked in.'],
+    ['invalid-ticket', 'Invalid ticket.'],
+    ['unavailable', 'Retry check-in'],
+  ] as const)('renders %s after reading a camera frame', async (result, label) => {
+    const previous = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices')
+    const stop = vi.fn()
+    const stream = { getTracks: () => [{ stop }], getVideoTracks: () => [] }
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true, value: { getUserMedia: vi.fn().mockResolvedValue(stream) },
+    })
+    const preview = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const canvas = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+      getImageData: () => ({ width: 1, height: 1, data: new Uint8ClampedArray(4) }),
+    } as unknown as CanvasRenderingContext2D)
+    try {
+      const valid = result === 'CHECKED_IN' || result === 'ALREADY_CHECKED_IN'
+      const checkIn = vi.fn().mockImplementationOnce(async () => {
+        if (!valid) throw new EventUiError(result)
+        return { result, checkedInAt: '2027-01-10T10:00:00.000Z' }
+      }).mockResolvedValue({ result: 'ALREADY_CHECKED_IN', checkedInAt: '2027-01-10T10:00:00.000Z' })
+      mount({ ...services(), listedEvents: vi.fn().mockResolvedValue(await services().drafts({ request, signal: new AbortController().signal })), checkIn },
+        '/organizer/events?view=published')
+      await userEvent.click(await screen.findByRole('button', { name: `Scan tickets for ${values.title}` }))
+      const dialog = screen.getByRole('dialog', { name: 'Scan tickets' })
+      const video = dialog.querySelector('video')!
+      Object.defineProperties(video, {
+        readyState: { value: 2 },
+        videoWidth: { value: 640 },
+        videoHeight: { value: 480 },
+      })
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Start camera' }))
+      expect(await within(dialog).findByText(label)).toBeInTheDocument()
+      expect(checkIn).toHaveBeenCalledWith(draft.id, 'mock-ticket', expect.anything())
+      expect(stop).toHaveBeenCalled()
+      if (result === 'unavailable') {
+        await userEvent.click(within(dialog).getByRole('button', { name: label }))
+        expect(await within(dialog).findByText('Already checked in.')).toBeInTheDocument()
+        expect(checkIn).toHaveBeenCalledTimes(2)
+      }
+    } finally {
+      preview.mockRestore()
+      canvas.mockRestore()
+      if (previous) Object.defineProperty(navigator, 'mediaDevices', previous)
+      else Reflect.deleteProperty(navigator, 'mediaDevices')
+    }
+  })
 })
