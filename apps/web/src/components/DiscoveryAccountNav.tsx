@@ -10,7 +10,7 @@ const accountLabels: Record<AuthDestination, string> = {
   '/organizer/pending': 'Application status',
   '/organizer/status': 'Application status',
   '/organizer/approved': 'Application decision',
-  '/organizer/dashboard': 'Organizer dashboard',
+  '/organizer/': 'Organizer dashboard',
   '/admin/applications': 'Application reviews',
 }
 
@@ -78,6 +78,11 @@ export default function DiscoveryAccountNav({ destination, signOut }: Props) {
           {destination && (
             <Link to={destination === '/student/dashboard' ? '/student/profile' : destination} className={styles.accountItem} onClick={() => setOpen(false)}>
               <ReferenceIcon name="person" /> {accountLabels[destination]}
+            </Link>
+          )}
+          {destination === '/student/dashboard' && (
+            <Link to="/student/bookings" className={styles.accountItem} onClick={() => setOpen(false)}>
+              <ReferenceIcon name="confirmation_number" /> My bookings
             </Link>
           )}
           <button

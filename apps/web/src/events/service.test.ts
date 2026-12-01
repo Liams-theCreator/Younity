@@ -25,6 +25,16 @@ function context(body: unknown = event, status = 200) {
 }
 
 describe('S3-01 event adapter from PR 21', () => {
+  it('loads the dashboard from the organizer API route', async () => {
+    const overview = {
+      organizationName: 'Campus Club', organizerName: 'Demo',
+      metrics: { activeEvents: 0, confirmedBookings: 0, draftCount: 0, capacityUtilization: null },
+      upcomingEvents: [], drafts: [], recentBookings: [],
+    }
+    const ctx = context(overview)
+    await expect(service.dashboard!(ctx)).resolves.toEqual(overview)
+    expect(ctx.request).toHaveBeenCalledWith('/api/organizer/dashboard', expect.anything())
+  })
   it('creates a draft with ISO dates, numeric capacity, nullable optional fields and no UI-only fields', async () => {
     const ctx = context()
     const saved = await service.saveDraft!({ values: { ...values, room: '101', campus: 'Campus' } }, ctx)
@@ -41,6 +51,17 @@ describe('S3-01 event adapter from PR 21', () => {
     expect(saved.values.capacity).toBe('120')
     expect(saved.values.categoryIds).toEqual([categoryId])
   })
+  it.each([
+    ['2027-06-09', '2027-06-09T23:59:59.999'],
+    ['2027-06-10', values.startDate],
+  ])('saves a date-only deadline of %s as the intended local cutoff', async (date, cutoff) => {
+    const ctx = context()
+    await service.saveDraft!({ values: { ...values, registrationDeadline: date, capacity: '1000' } }, ctx)
+    expect(JSON.parse(ctx.request.mock.calls[0][1]!.body as string)).toMatchObject({
+      capacity: 1000,
+      registrationDeadline: new Date(cutoff).toISOString(),
+    })
+  })
   it('patches the existing identity and explicitly clears nullable fields/categories', async () => {
     const ctx = context({ ...event, categoryIds: [], capacity: null, imageUrl: null })
     await service.saveDraft!({ id, values: { ...values, categoryIds: [], capacity: '', imageUrl: '' } }, ctx)
@@ -56,7 +77,7 @@ describe('S3-01 event adapter from PR 21', () => {
   })
   it('direct-publishes completed new forms and bodylessly publishes saved drafts without a second writer', async () => {
     const ctx = context({ ...event, status: 'PUBLISHED' })
-    await expect(service.publish!({ values }, ctx)).resolves.toEqual({ message: 'Event published.' })
+    await expect(service.publish!({ values }, ctx)).resolves.toEqual({ message: 'Event published.', eventId: id })
     expect(ctx.request.mock.calls[0][0]).toBe('/api/organizer-events/publish')
     ctx.request.mockClear()
     await service.publish!({ id, values }, ctx)
@@ -71,7 +92,7 @@ describe('S3-01 event adapter from PR 21', () => {
     expect(ctx.request).not.toHaveBeenCalled()
   })
   it('matches publication and storage bounds from the API', () => {
-    expect(validateEvent({ ...values, startDate: '2020-01-01T10:00', registrationDeadline: '', capacity: '2147483648', format: 'HYBRID', location: 'x'.repeat(501), onlineUrl: 'https://example.test/' + 'x'.repeat(500) }, 'publish', organizerEventRules)).toMatchObject({ startDate: expect.any(String), registrationDeadline: expect.any(String), capacity: expect.any(String), location: expect.any(String), onlineUrl: expect.any(String) })
+    expect(validateEvent({ ...values, startDate: '2020-01-01T10:00', registrationDeadline: '', capacity: '1001', format: 'HYBRID', location: 'x'.repeat(501), onlineUrl: 'https://example.test/' + 'x'.repeat(500) }, 'publish', organizerEventRules)).toMatchObject({ startDate: expect.any(String), registrationDeadline: expect.any(String), capacity: expect.any(String), location: expect.any(String), onlineUrl: expect.any(String) })
     expect(validateEvent({ ...values, registrationMode: 'EXTERNAL', registrationDeadline: 'invalid' }, 'draft', organizerEventRules)).toHaveProperty('registrationDeadline')
   })
   it.each([[403, 'forbidden'], [404, 'not-found'], [409, 'conflict'], [500, 'unavailable']])('maps HTTP %s and never retries writes', async (status, kind) => {

@@ -14,7 +14,9 @@
 .brandMark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #2854d9; color: #fff; box-shadow: 0 0 0 3px #2854d914; }
 .brandMark .icon { font-size: 21px; }
 .adminPill { margin-left: 4px; padding: 4px 6px; border: 1px solid #e2e8f0; border-radius: 4px; color: #526176; background: #f1f5f9; font-size: 9px; letter-spacing: .5px; }
-.navActive { padding: 11px 14px; border-radius: 8px; background: #eef2fd; color: #2854d9; text-decoration: none; font-size: 12px; font-weight: 700; }
+.navSections { display: flex; flex-wrap: wrap; gap: 4px; }
+.navSection { display: inline-flex; align-items: center; min-height: 44px; padding: 9px 12px; border-radius: 8px; color: #475569; text-decoration: none; font-size: 12px; font-weight: 700; }
+.navSection:hover, .navSection[aria-current=page] { background: #eef2fd; color: #2854d9; }
 .account { display: flex; align-items: center; gap: 10px; min-width: 0; margin-left: auto; }
 .avatar { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; border: 3px solid #edf2fb; background: #dce8ff; color: #2854d9; font-size: 11px; font-weight: 800; }
 .accountInfo { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 11px; }
@@ -188,7 +190,7 @@
   .adminPill, .account .avatar { display: none; }
   .account { margin-left: auto; }
   .signOut { margin-left: 0; padding-inline: 9px; font-size: 10px; }
-  .navActive { order: 3; width: 100%; padding: 10px 12px; }
+  .navSections { order: 3; width: 100%; }
   .page { padding: 26px 16px 0; }
   .header { flex-direction: column; align-items: stretch; gap: 18px; margin-bottom: 22px; }
   .header p { font-size: 12px; }

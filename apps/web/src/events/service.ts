@@ -1,8 +1,8 @@
 import {
-  EventUiError, emptyEvent,
+  EventUiError, emptyEvent, baselineRules,
   type BookingPage, type DraftSummary, type OrganizerDashboard, type EventContext, type EventDraft, type EventServices, type EventValues, type FieldErrors,
 } from './model'
-import { safeImageUrl, validateEvent } from './validation'
+import { registrationDeadlineTime, safeImageUrl, validateEvent } from './validation'
 
 // Abdellah's S3-01 API, PR #21 at 615926a. All event writes go through this adapter.
 const base = '/api/organizer-events'
@@ -12,7 +12,7 @@ export const organizerEventRules = {
   automaticDeadlineRequired: true,
   draftCoreRequired: true,
   futureStartRequired: true,
-  capacityMax: 2147483647,
+  capacityMax: baselineRules.capacityMax,
   urlMaxLength: 500,
   locationMaxLength: 500,
 }
@@ -88,7 +88,7 @@ function payload(values: EventValues, intent: 'draft' | 'publish') {
     onlineUrl: values.format === 'IN_PERSON' ? null : values.onlineUrl.trim() || null,
     imageUrl: values.imageUrl.trim() || null,
     capacity: values.capacity ? Number(values.capacity) : null,
-    registrationDeadline: values.registrationDeadline ? new Date(values.registrationDeadline).toISOString() : null,
+    registrationDeadline: values.registrationDeadline ? new Date(registrationDeadlineTime(values.registrationDeadline, values.startDate)).toISOString() : null,
     externalRegistrationUrl: values.registrationMode === 'EXTERNAL' ? values.externalRegistrationUrl.trim() || null : null,
   }
 }
@@ -211,6 +211,10 @@ export const organizerEventService: EventServices = {
     const data = record(await json(await response(base, context)))
     return rows(data.drafts).map(draftSummary)
   },
+  async listedEvents(view, context) {
+    const data = record(await json(await response(`${base}/${view}`, context)))
+    return rows(data.events).map(draftSummary)
+  },
   async bookings({ status, page }, context) {
     if ((status !== 'CONFIRMED' && status !== 'CANCELLED') ||
         (page !== null && (!/^[1-9]\d*$/.test(page) || !Number.isSafeInteger(Number(page))))) {
@@ -263,6 +267,6 @@ export const organizerEventService: EventServices = {
       : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload(input.values, 'publish')) }
     const saved = parseEvent(await json(await response(input.id ? `${eventPath(input.id)}/publish` : `${base}/publish`, context, options)), 'PUBLISHED')
     if (input.id && saved.id.toLowerCase() !== input.id.toLowerCase()) throw new EventUiError('unavailable')
-    return { message: 'Event published.' }
+    return { message: 'Event published.', eventId: saved.id }
   },
 }

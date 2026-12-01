@@ -33,9 +33,22 @@ export class OrganizerEventsService {
   ) { }
 
   async listDrafts(userId: string) {
+    return { drafts: await this.listEvents(userId, { status: EventStatus.DRAFT }) };
+  }
+
+  async listPublished(userId: string, view: 'published' | 'past') {
+    const now = new Date();
+    const status = { in: [EventStatus.PUBLISHED, EventStatus.FULL] };
+    const filter: Prisma.EventWhereInput = view === 'published'
+      ? { status, endDate: { gt: now } }
+      : { OR: [{ status: EventStatus.COMPLETED }, { status, endDate: { lte: now } }] };
+    return { events: await this.listEvents(userId, filter) };
+  }
+
+  private async listEvents(userId: string, filter: Prisma.EventWhereInput) {
     await this.approvedOrganization(userId);
-    const drafts = await this.prisma.event.findMany({
-      where: { ...this.ownedEvent(userId), status: EventStatus.DRAFT },
+    return this.prisma.event.findMany({
+      where: { ...this.ownedEvent(userId), ...filter },
       orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
       select: {
         id: true,
@@ -47,7 +60,6 @@ export class OrganizerEventsService {
         imageUrl: true,
       },
     });
-    return { drafts };
   }
 
   create(userId: string, dto: CreateOrganizerEventDto) {
