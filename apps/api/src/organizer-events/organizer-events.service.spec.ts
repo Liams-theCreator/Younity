@@ -30,7 +30,7 @@ describe('OrganizerEventsService', () => {
     endDate: '2026-12-01T12:00:00.000Z',
     registrationMode: 'AUTOMATIC' as const,
   };
-  const event = {
+  const eventFixture = {
     id: 'event',
     ...dto,
     startDate: new Date(dto.startDate),
@@ -39,8 +39,8 @@ describe('OrganizerEventsService', () => {
     updatedAt: new Date('2026-11-24T10:00:00Z'),
     status: 'DRAFT',
     categories: [],
-  };
-  const response = { ...event, categoryIds: [] as string[] };
+  } satisfies Partial<Prisma.EventGetPayload<{ include: typeof include }>>;
+  const response = { ...eventFixture, categoryIds: [] as string[] };
   // Category links are internal; the public response adds only categoryIds.
   const { categories: _categories, ...savedEvent } = response;
 
@@ -51,12 +51,12 @@ describe('OrganizerEventsService', () => {
       mail as unknown as MailService,
     );
     prisma.organization.findFirst.mockResolvedValue({ id: 'organization' });
-    prisma.event.findFirst.mockResolvedValue(event);
+    prisma.event.findFirst.mockResolvedValue(eventFixture);
     prisma.category.findMany.mockResolvedValue([{ id: categoryId }]);
   });
 
   it('persists a draft with server-derived owner and organization', async () => {
-    prisma.event.create.mockResolvedValue(event);
+    prisma.event.create.mockResolvedValue(eventFixture);
     expect(await service.create('owner', dto)).toEqual(savedEvent);
     expect(prisma.organization.findFirst).toHaveBeenCalledWith({
       where: { ownerId: 'owner', verificationStatus: 'APPROVED' },
@@ -66,8 +66,8 @@ describe('OrganizerEventsService', () => {
       include,
       data: expect.objectContaining({
         ...dto,
-        startDate: event.startDate,
-        endDate: event.endDate,
+        startDate: eventFixture.startDate,
+        endDate: eventFixture.endDate,
         createdById: 'owner',
         organizationId: 'organization',
         status: 'DRAFT',
@@ -107,7 +107,11 @@ describe('OrganizerEventsService', () => {
   );
 
   it('preserves omitted fields, clears nullable fields, and returns the updated event', async () => {
-    const saved = { ...event, title: 'Changed', registrationDeadline: null };
+    const saved = {
+      ...eventFixture,
+      title: 'Changed',
+      registrationDeadline: null,
+    };
     prisma.event.update.mockResolvedValue(saved);
     expect(
       await service.update('owner', 'event', {
@@ -120,7 +124,7 @@ describe('OrganizerEventsService', () => {
         id: 'event',
         createdById: 'owner',
         status: 'DRAFT',
-        updatedAt: event.updatedAt,
+        updatedAt: eventFixture.updatedAt,
       }),
       include,
       data: expect.objectContaining({
@@ -134,7 +138,7 @@ describe('OrganizerEventsService', () => {
   it.each(['PENDING_REVIEW', 'FULL', 'CANCELLED', 'COMPLETED'])(
     'blocks editing an event with status %s',
     async (status) => {
-      prisma.event.findFirst.mockResolvedValue({ ...event, status });
+      prisma.event.findFirst.mockResolvedValue({ ...eventFixture, status });
       await expect(
         service.update('owner', 'event', { title: 'Changed' }),
       ).rejects.toBeInstanceOf(ConflictException);
@@ -183,7 +187,7 @@ describe('OrganizerEventsService', () => {
 
   it('loads saved category IDs without exposing internal relation objects', async () => {
     prisma.event.findFirst.mockResolvedValue({
-      ...event,
+      ...eventFixture,
       categories: [{ categoryId }],
     });
     expect(await service.findOne('owner', 'event')).toEqual({
@@ -201,7 +205,7 @@ describe('OrganizerEventsService', () => {
     'handles PATCH category omission, clearing and replacement: %j',
     async ({ categoryIds }) => {
       prisma.event.findFirst.mockResolvedValue({
-        ...event,
+        ...eventFixture,
         categories: [{ categoryId }],
       });
       prisma.category.findMany.mockResolvedValue(
@@ -209,7 +213,7 @@ describe('OrganizerEventsService', () => {
       );
       const expectedIds = categoryIds ?? [categoryId];
       prisma.event.update.mockResolvedValue({
-        ...event,
+        ...eventFixture,
         categories: expectedIds.map((id) => ({ categoryId: id })),
       });
       expect(
@@ -222,14 +226,14 @@ describe('OrganizerEventsService', () => {
       const { data, where } = prisma.event.update.mock.calls[0]![0];
       expect(where).toMatchObject({
         status: 'DRAFT',
-        updatedAt: event.updatedAt,
+        updatedAt: eventFixture.updatedAt,
       });
       if (categoryIds === undefined) {
         expect(data).not.toHaveProperty('categories');
         expect(prisma.category.findMany).not.toHaveBeenCalled();
       } else {
         expect(data.updatedAt.getTime()).toBeGreaterThan(
-          event.updatedAt.getTime(),
+          eventFixture.updatedAt.getTime(),
         );
         expect(data.categories).toEqual({
           deleteMany: {},
@@ -309,9 +313,9 @@ describe('OrganizerEventsService', () => {
 
     it('returns 404 without deleting anything when the owned approved event is not found', async () => {
       tx.event.findFirst.mockResolvedValue(null);
-      await expect(service.deleteDraft('owner', 'event')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        service.deleteDraft('owner', 'event'),
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(tx.eventCategory.deleteMany).not.toHaveBeenCalled();
       expect(tx.event.delete).not.toHaveBeenCalled();
     });
@@ -329,10 +333,13 @@ describe('OrganizerEventsService', () => {
     );
 
     it('rejects the transaction if the final guarded deletion fails', async () => {
-      const error = new Prisma.PrismaClientKnownRequestError('Record not found', {
-        code: 'P2025',
-        clientVersion: '7.10.0',
-      });
+      const error = new Prisma.PrismaClientKnownRequestError(
+        'Record not found',
+        {
+          code: 'P2025',
+          clientVersion: '7.10.0',
+        },
+      );
       tx.event.delete.mockRejectedValue(error);
       await expect(service.deleteDraft('owner', 'event')).rejects.toBe(error);
       expect(tx.eventCategory.deleteMany).toHaveBeenCalledOnce();
@@ -342,7 +349,7 @@ describe('OrganizerEventsService', () => {
 
   describe('published edits', () => {
     const published = {
-      ...event,
+      ...eventFixture,
       status: 'PUBLISHED' as const,
       format: 'IN_PERSON' as const,
       location: 'Old hall',
@@ -552,7 +559,7 @@ describe('OrganizerEventsService', () => {
       onlineUrl: 'https://example.com/meeting',
     };
     const draft = {
-      ...event,
+      ...eventFixture,
       onlineUrl: completeForm.onlineUrl,
       categories: [{ categoryId }],
     };
