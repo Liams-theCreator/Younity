@@ -58,10 +58,10 @@ describe('OrganizerEventsService', () => {
     await expect(service.listPublished('owner', 'published')).resolves.toEqual({ events: [] });
     await expect(service.listPublished('owner', 'past')).resolves.toEqual({ events: [] });
     expect(prisma.event.findMany.mock.calls[0]![0].where).toEqual({
-      ...owner, status: statuses, endDate: { gt: expect.any(Date) },
+      ...owner, removedAt: null, status: statuses, endDate: { gt: expect.any(Date) },
     });
     expect(prisma.event.findMany.mock.calls[1]![0].where).toEqual({
-      ...owner, OR: [{ status: 'COMPLETED' }, { status: statuses, endDate: { lte: expect.any(Date) } }],
+      ...owner, removedAt: null, OR: [{ status: 'COMPLETED' }, { status: statuses, endDate: { lte: expect.any(Date) } }],
     });
   });
 
@@ -344,6 +344,7 @@ describe('OrganizerEventsService', () => {
           createdById: 'owner',
           organization: { ownerId: 'owner', verificationStatus: 'APPROVED' },
           status: 'DRAFT',
+          removedAt: null,
           updatedAt: draft.updatedAt,
         },
         data: { status: 'PUBLISHED' },
