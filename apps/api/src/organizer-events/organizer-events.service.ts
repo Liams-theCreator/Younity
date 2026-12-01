@@ -318,17 +318,17 @@ export class OrganizerEventsService {
     db: Prisma.TransactionClient = this.prisma,
   ) {
     try {
-      const saved = await db.event.update({
-        where: {
-          id: event.id,
-          ...this.ownedEvent(userId),
-          status: event.status,
-          // Protect validation against concurrent changes to fields, links or status.
-          updatedAt: event.updatedAt,
-        },
-        data,
-        include: { categories: { select: { categoryId: true } } },
-      });
+ const saved = await db.event.update({
+  where: {
+    id: event.id,
+    ...this.ownedEvent(userId),
+    status: event.status,
+    removedAt: null,
+    updatedAt: event.updatedAt,
+  },
+  data,
+  include: { categories: { select: { categoryId: true } } },
+});
       return this.withCategoryIds(saved);
     } catch (error) {
       if (
