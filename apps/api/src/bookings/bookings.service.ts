@@ -45,6 +45,25 @@ export class BookingsService {
     return { booking: event.registrations[0] ?? null };
   }
 
+  async getJoinLink(user: AuthenticatedUser, eventId: string) {
+    await this.requireStudent(user);
+    const event = await this.prisma.event.findFirst({
+      where: {
+        id: eventId,
+        ...publicEvent,
+        format: { in: ['ONLINE', 'HYBRID'] },
+        registrations: {
+          some: { studentId: user.id, status: 'CONFIRMED' },
+        },
+      },
+      select: { onlineUrl: true },
+    });
+    if (!event?.onlineUrl) {
+      throw new NotFoundException('Online joining is unavailable');
+    }
+    return { onlineUrl: event.onlineUrl };
+  }
+
   async changeBooking(
     user: AuthenticatedUser,
     eventId: string,
