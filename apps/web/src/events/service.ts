@@ -99,6 +99,18 @@ function payload(values: EventValues, intent: 'draft' | 'publish', validate = tr
 async function json(response: Response): Promise<unknown> {
   try { return await response.json() } catch { throw new EventUiError('unavailable') }
 }
+function validationFields(messages: string[]): FieldErrors {
+  const fields: FieldErrors = {}
+  for (const message of messages) {
+    const field = (Object.keys(emptyEvent) as (keyof EventValues)[]).find(key => message.startsWith(`${key} `))
+    if (field) fields[field] = message
+  }
+  return fields
+}
+function errorMessages(message: unknown): string[] {
+  const entries: unknown[] = Array.isArray(message) ? message : [message]
+  return entries.filter((entry): entry is string => typeof entry === 'string')
+}
 async function response(path: string, context: EventContext, options?: RequestInit, showRestrictions = false) {
   context.signal.throwIfAborted()
   const result = await context.request(path, {
@@ -107,11 +119,8 @@ async function response(path: string, context: EventContext, options?: RequestIn
   if (result.ok) return result
   if (showRestrictions && [400, 403, 404, 409, 412, 422].includes(result.status)) {
     const data = await result.json().catch(() => null)
-    const message = typeof data?.message === 'string'
-      ? data.message
-      : Array.isArray(data?.message) && data.message.every((entry: unknown) => typeof entry === 'string')
-        ? data.message.join(' ')
-        : undefined
+    const messages = errorMessages(data?.message)
+    const message = messages.join(' ') || undefined
     if (data?.code === 'INVALID_TICKET' || data?.code === 'BOOKING_CANCELLED' || data?.code === 'BOOKING_NOT_CONFIRMED') {
       throw new EventUiError('invalid-ticket', {}, message)
     }
@@ -121,21 +130,14 @@ async function response(path: string, context: EventContext, options?: RequestIn
     if (result.status === 403) throw new EventUiError('forbidden', {}, message)
     if (result.status === 404) throw new EventUiError('not-found', {}, message)
     if (result.status === 409 || result.status === 412) throw new EventUiError('conflict', {}, message)
-    throw new EventUiError('validation', {}, message)
+    throw new EventUiError('validation', validationFields(messages), message)
   }
   if (result.status === 403) throw new EventUiError('forbidden')
   if (result.status === 404) throw new EventUiError('not-found')
   if (result.status === 409 || result.status === 412) throw new EventUiError('conflict')
   if (result.status === 400 || result.status === 422) {
     const data = record(await json(result))
-    const messages = Array.isArray(data.message) ? data.message : [data.message]
-    const fields: FieldErrors = {}
-    for (const message of messages) {
-      if (typeof message !== 'string') continue
-      const field = Object.keys(emptyEvent).find(key => message.startsWith(`${key} `)) as keyof EventValues | undefined
-      if (field) fields[field] = message
-    }
-    throw new EventUiError('validation', fields)
+    throw new EventUiError('validation', validationFields(errorMessages(data.message)))
   }
   // The protected transport owns 401. A failed/unknown write is never retried.
   throw new EventUiError('unavailable')
@@ -292,7 +294,8 @@ export const organizerEventService: EventServices = {
     return { ...saved, status: 'PUBLISHED' }
   },
   async deleteEvent(id, context) {
-    await response(eventPath(id), context, { method: 'DELETE' }, true)
+    const result = await response(eventPath(id), context, { method: 'DELETE' }, true)
+    if (result.status !== 204) throw new EventUiError('unavailable')
   },
   async checkIn(id, ticketToken, context) {
     if (!uuidPattern.test(id)) throw new EventUiError('not-found')
@@ -310,7 +313,7 @@ export const organizerEventService: EventServices = {
     const saved = parseEvent(await json(await response(input.id ? eventPath(input.id) : base, context, {
       method: input.id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload(input.values, 'draft')),
-    })), 'DRAFT')
+    }, Boolean(input.id))), 'DRAFT')
     if (input.id && saved.id.toLowerCase() !== input.id.toLowerCase()) throw new EventUiError('unavailable')
     return saved
   },
