@@ -135,6 +135,7 @@ model User {
   applicationDecisions ApplicationDecision[]
   reviewedApplications  OrganizationApplication[] @relation("OrganizationApplicationReviewerId")
   createdEvents         Event[]                   @relation("EventCreatedById")
+  removedEvents         Event[]                   @relation("EventRemovedById")
   studentInterests      StudentInterest[]         @relation("StudentInterestStudentId")
   registrations         EventRegistration[]       @relation("EventRegistrationStudentId")
   recordedAttendances   Attendance[]              @relation("AttendanceActor")
@@ -243,12 +244,15 @@ model Event {
   registrationMode        RegistrationMode @map("registration_mode")
   externalRegistrationUrl String?          @map("external_registration_url") @db.VarChar(500)
   removedAt               DateTime?        @map("removed_at") @db.Timestamptz(6)
+  removalReason           String?          @map("removal_reason") @db.Text
+  removedById             String?          @map("removed_by_id") @db.Uuid
   status                  EventStatus
   createdAt               DateTime         @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt               DateTime         @updatedAt @map("updated_at") @db.Timestamp(6)
 
   organization  Organization        @relation("EventOrganizationId", fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   createdBy     User                @relation("EventCreatedById", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  removedBy     User?               @relation("EventRemovedById", fields: [removedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
   categories    EventCategory[]     @relation("EventCategoryEventId")
   registrations EventRegistration[] @relation("EventRegistrationEventId")
   notifications Notification[]      @relation("NotificationEventId")
@@ -258,6 +262,7 @@ model Event {
   @@index([status])
   @@index([startDate])
   @@index([registrationDeadline])
+  @@index([removedById])
   @@map("events")
 }
 

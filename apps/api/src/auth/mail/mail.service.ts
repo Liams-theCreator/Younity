@@ -103,4 +103,27 @@ export class MailService {
       ].join('\n'),
     });
   }
+
+  async sendEventRemovalEmail(input: {
+    recipient: string;
+    eventTitle: string;
+    reason: string;
+    messageId: string;
+  }): Promise<void> {
+    const subject = 'A Younity event was removed';
+    await this.transporter.sendMail({
+      from: process.env.MAIL_FROM ?? 'Younity <no-reply@younity.test>',
+      to: input.recipient,
+      subject,
+      messageId: input.messageId,
+      text: [
+        `The event "${input.eventTitle}" was removed from Younity.`,
+        '',
+        'Reason:',
+        input.reason,
+        '',
+        'Contact the Younity team if you believe this decision was made in error.',
+      ].join('\n'),
+    });
+  }
 }

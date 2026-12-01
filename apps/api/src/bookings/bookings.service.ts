@@ -18,6 +18,7 @@ import type { ListParticipantsDto } from './list-participants.dto.js';
 const bookingSelect = { id: true, status: true } as const;
 const publicEvent = {
   status: { in: [EventStatus.PUBLISHED, EventStatus.FULL] },
+  removedAt: null,
 };
 
 @Injectable()

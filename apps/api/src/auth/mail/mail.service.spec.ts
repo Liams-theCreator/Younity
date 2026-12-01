@@ -134,4 +134,25 @@ describe('organization decision emails', () => {
       }),
     ).rejects.toThrow('SMTP unavailable');
   });
+
+  it('sends the event title and moderation reason to the organizer', async () => {
+    sendMail.mockClear();
+    await new MailService().sendEventRemovalEmail({
+      recipient: 'organizer@example.test',
+      eventTitle: 'Campus Meetup',
+      reason: 'The event does not meet the community guidelines.',
+      messageId: '<event-removal-fixture@younity.test>',
+    });
+    expect(sendMail).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        to: 'organizer@example.test',
+        subject: expect.stringContaining('event was removed'),
+        messageId: '<event-removal-fixture@younity.test>',
+        text: expect.stringContaining('Campus Meetup'),
+      }),
+    );
+    expect(sendMail.mock.calls[0]?.[0].text).toContain(
+      'The event does not meet the community guidelines.',
+    );
+  });
 });

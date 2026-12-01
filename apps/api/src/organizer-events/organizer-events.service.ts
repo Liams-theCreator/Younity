@@ -48,7 +48,7 @@ export class OrganizerEventsService {
   private async listEvents(userId: string, filter: Prisma.EventWhereInput) {
     await this.approvedOrganization(userId);
     return this.prisma.event.findMany({
-      where: { ...this.ownedEvent(userId), ...filter },
+      where: { ...this.ownedEvent(userId), removedAt: null, ...filter },
       orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
       select: {
         id: true,
@@ -73,6 +73,10 @@ export class OrganizerEventsService {
 
   async publishDraft(userId: string, id: string) {
     const event = await this.findOne(userId, id);
+
+    if (event.removedAt) {
+      throw new ConflictException('Removed events cannot be published');
+    }
 
     if (event.status !== EventStatus.DRAFT) {
       throw new ConflictException('Only draft events can be published');
@@ -140,10 +144,10 @@ export class OrganizerEventsService {
 
   async update(userId: string, id: string, dto: UpdateOrganizerEventDto) {
     const event = await this.findOne(userId, id);
-
     if (event.status === EventStatus.PUBLISHED) {
       return this.updatePublished(userId, id, dto);
     }
+
     if (event.status !== EventStatus.DRAFT) {
       throw new ConflictException(
         'Only draft or published events can be edited',
