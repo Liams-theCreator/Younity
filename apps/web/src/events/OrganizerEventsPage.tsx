@@ -211,7 +211,7 @@ export default function OrganizerEventsPage({ service }: { service: EventService
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('modified')
   const [selected, setSelected] = useState<{ action: EventAction; event: DraftSummary } | null>(null)
-  const [deleted, setDeleted] = useState(false)
+  const [deletedTitle, setDeletedTitle] = useState<string | null>(null)
   const load = useCallback(
     async (signal: AbortSignal) => {
       if (view !== 'drafts') {
@@ -269,7 +269,28 @@ export default function OrganizerEventsPage({ service }: { service: EventService
           <EventIcon name="add" /> Create event
         </Link>
       </header>
-      {deleted && <p className={styles.notice} role="status">Draft deleted.</p>}
+      {deletedTitle && (
+        <div className={styles.deletionCard}>
+          <span className={styles.deletionIcon}>
+            <EventIcon name="check" />
+          </span>
+          <div className={styles.deletionMessage} role="status">
+            <strong>Draft deleted</strong>
+            <p>“{deletedTitle}” was removed from My Events.</p>
+          </div>
+          <button
+            type="button"
+            className={styles.dismissDeletion}
+            aria-label="Dismiss deletion confirmation"
+            onClick={() => {
+              setDeletedTitle(null)
+              title.current?.focus()
+            }}
+          >
+            <EventIcon name="close" />
+          </button>
+        </div>
+      )}
       {isDraft && state?.draftSaved === true && <p className={styles.notice} role="status">Draft saved.</p>}
       <section aria-labelledby="saved-drafts" aria-busy={resource.loading}>
         <h2 id="saved-drafts" className={styles.srOnly}>
@@ -395,7 +416,7 @@ export default function OrganizerEventsPage({ service }: { service: EventService
         onClose={() => setSelected(null)}
         onDeleted={() => {
           setSelected(null)
-          setDeleted(true)
+          setDeletedTitle(selected.event.title.trim() || 'Untitled event')
           title.current?.focus()
           resource.reload()
         }}

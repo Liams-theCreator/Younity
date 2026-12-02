@@ -982,7 +982,12 @@ describe('organizer event controls', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Delete draft' }))
     expect(service.deleteEvent).toHaveBeenCalledWith(draft.id, expect.anything())
     expect(await screen.findByText('No drafts in progress')).toBeInTheDocument()
-    expect(screen.getByText('Draft deleted.')).toBeInTheDocument()
+    const confirmation = screen.getByText('Draft deleted', { exact: true })
+    expect(confirmation).toBeInTheDocument()
+    expect(screen.getByText(`“${values.title}” was removed from My Events.`)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'My Events' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Dismiss deletion confirmation' }))
+    expect(confirmation).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'My Events' })).toHaveFocus()
   })
 
@@ -1018,7 +1023,7 @@ describe('organizer event controls', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Only draft events can be deleted')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Keep event' }))
     expect(screen.getByRole('link', { name: `Continue editing ${values.title}` })).toBeInTheDocument()
-    expect(screen.queryByText('Draft deleted.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Draft deleted', { exact: true })).not.toBeInTheDocument()
   })
 
   it('edits a published event and displays the API snapshot without a publish action', async () => {

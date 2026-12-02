@@ -620,3 +620,57 @@
 }
 
 .draftCard > .eventActions { min-width: 0; }
+
+.deletionCard {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: fit-content;
+  max-width: min(100%, 28rem);
+  margin-bottom: 1rem;
+  padding: 0.875rem;
+  border: 1px solid #dce5df;
+  border-radius: 0.875rem;
+  background: #fff;
+  color: #14213a;
+  box-shadow: 0 4px 16px rgb(20 33 58 / 8%);
+}
+
+.deletionIcon {
+  display: grid;
+  flex: 0 0 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #e6f6ed;
+  color: #186345;
+}
+
+.deletionMessage {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.deletionMessage p {
+  margin: 0.2rem 0 0;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.dismissDeletion {
+  display: grid;
+  flex: 0 0 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  margin: -0.25rem -0.25rem -0.25rem 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #475569;
+  cursor: pointer;
+}
+
+.dismissDeletion:hover {
+  background: #f1f5f9;
+}
