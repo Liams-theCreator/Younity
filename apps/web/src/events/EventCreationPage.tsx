@@ -342,8 +342,7 @@ function Editor({
             required={options.required}
             disabled={busy}
             placeholder={options.placeholder}
-            min={field === 'capacity' ? 1 : undefined}
-            max={field === 'capacity' ? rules.capacityMax : undefined}
+            inputMode={field === 'capacity' ? 'numeric' : undefined}
             aria-invalid={Boolean(errors[field])}
             aria-describedby={
               errors[field]
@@ -800,7 +799,6 @@ function Editor({
                   </div>
                   <div>
                     {field('capacity', 'Capacity (Max attendees)', {
-                      type: 'number',
                       icon: 'group',
                       placeholder: 'e.g. 120',
                       hint: published

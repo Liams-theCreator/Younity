@@ -350,7 +350,7 @@ describe('creation reference design and write handoff', () => {
     expect(screen.getByRole('textbox', { name: /Venue/ })).toBeRequired()
     expect(screen.queryByLabelText(/Registration mode/i)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Registration deadline' })).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByLabelText(/Capacity/)).toHaveAttribute('max', '1000')
+    expect(screen.getByLabelText(/Capacity/)).toHaveAttribute('inputmode', 'numeric')
     expect(screen.queryByRole('option', { name: /Approval Required/ })).not.toBeInTheDocument()
   })
   it('retains external registration on a loaded draft without exposing a mode selector', async () => {
@@ -1036,7 +1036,7 @@ describe('organizer event controls', () => {
     mount(service, `/organizer/events/${draft.id}/edit`)
     const title = await screen.findByDisplayValue(values.title)
     expect(screen.getByText(/Confirmed attendees are emailed/)).toBeInTheDocument()
-    expect(screen.getByRole('spinbutton', { name: /Capacity/ })).toHaveAccessibleDescription('Capacity is locked once a booking is confirmed.')
+    expect(screen.getByRole('textbox', { name: /Capacity/ })).toHaveAccessibleDescription('Capacity is locked once a booking is confirmed.')
     expect(screen.queryByRole('button', { name: /^Publish/ })).not.toBeInTheDocument()
     fireEvent.change(title, { target: { value: 'Edited title' } })
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -1046,6 +1046,30 @@ describe('organizer event controls', () => {
     expect(screen.getByText('Changes to “Server title” were saved.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss update confirmation' }))
     expect(confirmation).not.toBeInTheDocument()
+  })
+
+  it('blocks invalid capacity text and accepts a blank capacity', async () => {
+    const user = userEvent.setup()
+    const published = { ...draft, status: 'PUBLISHED' as const }
+    const service = {
+      ...services(),
+      loadEditableEvent: vi.fn().mockResolvedValue(published),
+      savePublished: vi.fn().mockResolvedValue({ ...published, values: { ...values, capacity: '' } }),
+    }
+    mount(service, `/organizer/events/${draft.id}/edit`)
+    const capacity = await screen.findByRole('textbox', { name: /Capacity/ })
+    await user.clear(capacity)
+    await user.type(capacity, 'e')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(capacity).toHaveValue('e')
+    expect(capacity).toHaveAccessibleDescription('Enter a positive whole number, or leave capacity blank.')
+    expect(service.savePublished).not.toHaveBeenCalled()
+    await user.clear(capacity)
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(service.savePublished).toHaveBeenCalledWith(
+      expect.objectContaining({ values: expect.objectContaining({ capacity: '' }) }),
+      expect.anything(),
+    )
   })
 
   it('shows camera permission denial and lets the organizer retry', async () => {
