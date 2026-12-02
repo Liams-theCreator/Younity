@@ -621,7 +621,7 @@
 
 .draftCard > .eventActions { min-width: 0; }
 
-.deletionCard {
+.successCard {
   box-sizing: border-box;
   display: flex;
   align-items: flex-start;
@@ -637,7 +637,7 @@
   box-shadow: 0 4px 16px rgb(20 33 58 / 8%);
 }
 
-.deletionIcon {
+.successIcon {
   display: grid;
   flex: 0 0 2.25rem;
   height: 2.25rem;
@@ -647,18 +647,18 @@
   color: #186345;
 }
 
-.deletionMessage {
+.successMessage {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.deletionMessage p {
+.successMessage p {
   margin: 0.2rem 0 0;
   color: #475569;
   font-size: 0.875rem;
 }
 
-.dismissDeletion {
+.dismissSuccess {
   display: grid;
   flex: 0 0 2.75rem;
   height: 2.75rem;
@@ -671,6 +671,6 @@
   cursor: pointer;
 }
 
-.dismissDeletion:hover {
+.dismissSuccess:hover {
   background: #f1f5f9;
 }

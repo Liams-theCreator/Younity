@@ -1041,7 +1041,11 @@ describe('organizer event controls', () => {
     fireEvent.change(title, { target: { value: 'Edited title' } })
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(await screen.findByDisplayValue('Server title')).toBeInTheDocument()
-    expect(screen.getByText('Event updated.')).toBeInTheDocument()
+    const confirmation = screen.getByText('Event updated', { exact: true })
+    expect(confirmation).toBeInTheDocument()
+    expect(screen.getByText('Changes to “Server title” were saved.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss update confirmation' }))
+    expect(confirmation).not.toBeInTheDocument()
   })
 
   it('shows camera permission denial and lets the organizer retry', async () => {

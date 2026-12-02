@@ -17,6 +17,7 @@ import { safeImageUrl, validateEvent } from './validation'
 import { useEventResource } from './useEventResource'
 import { EventIcon, EventState } from './EventUi'
 import styles from './reference-event.module.css'
+import EventSuccessCard from './EventSuccessCard'
 import PublicationConfirmation from './PublicationConfirmation'
 import RegistrationDeadlinePicker from './RegistrationDeadlinePicker'
 import SchedulePicker, { type SchedulePickerHandle } from './SchedulePicker'
@@ -485,7 +486,18 @@ function Editor({
                 </a>
               </nav>
             )}
-            {notice && (
+            {notice && (published && !notice.error && savedDraft ? (
+              <EventSuccessCard
+                title="Event updated"
+                message={`Changes to “${savedDraft.values.title}” were saved.`}
+                dismissLabel="Dismiss update confirmation"
+                feedbackRef={feedback}
+                onDismiss={() => {
+                  setNotice(null)
+                  title.current?.focus()
+                }}
+              />
+            ) : (
               <div
                 className={styles.notice}
                 data-error={notice.error}
@@ -532,7 +544,7 @@ function Editor({
                   </div>
                 )}
               </div>
-            )}
+            ))}
             <div className={styles.editorGrid}>
               <form
                 id="create-event-form"
