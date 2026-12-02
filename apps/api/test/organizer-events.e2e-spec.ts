@@ -473,7 +473,10 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
   describe('published event booking notifications', () => {
     beforeEach(() => mail.sendEventUpdateEmail.mockReset());
 
-    async function bookedEvent(statuses: ('CONFIRMED' | 'CANCELLED')[]) {
+    async function bookedEvent(
+      statuses: ('CONFIRMED' | 'CANCELLED')[],
+      capacity: number | null = null,
+    ) {
       const result = await request(app.getHttpServer())
         .post('/api/organizer-events/publish')
         .set('Cookie', cookie)
@@ -481,6 +484,7 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
           ...base,
           format: 'IN_PERSON',
           location: 'Old venue',
+          capacity,
           categoryIds: [categoryIds[0]],
         })
         .expect(201);
@@ -509,6 +513,56 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
       }
       return { event: result.body, bookings };
     }
+
+    it('includes the stored status in the organizer’s published-event list', async () => {
+      const { event } = await bookedEvent([]);
+      await prisma.event.update({
+        where: { id: event.id },
+        data: { status: 'FULL' },
+      });
+
+      const result = await request(app.getHttpServer())
+        .get('/api/organizer-events/published')
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(result.body.events).toContainEqual(
+        expect.objectContaining({ id: event.id, status: 'FULL' }),
+      );
+    });
+
+    it('keeps a published capacity fixed until its confirmed bookings are cancelled', async () => {
+      const { event, bookings } = await bookedEvent(['CONFIRMED', 'CONFIRMED'], 3);
+      for (const capacity of [1, 4, null]) {
+        const result = await request(app.getHttpServer())
+          .patch(path(event.id))
+          .set('Cookie', cookie)
+          .send({ title: 'Rejected edit', capacity })
+          .expect(409);
+        expect(result.body).toMatchObject({ code: 'CAPACITY_LOCKED' });
+      }
+      const saved = await request(app.getHttpServer())
+        .get(path(event.id))
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(saved.body).toMatchObject({ title: event.title, capacity: 3 });
+
+      await request(app.getHttpServer())
+        .patch(path(event.id))
+        .set('Cookie', cookie)
+        .send({ title: 'Allowed edit', capacity: 3 })
+        .expect(200);
+      await prisma.eventRegistration.updateMany({
+        where: { id: { in: bookings.map(({ id }) => id) } },
+        data: { status: 'CANCELLED' },
+      });
+      const updated = await request(app.getHttpServer())
+        .patch(path(event.id))
+        .set('Cookie', cookie)
+        .send({ capacity: null })
+        .expect(200);
+      expect(updated.body).toMatchObject({ title: 'Allowed edit', capacity: null });
+      expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+    });
 
     it.each(['dates', 'venue'] as const)(
       'saves a %s edit after bookings and emails each confirmed student after commit',

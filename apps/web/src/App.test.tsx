@@ -64,6 +64,14 @@ describe('S4-05 protected pages', () => {
       role: 'ADMIN',
       status: 'ACTIVE',
       organization: null,
+    })).mockResolvedValueOnce(Response.json({
+      items: [],
+      page: 1,
+      limit: 20,
+      total: 0,
+      totalPages: 0,
+      hasNextPage: false,
+      hasPreviousPage: false,
     }))
 
     render(<MemoryRouter initialEntries={['/student/bookings']}><App /></MemoryRouter>)

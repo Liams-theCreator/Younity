@@ -17,6 +17,7 @@ import { safeImageUrl, validateEvent } from './validation'
 import { useEventResource } from './useEventResource'
 import { EventIcon, EventState } from './EventUi'
 import styles from './reference-event.module.css'
+import EventSuccessCard from './EventSuccessCard'
 import PublicationConfirmation from './PublicationConfirmation'
 import RegistrationDeadlinePicker from './RegistrationDeadlinePicker'
 import SchedulePicker, { type SchedulePickerHandle } from './SchedulePicker'
@@ -45,6 +46,10 @@ function Editor({
       : { ...emptyEvent, categoryIds: [], registrationMode: service.registrationMode ?? '' },
   )
   const guided = !initial
+  const published = initial?.status === 'PUBLISHED'
+  const canSave = published ? Boolean(service.savePublished) : Boolean(service.saveDraft)
+  const eventsHref = published ? '/organizer/events?view=published' : '/organizer/events'
+  const saveLabel = published ? 'Save changes' : 'Save draft'
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
   const nextFocus = useRef<(() => void) | null>(null)
@@ -137,7 +142,7 @@ function Editor({
       uploadRequest.current ||
       locked ||
       publication ||
-      (intent === 'draft' ? !service.saveDraft : !service.publish)
+      (intent === 'draft' ? !canSave : !service.publish || published)
     )
       return
     if (intent === 'publish' && (!values.registrationMode || (service.publishSavedOnly && id && dirty))) return
@@ -145,7 +150,7 @@ function Editor({
       setNotice({ text: 'Apply or cancel your schedule changes before continuing.', error: true })
       return
     }
-    const validation = validateEvent(values, intent, rules)
+    const validation = validateEvent(values, published ? 'publish' : intent, rules)
     setErrors(validation)
     if (Object.values(validation).some(Boolean)) {
       if (validation.categoryIds) setCategoriesOpen(true)
@@ -163,7 +168,9 @@ function Editor({
       }
       const context = { request: requestProtected, signal: controller.signal }
       if (intent === 'draft') {
-        const saved = await service.saveDraft!(input, context)
+        const saved = published
+          ? await service.savePublished!({ values: input.values, previous: savedDraft! }, context)
+          : await service.saveDraft!(input, context)
         if (controller.signal.aborted) return
         if (
           !saved.id?.trim() ||
@@ -183,7 +190,7 @@ function Editor({
         })
         setDirty(false)
         setResetNonce((value) => value + 1)
-        setNotice({ text: 'Draft saved.', error: false })
+        setNotice({ text: published ? 'Event updated.' : 'Draft saved.', error: false })
       } else {
         const result = await service.publish!(input, context)
         if (controller.signal.aborted) return
@@ -335,8 +342,7 @@ function Editor({
             required={options.required}
             disabled={busy}
             placeholder={options.placeholder}
-            min={field === 'capacity' ? 1 : undefined}
-            max={field === 'capacity' ? rules.capacityMax : undefined}
+            inputMode={field === 'capacity' ? 'numeric' : undefined}
             aria-invalid={Boolean(errors[field])}
             aria-describedby={
               errors[field]
@@ -365,7 +371,7 @@ function Editor({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!guided || step === finalStep) {
-      void perform('publish')
+      void perform(published ? 'draft' : 'publish')
       return
     }
     if (busy || locked || (onVenueStep && schedulePending)) return
@@ -389,17 +395,17 @@ function Editor({
       <>
         <button
           type="button"
-          className={styles.saveButton}
-          aria-label={dock ? 'Save draft from action dock' : undefined}
-          disabled={busy || locked || schedulePending || !service.saveDraft}
+          className={published ? styles.primary : styles.saveButton}
+          aria-label={dock ? `${saveLabel} from action dock` : undefined}
+          disabled={busy || locked || schedulePending || !canSave || (published && !dirty)}
           onClick={() => {
             void perform('draft')
           }}
         >
           {!dock && <EventIcon name="save" />}
-          {pending === 'draft' ? 'Saving…' : 'Save draft'}
+          {pending === 'draft' ? 'Saving…' : saveLabel}
         </button>
-        {guided && step < finalStep ? (
+        {!published && (guided && step < finalStep ? (
           dock && (
             <button
               type="submit"
@@ -423,7 +429,7 @@ function Editor({
             {!dock && <EventIcon name="publish" />}
             {pending === 'publish' ? 'Publishing…' : dock ? 'Publish Event' : 'Publish'}
           </button>
-        )}
+        ))}
       </>
     )
   }
@@ -437,14 +443,14 @@ function Editor({
       <main className={styles.page} data-organizer-page="">
         <header className={styles.pageHeader}>
           <div>
-            <Link className={styles.back} to="/organizer/events" aria-label="Back to my events">
+            <Link className={styles.back} to={eventsHref} aria-label="Back to my events">
               <EventIcon name="arrow_back" />
               My events
             </Link>
             <h1 ref={title} tabIndex={-1}>
               {guided ? 'Create Event' : 'Edit Event'}
             </h1>
-            <p className={styles.introduction}>Set up your event and see how it will appear to students.</p>
+            <p className={styles.introduction}>{published ? 'Changes apply to the live event. Confirmed attendees are emailed when the date, time, or venue changes.' : 'Set up your event and see how it will appear to students.'}</p>
           </div>
           {!accessError && (
             <div className={styles.actionRow} role="group" aria-label="Event actions">
@@ -479,7 +485,18 @@ function Editor({
                 </a>
               </nav>
             )}
-            {notice && (
+            {notice && (published && !notice.error && savedDraft ? (
+              <EventSuccessCard
+                title="Event updated"
+                message={`Changes to “${savedDraft.values.title}” were saved.`}
+                dismissLabel="Dismiss update confirmation"
+                feedbackRef={feedback}
+                onDismiss={() => {
+                  setNotice(null)
+                  title.current?.focus()
+                }}
+              />
+            ) : (
               <div
                 className={styles.notice}
                 data-error={notice.error}
@@ -512,7 +529,7 @@ function Editor({
                       ))}
                   </ul>
                 )}
-                {savedDraft && !notice.error && (
+                {savedDraft && !published && !notice.error && (
                   <Link to={`/organizer/events/${encodeURIComponent(savedDraft.id)}/edit`}>Open saved draft</Link>
                 )}
                 {locked && (
@@ -526,7 +543,7 @@ function Editor({
                   </div>
                 )}
               </div>
-            )}
+            ))}
             <div className={styles.editorGrid}>
               <form
                 id="create-event-form"
@@ -782,10 +799,11 @@ function Editor({
                   </div>
                   <div>
                     {field('capacity', 'Capacity (Max attendees)', {
-                      type: 'number',
                       icon: 'group',
                       placeholder: 'e.g. 120',
-                      hint: rules.capacityMax ? `Up to ${rules.capacityMax.toLocaleString('en-GB')} attendees.` : undefined,
+                      hint: published
+                        ? 'Capacity is locked while the event has confirmed bookings.'
+                        : rules.capacityMax ? `Up to ${rules.capacityMax.toLocaleString('en-GB')} attendees.` : undefined,
                     })}
                   </div>
                   {(values.registrationMode === 'AUTOMATIC' || (rules.draftCoreRequired && values.registrationDeadline)) &&
@@ -888,14 +906,14 @@ function Editor({
                         : 'Unsaved changes'}
                     </>
                   )}
-                  {(!service.saveDraft || !service.publish) && <p role="status">{availability}</p>}
-                  {service.publish && !values.registrationMode && (
+                  {(!canSave || (!published && !service.publish)) && <p role="status">{availability}</p>}
+                  {!published && service.publish && !values.registrationMode && (
                     <p role="status">
                       Publishing is unavailable until the event integration supplies registration
                       settings.
                     </p>
                   )}
-                  {service.publishSavedOnly && id && dirty && <p>Save your changes before publishing this draft.</p>}
+                  {!published && service.publishSavedOnly && id && dirty && <p>Save your changes before publishing this draft.</p>}
                   {schedulePending && <p>Apply or cancel the schedule changes before saving.</p>}
                 </div>
                 <div className={styles.actionRow}>
@@ -934,8 +952,9 @@ function SavedEditor({ id, service }: { id: string; service: EventServices }) {
   const { requestProtected } = useAuth()
   const load = useCallback(
     async (signal: AbortSignal) => {
-      if (!service.draft) throw new EventUiError('unavailable')
-      const snapshot = await service.draft(id, { request: requestProtected, signal })
+      const loadEvent = service.loadEditableEvent ?? service.draft
+      if (!loadEvent) throw new EventUiError('unavailable')
+      const snapshot = await loadEvent(id, { request: requestProtected, signal })
       if (snapshot.id !== id) throw new EventUiError('unavailable')
       return snapshot
     },

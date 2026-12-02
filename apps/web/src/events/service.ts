@@ -46,9 +46,12 @@ function localDate(value: unknown): string {
   const milliseconds = date.getMilliseconds() ? `.${String(date.getMilliseconds()).padStart(3, '0')}` : ''
   return date.getSeconds() || date.getMilliseconds() ? `${minute}:${pad(date.getSeconds())}${milliseconds}` : minute
 }
-function parseEvent(value: unknown, expectedStatus: 'DRAFT' | 'PUBLISHED'): EventDraft {
+function parseEvent(value: unknown, expectedStatus?: 'DRAFT' | 'PUBLISHED'): EventDraft {
   const event = record(value)
-  if (event.status !== expectedStatus) throw new EventUiError('conflict')
+  if ((event.status !== 'DRAFT' && event.status !== 'PUBLISHED') ||
+      (expectedStatus && event.status !== expectedStatus)) {
+    throw new EventUiError('conflict', {}, 'Only draft or published events can be edited.')
+  }
   if (!['IN_PERSON', 'ONLINE', 'HYBRID'].includes(text(event.format)) ||
       !['AUTOMATIC', 'EXTERNAL'].includes(text(event.registrationMode)) ||
       !Array.isArray(event.categoryIds) ||
@@ -59,6 +62,7 @@ function parseEvent(value: unknown, expectedStatus: 'DRAFT' | 'PUBLISHED'): Even
   if (new Set(categoryIds.map(id => id.toLowerCase())).size !== categoryIds.length) throw new EventUiError('unavailable')
   return {
     id: uuid(event.id), updatedAt: isoDate(event.updatedAt),
+    ...(!expectedStatus && { status: event.status }),
     values: {
       ...emptyEvent,
       title: text(event.title), description: text(event.description),
@@ -72,13 +76,13 @@ function parseEvent(value: unknown, expectedStatus: 'DRAFT' | 'PUBLISHED'): Even
     },
   }
 }
-function payload(values: EventValues, intent: 'draft' | 'publish') {
+function payload(values: EventValues, intent: 'draft' | 'publish', validate = true) {
   const errors = validateEvent(values, intent, organizerEventRules)
   if (values.categoryIds.some(id => !uuidPattern.test(id)) ||
       new Set(values.categoryIds.map(id => id.toLowerCase())).size !== values.categoryIds.length) {
     errors.categoryIds = 'Choose distinct categories from the catalog.'
   }
-  if (Object.values(errors).some(Boolean)) throw new EventUiError('validation', errors)
+  if (validate && Object.values(errors).some(Boolean)) throw new EventUiError('validation', errors)
   return {
     title: values.title.trim(), description: values.description.trim(),
     format: values.format, registrationMode: values.registrationMode,
@@ -95,25 +99,49 @@ function payload(values: EventValues, intent: 'draft' | 'publish') {
 async function json(response: Response): Promise<unknown> {
   try { return await response.json() } catch { throw new EventUiError('unavailable') }
 }
-async function response(path: string, context: EventContext, options?: RequestInit) {
+function validationFields(messages: string[]): FieldErrors {
+  const fields: FieldErrors = {}
+  for (const message of messages) {
+    const field = (Object.keys(emptyEvent) as (keyof EventValues)[]).find(key => message.startsWith(`${key} `))
+    if (field) fields[field] = message
+  }
+  return fields
+}
+function errorMessages(message: unknown): string[] {
+  const entries: unknown[] = Array.isArray(message) ? message : [message]
+  return entries.filter((entry): entry is string => typeof entry === 'string')
+}
+async function response(path: string, context: EventContext, options?: RequestInit, showRestrictions = false) {
   context.signal.throwIfAborted()
   const result = await context.request(path, {
     ...options, credentials: 'include', cache: 'no-store', signal: context.signal,
   })
   if (result.ok) return result
+  if (showRestrictions && [400, 403, 404, 409, 412, 422].includes(result.status)) {
+    const data = await result.json().catch(() => null)
+    const messages = errorMessages(data?.message)
+    const message = messages.join(' ') || undefined
+    if (result.status === 409 && data?.code === 'CAPACITY_LOCKED') {
+      const capacity = message ?? 'Capacity is locked while the event has confirmed bookings.'
+      throw new EventUiError('validation', { capacity }, capacity)
+    }
+    if (data?.code === 'INVALID_TICKET' || data?.code === 'BOOKING_CANCELLED' || data?.code === 'BOOKING_NOT_CONFIRMED') {
+      throw new EventUiError('invalid-ticket', {}, message)
+    }
+    if (['EVENT_REMOVED', 'EVENT_INELIGIBLE', 'CHECK_IN_UNAVAILABLE', 'CHECK_IN_NOT_OPEN', 'CHECK_IN_CLOSED'].includes(data?.code)) {
+      throw new EventUiError('check-in-unavailable', {}, message)
+    }
+    if (result.status === 403) throw new EventUiError('forbidden', {}, message)
+    if (result.status === 404) throw new EventUiError('not-found', {}, message)
+    if (result.status === 409 || result.status === 412) throw new EventUiError('conflict', {}, message)
+    throw new EventUiError('validation', validationFields(messages), message)
+  }
   if (result.status === 403) throw new EventUiError('forbidden')
   if (result.status === 404) throw new EventUiError('not-found')
   if (result.status === 409 || result.status === 412) throw new EventUiError('conflict')
   if (result.status === 400 || result.status === 422) {
     const data = record(await json(result))
-    const messages = Array.isArray(data.message) ? data.message : [data.message]
-    const fields: FieldErrors = {}
-    for (const message of messages) {
-      if (typeof message !== 'string') continue
-      const field = Object.keys(emptyEvent).find(key => message.startsWith(`${key} `)) as keyof EventValues | undefined
-      if (field) fields[field] = message
-    }
-    throw new EventUiError('validation', fields)
+    throw new EventUiError('validation', validationFields(errorMessages(data.message)))
   }
   // The protected transport owns 401. A failed/unknown write is never retried.
   throw new EventUiError('unavailable')
@@ -165,10 +193,16 @@ function format(value: unknown): Exclude<EventValues['format'], ''> {
 }
 function draftSummary(value: unknown): DraftSummary {
   const draft = record(value)
+  const status = draft.status
+  if (
+    status !== undefined && status !== 'DRAFT' && status !== 'PUBLISHED' &&
+    status !== 'FULL' && status !== 'COMPLETED'
+  ) throw new EventUiError('unavailable')
   return {
     id: uuid(draft.id), title: text(draft.title), updatedAt: isoDate(draft.updatedAt),
     startDate: draft.startDate === null ? null : isoDate(draft.startDate),
     format: format(draft.format), location: nullableText(draft.location) || null,
+    ...(status !== undefined && { status }),
     ...(draft.imageUrl !== undefined && { imageUrl: nullableText(draft.imageUrl) || null }),
   }
 }
@@ -251,11 +285,45 @@ export const organizerEventService: EventServices = {
     if (draft.id.toLowerCase() !== id.toLowerCase()) throw new EventUiError('unavailable')
     return draft
   },
+  async loadEditableEvent(id, context) {
+    const event = parseEvent(await json(await response(eventPath(id), context, undefined, true)))
+    if (event.id.toLowerCase() !== id.toLowerCase()) throw new EventUiError('unavailable')
+    return event
+  },
+  async savePublished({ values, previous }, context) {
+    const next = payload(values, 'publish')
+    const before = payload(previous.values, 'publish', false)
+    const changes = Object.fromEntries(Object.entries(next).filter(([field, value]) =>
+      JSON.stringify(value) !== JSON.stringify(before[field as keyof typeof before]),
+    ))
+    if (!Object.keys(changes).length) return previous
+    const saved = parseEvent(await json(await response(eventPath(previous.id), context, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes),
+    }, true)), 'PUBLISHED')
+    if (saved.id.toLowerCase() !== previous.id.toLowerCase()) throw new EventUiError('unavailable')
+    return { ...saved, status: 'PUBLISHED' }
+  },
+  async deleteEvent(id, context) {
+    const result = await response(eventPath(id), context, { method: 'DELETE' }, true)
+    if (result.status !== 204) throw new EventUiError('unavailable')
+  },
+  async checkIn(id, ticketToken, context) {
+    if (!uuidPattern.test(id)) throw new EventUiError('not-found')
+    const data = record(await json(await response(`/api/organizer/events/${encodeURIComponent(id)}/check-ins`, context, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticketToken }),
+    }, true)))
+    const attendance = record(data.attendance)
+    if ((data.result !== 'CHECKED_IN' && data.result !== 'ALREADY_CHECKED_IN') ||
+        uuid(attendance.eventId).toLowerCase() !== id.toLowerCase()) {
+      throw new EventUiError('unavailable')
+    }
+    return { result: data.result, checkedInAt: isoDate(attendance.checkedInAt) }
+  },
   async saveDraft(input, context) {
     const saved = parseEvent(await json(await response(input.id ? eventPath(input.id) : base, context, {
       method: input.id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload(input.values, 'draft')),
-    })), 'DRAFT')
+    }, Boolean(input.id))), 'DRAFT')
     if (input.id && saved.id.toLowerCase() !== input.id.toLowerCase()) throw new EventUiError('unavailable')
     return saved
   },

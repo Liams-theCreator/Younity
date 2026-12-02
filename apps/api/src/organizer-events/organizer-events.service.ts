@@ -42,10 +42,14 @@ export class OrganizerEventsService {
     const filter: Prisma.EventWhereInput = view === 'published'
       ? { status, endDate: { gt: now } }
       : { OR: [{ status: EventStatus.COMPLETED }, { status, endDate: { lte: now } }] };
-    return { events: await this.listEvents(userId, filter) };
+    return { events: await this.listEvents(userId, filter, true) };
   }
 
-  private async listEvents(userId: string, filter: Prisma.EventWhereInput) {
+  private async listEvents(
+    userId: string,
+    filter: Prisma.EventWhereInput,
+    includeStatus = false,
+  ) {
     await this.approvedOrganization(userId);
     return this.prisma.event.findMany({
       where: { ...this.ownedEvent(userId), removedAt: null, ...filter },
@@ -58,6 +62,7 @@ export class OrganizerEventsService {
         format: true,
         location: true,
         imageUrl: true,
+        status: includeStatus,
       },
     });
   }
@@ -233,7 +238,7 @@ export class OrganizerEventsService {
           include: { categories: { select: { categoryId: true } } },
         });
         if (!row) throw new NotFoundException('Event not found');
-        if (row.status !== EventStatus.PUBLISHED) {
+        if (row.status !== EventStatus.PUBLISHED || row.removedAt) {
           throw new ConflictException(
             'Event changed; reload it before saving again',
           );
@@ -259,6 +264,19 @@ export class OrganizerEventsService {
               ? (before.registrationDeadline?.toISOString() ?? null)
               : dto.registrationDeadline,
         });
+        if (
+          dto.capacity !== undefined &&
+          dto.capacity !== row.capacity &&
+          (await tx.eventRegistration.findFirst({
+            where: { eventId: id, status: 'CONFIRMED' },
+            select: { id: true },
+          }))
+        ) {
+          throw new ConflictException({
+            code: 'CAPACITY_LOCKED',
+            message: 'Capacity is locked while the event has confirmed bookings.',
+          });
+        }
         const saved = await this.saveEvent(userId, before, data, tx);
         const changes: EventUpdateChange[] = [];
         for (const field of ['startDate', 'endDate'] as const) {

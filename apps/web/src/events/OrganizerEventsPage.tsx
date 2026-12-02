@@ -1,13 +1,16 @@
 import { defaultEventArtwork } from './eventArtwork'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { EventUiError, formatLabels, type DraftSummary, type EventServices, type ListedEventView } from './model'
 import { safeImageUrl } from './validation'
 import { useEventResource } from './useEventResource'
 import { EventIcon } from './EventUi'
+import EventSuccessCard from './EventSuccessCard'
 import styles from './events.module.css'
 import headerStyles from './reference-event.module.css'
+
+const OrganizerEventDialog = lazy(() => import('./OrganizerEventDialog'))
 
 const viewLabels = { published: 'Published', drafts: 'Drafts', past: 'Past' } as const
 type EventView = ListedEventView | 'drafts'
@@ -100,7 +103,14 @@ function DraftArtwork({ url }: { url: string | null }) {
   )
 }
 
-function EventCard({ draft, view }: { draft: DraftSummary; view: EventView }) {
+type EventAction = 'delete' | 'scan'
+
+function EventCard({ draft, view, service, open }: {
+  draft: DraftSummary
+  view: EventView
+  service: EventServices
+  open: (action: EventAction, event: DraftSummary) => void
+}) {
   const isDraft = view === 'drafts'
   const [loadedAt] = useState(() => Date.now())
   const name = draft.title.trim() || 'Untitled event'
@@ -108,6 +118,8 @@ function EventCard({ draft, view }: { draft: DraftSummary; view: EventView }) {
   const image = safeImageUrl(draft.imageUrl ?? '') ?? (isDraft ? null : defaultEventArtwork)
   const start = dateValue(draft.startDate)
   const updated = dateValue(draft.updatedAt)
+  const canEditPublished = view === 'published' && service.loadEditableEvent &&
+    (draft.status === undefined || draft.status === 'PUBLISHED') && start !== null && start > loadedAt
   return (
     <li className={styles.draftCard}>
       <div className={styles.draftArtwork}>
@@ -167,14 +179,25 @@ function EventCard({ draft, view }: { draft: DraftSummary; view: EventView }) {
           </span>
         </div>
       </div>
-      {isDraft && <Link
-        className={`${styles.primaryLink} ${styles.continueLink}`}
-        to={href}
-        aria-label={`Continue editing ${name}`}
-      >
-        Continue editing
-        <EventIcon name="arrow_forward" />
-      </Link>}
+      <div className={styles.eventActions}>
+        {(isDraft || canEditPublished) && (
+          <Link className={`${styles.primaryLink} ${styles.continueLink}`} to={href}
+            aria-label={`${isDraft ? 'Continue editing' : 'Edit'} ${name}`}>
+            {isDraft ? 'Continue editing' : 'Edit event'}
+            <EventIcon name="arrow_forward" />
+          </Link>
+        )}
+        {service.deleteEvent && isDraft && (
+          <button type="button" aria-label={`Delete ${name}`} onClick={() => open('delete', draft)}>
+            Delete event
+          </button>
+        )}
+        {service.checkIn && view !== 'drafts' && draft.format !== 'ONLINE' && (
+          <button type="button" aria-label={`Scan tickets for ${name}`} onClick={() => open('scan', draft)}>
+            Scan tickets
+          </button>
+        )}
+      </div>
     </li>
   )
 }
@@ -191,6 +214,8 @@ export default function OrganizerEventsPage({ service }: { service: EventService
   const item = isDraft ? 'draft' : 'event'
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('modified')
+  const [selected, setSelected] = useState<{ action: EventAction; event: DraftSummary } | null>(null)
+  const [deletedTitle, setDeletedTitle] = useState<string | null>(null)
   const load = useCallback(
     async (signal: AbortSignal) => {
       if (view !== 'drafts') {
@@ -248,6 +273,17 @@ export default function OrganizerEventsPage({ service }: { service: EventService
           <EventIcon name="add" /> Create event
         </Link>
       </header>
+      {deletedTitle && (
+        <EventSuccessCard
+          title="Draft deleted"
+          message={`“${deletedTitle}” was removed from My Events.`}
+          dismissLabel="Dismiss deletion confirmation"
+          onDismiss={() => {
+            setDeletedTitle(null)
+            title.current?.focus()
+          }}
+        />
+      )}
       {isDraft && state?.draftSaved === true && <p className={styles.notice} role="status">Draft saved.</p>}
       <section aria-labelledby="saved-drafts" aria-busy={resource.loading}>
         <h2 id="saved-drafts" className={styles.srOnly}>
@@ -346,7 +382,8 @@ export default function OrganizerEventsPage({ service }: { service: EventService
               {drafts.length ? (
                 <ul className={styles.draftList}>
                   {drafts.map((draft) => (
-                    <EventCard key={draft.id} draft={draft} view={view} />
+                    <EventCard key={draft.id} draft={draft} view={view} service={service}
+                      open={(action, event) => setSelected({ action, event })} />
                   ))}
                 </ul>
               ) : (
@@ -365,6 +402,22 @@ export default function OrganizerEventsPage({ service }: { service: EventService
           )}
         </div>
       </section>
+      {selected && (
+        <Suspense fallback={<p role="status">Loading event controls…</p>}>
+          <OrganizerEventDialog
+            event={selected.event}
+            action={selected.action}
+            service={service}
+            onClose={() => setSelected(null)}
+            onDeleted={() => {
+              setSelected(null)
+              setDeletedTitle(selected.event.title.trim() || 'Untitled event')
+              title.current?.focus()
+              resource.reload()
+            }}
+          />
+        </Suspense>
+      )}
     </main>
     </div>
   )
