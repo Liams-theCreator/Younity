@@ -396,7 +396,7 @@ function Editor({
       <>
         <button
           type="button"
-          className={styles.saveButton}
+          className={published ? styles.primary : styles.saveButton}
           aria-label={dock ? `${saveLabel} from action dock` : undefined}
           disabled={busy || locked || schedulePending || !canSave || (published && !dirty)}
           onClick={() => {
