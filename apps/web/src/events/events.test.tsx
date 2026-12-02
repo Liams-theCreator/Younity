@@ -973,12 +973,12 @@ describe('organizer event controls', () => {
     service.drafts.mockResolvedValueOnce(items).mockResolvedValueOnce([])
     mount(service, '/organizer/events')
     await user.click(await screen.findByRole('button', { name: `Delete ${values.title}` }))
-    let dialog = screen.getByRole('dialog', { name: 'Delete event?' })
+    let dialog = await screen.findByRole('dialog', { name: 'Delete event?' })
     expect(dialog).toHaveTextContent('This permanently deletes the draft.')
     await user.click(within(dialog).getByRole('button', { name: 'Keep event' }))
     expect(service.deleteEvent).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: `Delete ${values.title}` }))
-    dialog = screen.getByRole('dialog', { name: 'Delete event?' })
+    dialog = await screen.findByRole('dialog', { name: 'Delete event?' })
     await user.click(within(dialog).getByRole('button', { name: 'Delete draft' }))
     expect(service.deleteEvent).toHaveBeenCalledWith(draft.id, expect.anything())
     expect(await screen.findByText('No drafts in progress')).toBeInTheDocument()
@@ -997,12 +997,15 @@ describe('organizer event controls', () => {
       loadEditableEvent: vi.fn(),
       deleteEvent: vi.fn(),
       listedEvents: vi.fn().mockResolvedValue([
-        { id: 'upcoming', title: 'Upcoming workshop', startDate: '2099-01-01T10:00:00Z', format: 'IN_PERSON', updatedAt: draft.updatedAt },
+        { id: 'upcoming', title: 'Upcoming workshop', startDate: '2099-01-01T10:00:00Z', format: 'IN_PERSON', status: 'PUBLISHED', updatedAt: draft.updatedAt },
+        { id: 'full', title: 'Full workshop', startDate: '2099-01-01T10:00:00Z', format: 'IN_PERSON', status: 'FULL', updatedAt: draft.updatedAt },
         { id: 'live', title: 'Live workshop', startDate: '2020-01-01T10:00:00Z', format: 'IN_PERSON', updatedAt: draft.updatedAt },
       ]),
     }
     mount(service, '/organizer/events?view=published')
     expect(await screen.findByRole('link', { name: 'Edit Upcoming workshop' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Full workshop' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Edit Full workshop' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit Live workshop' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /^Past/ }))
@@ -1018,7 +1021,7 @@ describe('organizer event controls', () => {
     }
     mount(service, '/organizer/events')
     await userEvent.click(await screen.findByRole('button', { name: `Delete ${values.title}` }))
-    const dialog = screen.getByRole('dialog', { name: 'Delete event?' })
+    const dialog = await screen.findByRole('dialog', { name: 'Delete event?' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete draft' }))
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Only draft events can be deleted')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Keep event' }))
@@ -1036,7 +1039,7 @@ describe('organizer event controls', () => {
     mount(service, `/organizer/events/${draft.id}/edit`)
     const title = await screen.findByDisplayValue(values.title)
     expect(screen.getByText(/Confirmed attendees are emailed/)).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: /Capacity/ })).toHaveAccessibleDescription('Capacity is locked once a booking is confirmed.')
+    expect(screen.getByRole('textbox', { name: /Capacity/ })).toHaveAccessibleDescription('Capacity is locked while the event has confirmed bookings.')
     expect(screen.queryByRole('button', { name: /^Publish/ })).not.toBeInTheDocument()
     fireEvent.change(title, { target: { value: 'Edited title' } })
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -1084,7 +1087,7 @@ describe('organizer event controls', () => {
       }
       mount(service, '/organizer/events?view=published')
       await userEvent.click(await screen.findByRole('button', { name: `Scan tickets for ${values.title}` }))
-      const dialog = screen.getByRole('dialog', { name: 'Scan tickets' })
+      const dialog = await screen.findByRole('dialog', { name: 'Scan tickets' })
       await userEvent.click(within(dialog).getByRole('button', { name: 'Start camera' }))
       expect(await within(dialog).findByRole('alert')).toHaveTextContent('Camera permission denied')
       await userEvent.click(within(dialog).getByRole('button', { name: 'Retry camera' }))
@@ -1122,7 +1125,7 @@ describe('organizer event controls', () => {
       mount({ ...services(), listedEvents: vi.fn().mockResolvedValue(await services().drafts({ request, signal: new AbortController().signal })), checkIn },
         '/organizer/events?view=published')
       await userEvent.click(await screen.findByRole('button', { name: `Scan tickets for ${values.title}` }))
-      const dialog = screen.getByRole('dialog', { name: 'Scan tickets' })
+      const dialog = await screen.findByRole('dialog', { name: 'Scan tickets' })
       const video = dialog.querySelector('video')!
       Object.defineProperties(video, {
         readyState: { value: 2 },

@@ -149,9 +149,13 @@ describe('S4 event controls and check-in contracts', () => {
 
   it('exposes edit restrictions and ownership failures', async () => {
     const previous = await service.loadEditableEvent!(id, context({ ...event, status: 'PUBLISHED' }))
-    const ctx = context({ message: 'Capacity is locked after a booking.' }, 409)
+    const ctx = context({ message: 'Event changed; reload it before saving again' }, 409)
     await expect(service.savePublished!({ previous, values: { ...previous.values, capacity: '100' } }, ctx))
-      .rejects.toMatchObject({ kind: 'conflict', message: 'Capacity is locked after a booking.' })
+      .rejects.toMatchObject({ kind: 'conflict', message: 'Event changed; reload it before saving again' })
+    const message = 'Capacity is locked while the event has confirmed bookings.'
+    const locked = context({ code: 'CAPACITY_LOCKED', message }, 409)
+    await expect(service.savePublished!({ previous, values: { ...previous.values, capacity: '100' } }, locked))
+      .rejects.toMatchObject({ kind: 'validation', fields: { capacity: message }, message })
     const invalid = context({ message: ['location is required for in-person and hybrid events'] }, 400)
     await expect(service.savePublished!({ previous, values: { ...previous.values, capacity: '100' } }, invalid))
       .rejects.toMatchObject({ kind: 'validation', fields: { location: expect.stringContaining('location is required') } })

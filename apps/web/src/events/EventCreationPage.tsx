@@ -802,7 +802,7 @@ function Editor({
                       icon: 'group',
                       placeholder: 'e.g. 120',
                       hint: published
-                        ? 'Capacity is locked once a booking is confirmed.'
+                        ? 'Capacity is locked while the event has confirmed bookings.'
                         : rules.capacityMax ? `Up to ${rules.capacityMax.toLocaleString('en-GB')} attendees.` : undefined,
                     })}
                   </div>

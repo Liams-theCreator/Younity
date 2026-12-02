@@ -121,6 +121,10 @@ async function response(path: string, context: EventContext, options?: RequestIn
     const data = await result.json().catch(() => null)
     const messages = errorMessages(data?.message)
     const message = messages.join(' ') || undefined
+    if (result.status === 409 && data?.code === 'CAPACITY_LOCKED') {
+      const capacity = message ?? 'Capacity is locked while the event has confirmed bookings.'
+      throw new EventUiError('validation', { capacity }, capacity)
+    }
     if (data?.code === 'INVALID_TICKET' || data?.code === 'BOOKING_CANCELLED' || data?.code === 'BOOKING_NOT_CONFIRMED') {
       throw new EventUiError('invalid-ticket', {}, message)
     }
@@ -189,10 +193,16 @@ function format(value: unknown): Exclude<EventValues['format'], ''> {
 }
 function draftSummary(value: unknown): DraftSummary {
   const draft = record(value)
+  const status = draft.status
+  if (
+    status !== undefined && status !== 'DRAFT' && status !== 'PUBLISHED' &&
+    status !== 'FULL' && status !== 'COMPLETED'
+  ) throw new EventUiError('unavailable')
   return {
     id: uuid(draft.id), title: text(draft.title), updatedAt: isoDate(draft.updatedAt),
     startDate: draft.startDate === null ? null : isoDate(draft.startDate),
     format: format(draft.format), location: nullableText(draft.location) || null,
+    ...(status !== undefined && { status }),
     ...(draft.imageUrl !== undefined && { imageUrl: nullableText(draft.imageUrl) || null }),
   }
 }

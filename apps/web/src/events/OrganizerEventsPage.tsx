@@ -1,5 +1,5 @@
 import { defaultEventArtwork } from './eventArtwork'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { EventUiError, formatLabels, type DraftSummary, type EventServices, type ListedEventView } from './model'
@@ -7,9 +7,10 @@ import { safeImageUrl } from './validation'
 import { useEventResource } from './useEventResource'
 import { EventIcon } from './EventUi'
 import EventSuccessCard from './EventSuccessCard'
-import OrganizerEventDialog from './OrganizerEventDialog'
 import styles from './events.module.css'
 import headerStyles from './reference-event.module.css'
+
+const OrganizerEventDialog = lazy(() => import('./OrganizerEventDialog'))
 
 const viewLabels = { published: 'Published', drafts: 'Drafts', past: 'Past' } as const
 type EventView = ListedEventView | 'drafts'
@@ -117,6 +118,8 @@ function EventCard({ draft, view, service, open }: {
   const image = safeImageUrl(draft.imageUrl ?? '') ?? (isDraft ? null : defaultEventArtwork)
   const start = dateValue(draft.startDate)
   const updated = dateValue(draft.updatedAt)
+  const canEditPublished = view === 'published' && service.loadEditableEvent &&
+    (draft.status === undefined || draft.status === 'PUBLISHED') && start !== null && start > loadedAt
   return (
     <li className={styles.draftCard}>
       <div className={styles.draftArtwork}>
@@ -177,7 +180,7 @@ function EventCard({ draft, view, service, open }: {
         </div>
       </div>
       <div className={styles.eventActions}>
-        {(isDraft || (view === 'published' && service.loadEditableEvent && start !== null && start > loadedAt)) && (
+        {(isDraft || canEditPublished) && (
           <Link className={`${styles.primaryLink} ${styles.continueLink}`} to={href}
             aria-label={`${isDraft ? 'Continue editing' : 'Edit'} ${name}`}>
             {isDraft ? 'Continue editing' : 'Edit event'}
@@ -399,18 +402,22 @@ export default function OrganizerEventsPage({ service }: { service: EventService
           )}
         </div>
       </section>
-      {selected && <OrganizerEventDialog
-        event={selected.event}
-        action={selected.action}
-        service={service}
-        onClose={() => setSelected(null)}
-        onDeleted={() => {
-          setSelected(null)
-          setDeletedTitle(selected.event.title.trim() || 'Untitled event')
-          title.current?.focus()
-          resource.reload()
-        }}
-      />}
+      {selected && (
+        <Suspense fallback={<p role="status">Loading event controls…</p>}>
+          <OrganizerEventDialog
+            event={selected.event}
+            action={selected.action}
+            service={service}
+            onClose={() => setSelected(null)}
+            onDeleted={() => {
+              setSelected(null)
+              setDeletedTitle(selected.event.title.trim() || 'Untitled event')
+              title.current?.focus()
+              resource.reload()
+            }}
+          />
+        </Suspense>
+      )}
     </main>
     </div>
   )

@@ -66,6 +66,7 @@ export type DraftSummary = {
   startDate: string | null
   format: EventFormat
   // Optional presentation data; adapters map only fields supplied by the API.
+  status?: 'DRAFT' | 'PUBLISHED' | 'FULL' | 'COMPLETED'
   imageUrl?: string | null
   location?: string | null
 }
