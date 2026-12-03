@@ -1,3 +1,4 @@
+import { object, text, date, uuid, response, json } from './reviewApi'
 import type { OrganizationStatus } from '../auth/model'
 import { isProofDocument } from '../organizer/proof'
 import {
@@ -13,28 +14,6 @@ const organizationTypes = ['UNIVERSITY', 'STUDENT_CLUB', 'NGO', 'ASSOCIATION', '
 const decisions: ReviewDecision[] = ['approve', 'request-changes', 'reject']
 // Published S2-09 contract, included in S2-03 PR #17 / d9db156.
 export const decisionReasonLimit = 100
-
-function object(value: unknown): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new ReviewError('unavailable')
-  return value as Record<string, unknown>
-}
-
-function text(value: unknown, nonempty = true): string {
-  if (typeof value !== 'string' || (nonempty && !value.trim())) throw new ReviewError('unavailable')
-  return value
-}
-
-function date(value: unknown): string {
-  const result = text(value)
-  if (!Number.isFinite(Date.parse(result))) throw new ReviewError('unavailable')
-  return result
-}
-
-function uuid(value: unknown): string {
-  const result = text(value)
-  if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(result)) throw new ReviewError('unavailable')
-  return result
-}
 
 function revision(value: unknown): number {
   if (!Number.isInteger(value) || (value as number) < 1 || (value as number) > 2147483647) throw new ReviewError('unavailable')
@@ -85,22 +64,6 @@ function detail(value: unknown): ReviewDetail {
   return { application, revision: currentRevision, decisions: history, allowedDecisions: application.status === 'PENDING' ? [...decisions] : [] }
 }
 
-async function response(path: string, context: ReviewRequestContext, kind: 'list' | 'detail' | 'decision', options?: RequestInit) {
-  context.signal.throwIfAborted()
-  const result = await context.request(path, { ...options, credentials: 'include', cache: 'no-store', signal: context.signal })
-  if (result.ok) return result
-  if (result.status === 403) throw new ReviewError('forbidden')
-  if (result.status === 404 && kind !== 'list') throw new ReviewError('not-found')
-  if (result.status === 409 || result.status === 412) throw new ReviewError('conflict')
-  if (result.status === 400 || result.status === 422) throw new ReviewError('validation')
-  // requestProtected handles session expiry on 401. Never retry a decision here.
-  throw new ReviewError('unavailable')
-}
-
-async function json(result: Response): Promise<unknown> {
-  try { return await result.json() } catch { throw new ReviewError('unavailable') }
-}
-
 async function readDetail(id: string, context: ReviewRequestContext): Promise<ReviewDetail> {
   // Content, revision and history are read in one server snapshot. Do not pair
   // S2-06 content with a revision obtained by a separate request.
@@ -146,7 +109,7 @@ export const adminReviewService: ApplicationReviewService = {
     if (current.application.status !== 'PENDING' || !current.allowedDecisions.includes(input.decision)) throw new ReviewError('conflict')
     // The server atomically checks the displayed revision and eligibility. A
     // 409 refreshes the screen; never fetch a newer revision to retry this POST.
-    await response(`${base}/${encodeURIComponent(current.application.id)}/${input.decision}`, context, 'decision', {
+    await response(`${base}/${encodeURIComponent(current.application.id)}/${input.decision}`, context, 'mutation', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason, expectedRevision }),
     })
     // A successful 2xx confirms persistence. The current response carries only

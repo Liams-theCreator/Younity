@@ -3,7 +3,7 @@ import AuthRoutes from './auth/AuthRoutes'
 import LogoutButton from './components/LogoutButton'
 import OrganizationStatusPage from './pages/OrganizationStatusPage'
 import type { ApplicationReviewService } from './admin/model'
-import type { EventModerationService } from './admin/eventModeration'
+import { adminEventModerationService, type EventModerationService } from './admin/eventModeration'
 import { adminReviewService } from './admin/service'
 import type { EventServices } from './events/model'
 import { organizerEventService } from './events/service'
@@ -29,7 +29,7 @@ export default function App({
       <AuthRoutes
         reviewService={reviewService}
         eventServices={eventServices}
-        moderationService={moderationService}
+        moderationService={moderationService ?? adminEventModerationService}
         studentBookingsService={studentBookingsService}
         pendingPage={<OrganizationStatusPage />}
       />
