@@ -1,5 +1,7 @@
 # S4-05 · Admin event moderation and student bookings
 
+The admin moderation handoff described below is complete. The production adapter reads `GET /api/admin/events` and `GET /api/admin/events/:id` through the protected session. After confirmation, it posts the trimmed reason to `/api/admin/events/:id/removal`. The page shows the returned removal and organizer email outcome. A conflict or uncertain write triggers a fresh detail read before another submission.
+
 - **Admin** opens **Events** at `/admin/events`, reviews an event inline, and submits a reason after confirming removal.
 - **Student** opens **My bookings** from the account menu at `/student/bookings`, downloads an eligible ticket in place, or opens an authorized online joining link.
 

@@ -30,9 +30,30 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
+it('loads the live moderation collection when an admin opens Events in the default App', async () => {
+  vi.mocked(apiRequest).mockResolvedValueOnce(Response.json({
+    id: 'admin', email: 'admin@example.test', role: 'ADMIN', status: 'ACTIVE', organization: null,
+  })).mockResolvedValueOnce(Response.json([]))
+  render(<MemoryRouter initialEntries={['/admin/events']}><App /></MemoryRouter>)
+  expect(await screen.findByRole('heading', { name: 'Event moderation' })).toBeVisible()
+  expect(await screen.findByText('No events available for review')).toBeVisible()
+  expect(apiRequest).toHaveBeenCalledTimes(2)
+  expect(apiRequest).toHaveBeenCalledWith('/api/admin/events', expect.objectContaining({
+    signal: expect.any(AbortSignal), credentials: 'include', cache: 'no-store',
+  }))
+})
+
+it('returns an admin to sign-in when the moderation read reports an expired session', async () => {
+  vi.mocked(apiRequest).mockResolvedValueOnce(Response.json({
+    id: 'admin', email: 'admin@example.test', role: 'ADMIN', status: 'ACTIVE', organization: null,
+  })).mockResolvedValueOnce(new Response(null, { status: 401 }))
+  render(<MemoryRouter initialEntries={['/admin/events']}><App /></MemoryRouter>)
+  expect(await screen.findByRole('form', { name: 'Sign in to Younity' })).toBeVisible()
+  expect(screen.queryByRole('heading', { name: 'Event moderation' })).not.toBeInTheDocument()
+})
+
 describe('S4-05 protected pages', () => {
   it.each([
-    ['/admin/events', 'ADMIN', 'Event moderation'],
     ['/student/bookings', 'STUDENT', 'My bookings'],
   ])('opens %s for an eligible %s without calling an unconfigured endpoint', async (path, role, heading) => {
     vi.mocked(apiRequest).mockResolvedValueOnce(Response.json({

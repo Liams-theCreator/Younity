@@ -3,7 +3,7 @@ import { useAuth } from '../auth/useAuth'
 import { formatLabels } from '../events/discovery.model'
 import AdminIcon from './AdminIcon'
 import AdminEventDetails from './AdminEventDetails'
-import { moderationStatusLabels, type EventModerationService, type ModerationEventSummary } from './eventModeration'
+import { moderationStatusLabels, type EventRemoval, type EventModerationService, type ModerationEventSummary } from './eventModeration'
 import { ReviewDate } from './ReviewMetadata'
 import { useReviewResource } from './useReviewResource'
 import review from './review.module.css'
@@ -37,9 +37,10 @@ function EventModerationQueue({ service, request }: { service: EventModerationSe
     setUpdated((current) => new Map(current).set(event.id, event))
   }, [])
 
-  function onRemoved(event: ModerationEventSummary) {
+  function onRemoved(event: EventRemoval) {
     updateEvent(event)
-    setNotice(`${event.title} was removed.`)
+    const delivery = event.emailDelivery === 'SENT' ? 'Organizer email sent.' : 'Organizer email delivery failed.'
+    setNotice(`${event.title} was removed. ${delivery}`)
   }
 
   const normalizedQuery = query.trim().toLowerCase()

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '../auth/AuthContext'
 import AdminEventsPage from './AdminEventsPage'
-import type { EventModerationService, ModerationEventDetail } from './eventModeration'
+import { adminEventModerationService, type EventModerationService, type ModerationEventDetail } from './eventModeration'
 import { ReviewError } from './model'
 
 const event: ModerationEventDetail = {
@@ -20,9 +20,10 @@ const event: ModerationEventDetail = {
 }
 
 const other: ModerationEventDetail = { ...event, id: 'robotics', title: 'Robotics Open Lab' }
-const removed: ModerationEventDetail = {
+const removed = {
+  emailDelivery: 'SENT' as const,
   ...event,
-  status: 'REMOVED',
+  status: 'REMOVED' as const,
   canRemove: false,
   removalReason: 'Duplicate event.',
 }
@@ -102,7 +103,7 @@ describe('event moderation', () => {
   it('requires a nonblank reason, confirms explicitly, and reconciles the removed row from the server', async () => {
     const user = userEvent.setup()
     const service = makeService()
-    let complete!: (value: ModerationEventDetail) => void
+    let complete!: (value: typeof removed) => void
     service.remove.mockImplementationOnce(() => new Promise((resolve) => { complete = resolve }))
     mount(service)
     const reason = await openRemoval(user)
@@ -122,7 +123,7 @@ describe('event moderation', () => {
     expect(service.remove).toHaveBeenCalledTimes(1)
     expect(service.remove).toHaveBeenCalledWith(event.id, 'Duplicate event.', { signal: expect.any(AbortSignal), request: requestProtected })
     await act(async () => { complete(removed) })
-    expect(screen.getByText('Design for Campus was removed.')).toHaveFocus()
+    expect(screen.getByText('Design for Campus was removed. Organizer email sent.')).toHaveFocus()
     expect(screen.getByRole('cell', { name: 'Removed' })).toBeVisible()
     expect(screen.getByText('Duplicate event.')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Remove event' })).not.toBeInTheDocument()
@@ -143,7 +144,7 @@ describe('event moderation', () => {
     expect(service.remove).toHaveBeenCalledTimes(1)
     await user.click(screen.getByRole('button', { name: 'Review removal' }))
     await user.click(screen.getByRole('button', { name: 'Confirm removal' }))
-    expect(await screen.findByText('Design for Campus was removed.')).toBeVisible()
+    expect(await screen.findByText('Design for Campus was removed. Organizer email sent.')).toBeVisible()
     expect(service.remove).toHaveBeenCalledTimes(2)
   })
 
@@ -210,4 +211,49 @@ describe('event moderation', () => {
     expect(service.detail.mock.calls[0]![1].signal.aborted).toBe(true)
     expect(screen.queryByRole('region', { name: `Details for ${event.title}` })).not.toBeInTheDocument()
   })
+})
+
+it('keeps a removal saved when the live adapter receives a failed delivery outcome', async () => {
+  const user = userEvent.setup()
+  const id = '09972196-cdc9-45a8-a444-74a034199cca'
+  const record = { ...event, id }
+  requestProtected.mockReset()
+    .mockResolvedValueOnce(Response.json([record]))
+    .mockResolvedValueOnce(Response.json(record))
+    .mockResolvedValueOnce(Response.json({ ...removed, id, emailDelivery: 'FAILED' }))
+  mount(adminEventModerationService)
+  const reason = await openRemoval(user)
+  await user.type(reason, 'Duplicate event.')
+  await user.click(screen.getByRole('button', { name: 'Review removal' }))
+  await user.click(screen.getByRole('button', { name: 'Back to reason' }))
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(requestProtected).toHaveBeenCalledTimes(2)
+  await user.click(screen.getByRole('button', { name: 'Remove event' }))
+  await user.type(screen.getByLabelText('Removal reason'), ' Duplicate event. ')
+  await user.click(screen.getByRole('button', { name: 'Review removal' }))
+  await user.click(screen.getByRole('button', { name: 'Confirm removal' }))
+  expect(await screen.findByText('Design for Campus was removed. Organizer email delivery failed.')).toBeVisible()
+  expect(screen.getByRole('cell', { name: 'Removed' })).toBeVisible()
+  expect(requestProtected).toHaveBeenNthCalledWith(2, `/api/admin/events/${id}`, expect.anything())
+  expect(requestProtected).toHaveBeenNthCalledWith(3, `/api/admin/events/${id}/removal`, expect.objectContaining({
+    method: 'POST', body: JSON.stringify({ reason: 'Duplicate event.' }), signal: expect.any(AbortSignal),
+  }))
+})
+
+it.each([[400, 'validation'], [403, 'forbidden'], [404, 'not-found'], [409, 'conflict']] as const)(
+  'maps a removal HTTP %i without replaying the write', async (status, kind) => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status }))
+    await expect(adminEventModerationService.remove(event.id, 'Duplicate event.', {
+      request, signal: new AbortController().signal,
+    })).rejects.toMatchObject({ kind })
+    expect(request).toHaveBeenCalledTimes(1)
+  },
+)
+
+it('rejects a success response that does not confirm the delivery outcome', async () => {
+  const id = '09972196-cdc9-45a8-a444-74a034199cca'
+  const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ ...removed, id, emailDelivery: null }))
+  await expect(adminEventModerationService.remove(id, 'Duplicate event.', {
+    request, signal: new AbortController().signal,
+  })).rejects.toMatchObject({ kind: 'unavailable' })
 })

@@ -65,7 +65,8 @@ describe('Admin event moderation: real PostgreSQL and JWT HTTP', () => {
         createdById: owner.id,
         title: `Moderation event ${randomUUID()}`,
         description: 'An event used by the moderation integration test.',
-        format: 'IN_PERSON',
+        format: 'HYBRID',
+        onlineUrl: 'https://example.test/meeting',
         location: 'Campus hall',
         startDate: new Date(Date.now() + 7 * 86_400_000),
         endDate: new Date(Date.now() + 7 * 86_400_000 + 3_600_000),
@@ -173,6 +174,24 @@ describe('Admin event moderation: real PostgreSQL and JWT HTTP', () => {
       .expect(403);
   });
 
+  it('protects list, detail and removal from anonymous, student and organizer requests', async () => {
+    const { event, owner } = await eventFixture();
+    const ownerCookie = `access_token=${await jwt.signAsync({ sub: owner.id })}`;
+    for (const cookie of [null, studentCookie, ownerCookie]) {
+      const client = request(app.getHttpServer());
+      for (const makeRequest of [
+        () => client.get('/api/admin/events'),
+        () => client.get(`/api/admin/events/${event.id}`),
+        () => client.post(`/api/admin/events/${event.id}/removal`).send({ reason: 'Policy violation' }),
+      ]) {
+        const req = makeRequest();
+        if (cookie) req.set('Cookie', cookie);
+        await req.expect(cookie ? 403 : 401);
+      }
+    }
+    expect((await db.event.findUniqueOrThrow({ where: { id: event.id } })).removedAt).toBeNull();
+  });
+
   it('requires a reason, removes publicly, emails the organizer, and preserves bookings', async () => {
     const { event, booking, owner } = await eventFixture();
     await request(app.getHttpServer())
@@ -201,6 +220,19 @@ describe('Admin event moderation: real PostgreSQL and JWT HTTP', () => {
           emailDelivery: 'SENT',
         });
       });
+
+    const attendeeCookie = `access_token=${await jwt.signAsync({ sub: booking.studentId })}`;
+    const ownerCookie = `access_token=${await jwt.signAsync({ sub: owner.id })}`;
+    await request(app.getHttpServer())
+      .get(`/api/student/bookings/${booking.id}/ticket`).set('Cookie', attendeeCookie)
+      .expect(409).expect(({ body }) => expect(body.code).toBe('EVENT_REMOVED'));
+    await request(app.getHttpServer())
+      .get(`/api/events/${event.id}/my-booking/join`).set('Cookie', attendeeCookie).expect(404);
+    await request(app.getHttpServer())
+      .patch(`/api/organizer-events/${event.id}`).set('Cookie', ownerCookie)
+      .send({ title: 'Edited event' }).expect(409);
+    await request(app.getHttpServer())
+      .post(`/api/organizer-events/${event.id}/publish`).set('Cookie', ownerCookie).expect(409);
 
     if (!smtpTestEnabled) {
       expect(mail.sendEventRemovalEmail).toHaveBeenCalledWith(
