@@ -24,7 +24,23 @@ describe('organizer dashboard', () => {
     const metrics = screen.getByRole('region', { name: 'Organization overview' })
     expect(within(metrics).getAllByText('0')).toHaveLength(3)
     expect(within(metrics).getByText('—')).toBeVisible()
+    expect(within(metrics).getByText('No active event has a seat limit for bookings on Younity.')).toBeVisible()
+    expect(within(metrics).queryByRole('meter')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'No recent activity' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Create event' })).toHaveAttribute('href', '/organizer/events/new')
+  })
+  it('shows a measurable 0% after cancellation and displays the latest booking status', async () => {
+    mount({ dashboard: vi.fn().mockResolvedValue({
+      ...snapshot,
+      metrics: { ...snapshot.metrics, activeEvents: 1, capacityUtilization: 0 },
+      recentBookings: [{ id: 'booking', participantName: 'Aya Example', eventTitle: 'Campus talk', status: 'CANCELLED', updatedAt: '2026-11-26T11:00:00Z' }],
+    }) })
+    const meter = await screen.findByRole('meter', { name: 'Capacity utilization' })
+    expect(meter).toHaveAttribute('aria-valuenow', '0')
+    expect(screen.getByText('0%')).toBeVisible()
+    expect(screen.getByText('Share of seats booked at active events with a Younity booking limit')).toBeVisible()
+    expect(screen.getByText('Includes past and removed events')).toBeVisible()
+    expect(within(screen.getByRole('region', { name: 'Recent booking activity' })).getByText('Cancelled')).toBeVisible()
   })
   it('shows saved drafts, upcoming capacities, and participant activity from the snapshot', async () => {
     mount({ dashboard: vi.fn().mockResolvedValue({

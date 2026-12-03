@@ -38,7 +38,7 @@ export class OrganizerDashboardService {
           select: { id: true, status: true, updatedAt: true, event: { select: { title: true } }, student: { select: { firstName: true, lastName: true } } },
         }),
         tx.event.findMany({
-          where: { ...active, capacity: { not: null } },
+          where: { ...active, registrationMode: 'AUTOMATIC', capacity: { not: null } },
           select: { capacity: true, _count: { select: { registrations: { where: { status: 'CONFIRMED' } } } } },
         }),
       ]);

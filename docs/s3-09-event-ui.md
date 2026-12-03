@@ -288,14 +288,15 @@ and management shortcuts, four metrics, upcoming events, recent drafts, recent
 confirmed/cancelled booking activity, and workspace tools. Reference names, campus
 resources and example totals were replaced by data-backed content.
 
-GET /api/organizer-dashboard is a session-guarded, no-store read. All event and
+GET /api/organizer/dashboard is a session-guarded, no-store read. All event and
 participant queries require the session user to be the event creator and approved
 organization owner. Metrics and bounded lists are read in one repeatable-read
 transaction. Active events are PUBLISHED/FULL events whose end is in the future.
 Confirmed bookings cover the organizer's events. Utilization is weighted across
-active events with a capacity and is null when no capacity is available. Recent
-activity uses the registration updatedAt timestamp and current status. Draft and
-upcoming lists show up to three entries, with five recent booking activities.
+active events with a capacity and automatic registration. It is null when no seats
+can be measured. Recent activity uses the registration updatedAt timestamp and
+current status. Draft and upcoming lists show up to three entries, with five
+recent booking activities. [Reproduce these metrics with PostgreSQL](organizer-activity-analytics.md).
 
 The UI displays real zero/empty states and handles loading, denial, request errors
 and retry. A failed refresh clears previously loaded participant information.

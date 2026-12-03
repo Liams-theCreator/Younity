@@ -145,6 +145,97 @@ describe('Bookings with PostgreSQL and real JWT guards', () => {
     }
   });
 
+  describe('organizer activity analytics', () => {
+    function dashboard(cookie: string) {
+      return request(app.getHttpServer())
+        .get('/api/organizer/dashboard')
+        .set('Cookie', cookie)
+        .expect('Cache-Control', 'no-store')
+        .expect(200);
+    }
+
+    it('moves from 0% to 10% to 0% and keeps the booking private to its organizer', async () => {
+      const workshop = await event({ capacity: 10 });
+      const emptyDashboard = {
+        metrics: { activeEvents: 0, confirmedBookings: 0, capacityUtilization: null },
+        upcomingEvents: [], recentBookings: [],
+      };
+      const initial = await dashboard(owner.cookie);
+      expect(initial.body).toMatchObject({
+        metrics: { activeEvents: 1, confirmedBookings: 0, capacityUtilization: 0 },
+        upcomingEvents: [{ id: workshop.id, confirmedCount: 0 }],
+        recentBookings: [],
+      });
+
+      const reserved = await booking('post', workshop.id, alice.cookie).expect(201);
+      const activity = {
+        id: reserved.body.booking.id,
+        participantName: `${alice.firstName} ${alice.lastName}`,
+        eventTitle: workshop.title,
+      };
+      const confirmed = await dashboard(owner.cookie);
+      expect(confirmed.body).toMatchObject({
+        metrics: { confirmedBookings: 1, capacityUtilization: 10 },
+        upcomingEvents: [{ id: workshop.id, confirmedCount: 1 }],
+        recentBookings: [{ ...activity, status: 'CONFIRMED' }],
+      });
+      expect((await dashboard(other.cookie)).body).toMatchObject(emptyDashboard);
+
+      await booking('delete', workshop.id, alice.cookie).expect(200);
+      const cancelled = await dashboard(owner.cookie);
+      expect(cancelled.body).toMatchObject({
+        metrics: { confirmedBookings: 0, capacityUtilization: 0 },
+        upcomingEvents: [{ id: workshop.id, confirmedCount: 0 }],
+        recentBookings: [{ ...activity, status: 'CANCELLED' }],
+      });
+      expect((await dashboard(other.cookie)).body).toMatchObject(emptyDashboard);
+    });
+
+    it('keeps historical and unlimited bookings in the totals without counting their seats', async () => {
+      const unlimited = await event({ title: 'Open workshop', capacity: null });
+      const ended = await event({ title: 'Past workshop', capacity: 10 });
+      const removed = await event({ title: 'Removed workshop', capacity: 10 });
+      for (const row of [unlimited, ended, removed]) {
+        await booking('post', row.id, alice.cookie).expect(201);
+      }
+      const past = new Date(Date.now() - 3_600_000);
+      await prisma.event.update({ where: { id: ended.id }, data: {
+        startDate: past, endDate: new Date(), registrationDeadline: past,
+      } });
+      await prisma.event.update({ where: { id: removed.id }, data: { removedAt: new Date() } });
+
+      const result = await dashboard(owner.cookie);
+      expect(result.body).toMatchObject({
+        metrics: { activeEvents: 1, confirmedBookings: 3, capacityUtilization: null },
+        upcomingEvents: [{ id: unlimited.id, confirmedCount: 1 }],
+      });
+      expect(result.body.recentBookings).toHaveLength(3);
+      for (const row of [unlimited, ended, removed]) {
+        expect(result.body.recentBookings).toContainEqual(expect.objectContaining({
+          eventTitle: row.title, status: 'CONFIRMED',
+        }));
+      }
+    });
+
+    it('measures only seats that can be booked on Younity', async () => {
+      const external = await event({
+        registrationMode: 'EXTERNAL', externalRegistrationUrl: 'https://example.test/signup', capacity: 90,
+      });
+      await booking('post', external.id, alice.cookie).expect(409);
+      const externalOnly = await dashboard(owner.cookie);
+      const workshop = await event({ capacity: 10 });
+      await booking('post', workshop.id, alice.cookie).expect(201);
+      const mixed = await dashboard(owner.cookie);
+
+      expect(externalOnly.body.metrics).toMatchObject({
+        activeEvents: 1, confirmedBookings: 0, capacityUtilization: null,
+      });
+      expect(mixed.body.metrics).toMatchObject({
+        activeEvents: 2, confirmedBookings: 1, capacityUtilization: 10,
+      });
+    });
+  });
+
   it('requires a verified ACTIVE student with two distinct interests for every operation', async () => {
     const { id } = await event();
     const [unverified, pending, suspended, incomplete, fallback] =
