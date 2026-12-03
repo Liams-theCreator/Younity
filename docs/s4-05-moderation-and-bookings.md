@@ -9,17 +9,13 @@ Both routes use the existing session guard. The frontend services receive the pr
 
 ## S3-04 integration
 
-[PR #31](https://github.com/Liams-theCreator/Younity/pull/31) supplies reserve, cancel, and current booking actions on the event detail page through `/api/events/:eventId/my-booking`. The S4-05 branch includes those changes. Opening **My bookings** afterward reads the latest reservations through its own service. The combined frontend test uses a fixture for this list read. The student list, ticket download, protected joining, and admin moderation still require the API handoffs below.
+[PR #31](https://github.com/Liams-theCreator/Younity/pull/31) supplies reserve, cancel, and current booking actions on the event detail page through `/api/events/:eventId/my-booking`. The S4-05 branch includes those changes. Opening **My bookings** afterward reads the latest reservations through its own service. The production adapter reads `GET /api/student/bookings`, which returns `{ items: [...] }` ordered by registration time, newest first. Each row includes the booking status, event details, removal state and current action eligibility. The ticket button downloads a PDF from `GET /api/student/bookings/:bookingId/ticket`. Joining fetches `{ onlineUrl }` on demand from `GET /api/events/:eventId/my-booking/join`. Both actions recheck eligibility on the server.
 
 ## API handoffs
 
 | Owner | What the frontend needs |
 | --- | --- |
 | Said · S4-03 | List moderated events with IDs, names, organizers, start dates, formats, and statuses. Read an event's details and removal eligibility. Accept a nonblank reason when removing the event and return the updated record. Share error examples for denied access, unavailable events, invalid reasons, and conflicting state. Removal persistence and organizer email stay on the server. |
-| Aadel · S4-02 and student bookings list | Read the signed-in student's reservations with booking and event IDs, event title, organizer, start date, format, booking status, removal state, and ticket and joining eligibility. Include cancellation and removal information so the list can explain why actions are unavailable. Provide the download identifier, file response, media type, filename convention, and errors. The existing per-event booking read cannot supply the list. |
-| Abdellah · S4-01 | Retrieve the joining URL on demand for the student's own eligible, confirmed online or hybrid booking. Share the identifier, URL shape, and errors for denied or expired access. Keep the link out of list and discovery responses. |
-
-Once these contracts are published, add the real API adapters and supply them to `App`. Keep request and response parsing in the adapters. Keep mock data inside tests or an isolated local preview.
 
 ## Live acceptance
 
