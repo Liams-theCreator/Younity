@@ -7,7 +7,7 @@ import type { EventModerationService } from './admin/eventModeration'
 import { adminReviewService } from './admin/service'
 import type { EventServices } from './events/model'
 import { organizerEventService } from './events/service'
-import type { StudentBookingsService } from './student/studentBookings'
+import { productionStudentBookings, type StudentBookingsService } from './student/studentBookings'
 
 type AppProps = {
   reviewService?: ApplicationReviewService
@@ -20,7 +20,7 @@ export default function App({
   reviewService = adminReviewService,
   eventServices = organizerEventService,
   moderationService,
-  studentBookingsService,
+  studentBookingsService = productionStudentBookings,
 }: AppProps = {}) {
   return (
     <AuthProvider>
