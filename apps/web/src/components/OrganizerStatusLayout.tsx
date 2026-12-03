@@ -80,7 +80,7 @@ export default function OrganizerStatusLayout({
             <div className={styles.noticeMain}>
               <span className={styles.noticeIcon}><ReferenceIcon name={decision.bannerIcon} /></span>
               <div className={styles.identity}>
-                <strong className={styles.badge}>{decision.badge}</strong>
+                <strong lang="fr" className={styles.badge}>{decision.badge}</strong>
                 {applicationId && <span className={styles.applicationId}>ID: {applicationId}</span>}
               </div>
             </div>
@@ -145,12 +145,6 @@ export default function OrganizerStatusLayout({
               </li>
             </ol>
           </section>
-
-          {pending && (
-            <p className={styles.updateNote}>
-              <ReferenceIcon name="info" /> This page checks for updates while it is visible.
-            </p>
-          )}
 
           <footer className={styles.footer}>{children}</footer>
         </section>

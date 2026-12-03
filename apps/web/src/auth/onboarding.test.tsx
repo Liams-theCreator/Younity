@@ -159,6 +159,7 @@ describe('onboarding routing and approval acknowledgment', () => {
     expect(
       screen.getByText('Please update your contact details.'),
     ).toBeVisible()
+    expect(screen.getByText('Modifications Requises')).toHaveAttribute('lang', 'fr')
     expect(screen.getByRole('link', { name: 'Update application' })).toHaveAttribute('href', '/organizer/application')
   })
 
@@ -283,6 +284,12 @@ describe('onboarding routing and approval acknowledgment', () => {
     expect(screen.queryByRole('link', { name: 'Update application' })).not.toBeInTheDocument()
 
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    const automatic = screen.getByRole('checkbox', { name: 'Check automatically for status updates' })
+    await userEvent.click(automatic)
+    const calls = request.mock.calls.length
+    fireEvent(document, new Event('visibilitychange'))
+    expect(request).toHaveBeenCalledTimes(calls)
+    await userEvent.click(automatic)
     status = 'APPROVED'
 
     await act(async () => {

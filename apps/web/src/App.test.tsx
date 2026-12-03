@@ -45,7 +45,12 @@ describe('S4-05 protected pages', () => {
 
     render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
 
-    expect(await screen.findByRole('heading', { name: heading, level: 1 })).toBeVisible()
+    const title = await screen.findByRole('heading', { name: heading, level: 1 })
+    expect(title).toBeVisible()
+    expect(document.title).toBe(`${heading} | Younity`)
+    screen.getByRole('button', { name: 'Skip to main content' }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(title).toHaveFocus()
     expect(apiRequest).toHaveBeenCalledTimes(1)
     expect(apiRequest).toHaveBeenCalledWith('/api/auth/me', expect.anything())
   })

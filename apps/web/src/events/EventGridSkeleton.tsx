@@ -9,7 +9,7 @@ export default function EventGridSkeleton() {
       {cardLayouts.map(layout => (
         <li key={layout} className={layout}>
           <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
-            <div className="motion-safe:animate-pulse">
+            <div className="motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]">
               <div className="h-36 bg-[var(--panel)] min-[1000px]:h-[168px]" />
               <div className={styles.cardBody}>
                 <div className={`${bar} h-3 w-1/3`} />
