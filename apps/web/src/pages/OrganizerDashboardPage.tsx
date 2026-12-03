@@ -33,8 +33,13 @@ export default function OrganizerDashboardPage({ service }: { service: EventServ
   useEffect(() => { heading.current?.focus() }, [])
   const metrics = [
     { tone: 'blue', label: 'Active events', value: data?.metrics.activeEvents, icon: 'event_available', detail: 'Upcoming and ongoing events' },
-    { tone: 'teal', label: 'Confirmed bookings', value: data?.metrics.confirmedBookings, icon: 'how_to_reg', detail: 'Across your organization’s events' },
-    { tone: 'violet', label: 'Capacity utilization', value: data?.metrics.capacityUtilization, icon: 'pie_chart', detail: 'Active events with a set capacity', percent: true },
+    { tone: 'teal', label: 'Confirmed bookings', value: data?.metrics.confirmedBookings, icon: 'how_to_reg', detail: 'Includes past and removed events' },
+    {
+      tone: 'violet', label: 'Capacity utilization', value: data?.metrics.capacityUtilization, icon: 'pie_chart', percent: true,
+      detail: data?.metrics.capacityUtilization === null
+        ? 'No active event has a seat limit for bookings on Younity.'
+        : 'Share of seats booked at active events with a Younity booking limit',
+    },
     { tone: 'amber', label: 'Event drafts', value: data?.metrics.draftCount, icon: 'edit_note', detail: 'Saved and ready to continue' },
   ]
   return (
@@ -90,7 +95,7 @@ export default function OrganizerDashboardPage({ service }: { service: EventServ
                         </div>
                       </div>
                       <div className={styles.eventFooter}>
-                        <span><strong>{event.confirmedCount}</strong> confirmed{event.capacity !== null ? ` / ${event.capacity} capacity` : ''}</span>
+                        <span><strong>{event.confirmedCount}</strong> confirmed on Younity{event.capacity !== null ? ` / ${event.capacity} capacity` : ''}</span>
                         <Link to="/organizer/bookings">Bookings<EventIcon name="arrow_forward" /></Link>
                       </div>
                     </li>

@@ -36,6 +36,12 @@ describe('organizer dashboard snapshot', () => {
     const date = new Date();
     db.tx.eventRegistration.findMany.mockResolvedValue([{ id: 'booking', status: 'CANCELLED', updatedAt: date, student: { firstName: 'Sara', lastName: 'Example' }, event: { title: 'Talk' } }]);
     const result = await db.service.overview('owner');
+    expect(db.tx.event.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        removedAt: null, status: { in: ['PUBLISHED', 'FULL'] }, endDate: { gt: expect.any(Date) },
+        capacity: { not: null }, registrationMode: 'AUTOMATIC',
+      }),
+    }));
     expect(result.metrics).toEqual({ activeEvents: 2, confirmedBookings: 15, draftCount: 3, capacityUtilization: 50 });
     expect(result.upcomingEvents).toEqual([{ id: 'event', title: 'Talk', confirmedCount: 8 }]);
     expect(result.recentBookings).toEqual([{ id: 'booking', participantName: 'Sara Example', eventTitle: 'Talk', status: 'CANCELLED', updatedAt: date }]);
