@@ -118,4 +118,36 @@ The first local integration run exposed a missing seed category in an existing t
 
 ## Git status
 
-Final branch `feat/41-public-event-drafts-api`. The checkout started clean on this branch. The file inventory above accounts for ten modified tracked files and nine new untracked files, including this report. All changes are local, unstaged and uncommitted.
+At the end of the original implementation, the checkout was on `feat/41-public-event-drafts-api`. The original file inventory accounts for ten modified tracked files and nine new untracked files, including this report. All changes are local, unstaged and uncommitted.
+
+## Organizer self-service follow-up
+
+Approved organizers can now open **API access** beside **Create event** to issue, copy, list and revoke draft keys. The organizer’s session authorizes key management. The issued secret authorizes draft requests through the existing `X-API-Key` guard. The original migration and CLI also support the keys created in the dashboard.
+
+| File | Changes and purpose |
+| --- | --- |
+| [Dashboard page](apps/web/src/pages/OrganizerDashboardPage.tsx#L59) | Pairs the API access button with Create event, then [mounts the dialog and restores trigger focus](apps/web/src/pages/OrganizerDashboardPage.tsx#L67). |
+| [Dashboard styles](apps/web/src/pages/OrganizerDashboardPage.module.css#L352) | Allows the action pair to wrap on narrow screens, gives both actions equal dimensions and color with hover and press feedback and [contains long URLs and key text](apps/web/src/pages/OrganizerDashboardPage.module.css#L416). |
+| [API access dialog](apps/web/src/pages/OrganizerApiAccessDialog.tsx#L9) | Uses the native modal pattern for keyboard navigation. [Loads metadata and runs mutations](apps/web/src/pages/OrganizerApiAccessDialog.tsx#L36), [clears the secret on close and handles focus and clipboard feedback](apps/web/src/pages/OrganizerApiAccessDialog.tsx#L100), and [shows dates, statuses and inline revocation confirmation](apps/web/src/pages/OrganizerApiAccessDialog.tsx#L183). |
+| [Session key controller](apps/api/src/public-api/organizer-draft-keys.controller.ts#L24) | Applies JWT and organizer role guards. Implements [owner-scoped metadata listing](apps/api/src/public-api/organizer-draft-keys.controller.ts#L34), [one-time issuance with no-store](apps/api/src/public-api/organizer-draft-keys.controller.ts#L46) and [owner-scoped revocation](apps/api/src/public-api/organizer-draft-keys.controller.ts#L54). |
+| [Draft key helpers](apps/api/src/public-api/draft-key.ts#L39) | Adds an organizer filter to the revocation write when called by the session controller. The existing CLI revokes by key UUID. |
+| [API module](apps/api/src/public-api/public-api.module.ts#L9) | Imports session authentication and registers the management controller alongside the draft controller. |
+| [HTTPS integration test](apps/api/test/public-event-drafts.e2e-spec.ts#L218) | Verifies authentication, metadata-only listing, cross-organizer isolation, session issuance, draft creation and dashboard visibility, and 401 after revocation. |
+| [Review report](report.md#L123) | Records the self-service changes and their verification. |
+
+### Follow-up verification
+
+- `npm run db:setup` migrated and seeded the disposable PostgreSQL 17 database `younity_i41_self_test` on loopback.
+- `npm run test:e2e -- public-event-drafts organizer-events` passed all 49 API integration tests, including the existing CLI and public endpoints.
+- The API type check (`./node_modules/.bin/tsc --noEmit --incremental false`), lint and build passed.
+- The web build and type check passed with a Vite bundle-size warning. `npm test -- src/events/events.test.tsx src/events/service.test.ts` passed all 88 tests.
+- Chromium at 320 px against local Vite, Nest and PostgreSQL confirmed both header actions fit, Tab stays in the modal, Enter activates controls, Escape cancels revocation or closes the dialog and restores focus, and the issued key creates a draft visible on the dashboard. Reload showed key metadata only. Confirmed revocation changed the status to Revoked.
+- `git diff --check` passed. The follow-up started from a clean working tree on `feat/41-public-event-drafts-api`. The eight files in the follow-up inventory are local, unstaged and uncommitted.
+
+## API access dialog redesign
+
+- The dialog now introduces the draft workflow, links to Swagger, and provides separate copy controls for the URL, placeholder curl example, and one-time secret. Key management has the only primary button, date and status rows, and inline revocation confirmation. [Dialog header](apps/web/src/pages/OrganizerApiAccessDialog.tsx#L133) · [Connection instructions](apps/web/src/pages/OrganizerApiAccessDialog.tsx#L141) · [Key management](apps/web/src/pages/OrganizerApiAccessDialog.tsx#L159)
+- Dashboard styles keep Create event visually primary beside API access. The dialog uses ice-blue fields, wrapping code, subtle revocation controls, and hover, focus, pressed and disabled styles. [Dashboard actions](apps/web/src/pages/OrganizerDashboardPage.module.css#L408) · [Code fields](apps/web/src/pages/OrganizerDashboardPage.module.css#L448) · [Button states](apps/web/src/pages/OrganizerDashboardPage.module.css#L474)
+- This report records the UI changes and verification.
+
+The web type check and build passed via `npm run build`, with Vite’s bundle-size warning. Headless Chromium at 320 px verified that the dialog fits, keyboard navigation and focus return work, the URL, curl example, and placeholder key copy correctly, and the generate → copy → revoke flow works with mocked session and key responses. The browser check used a placeholder secret. Git’s whitespace check passed.

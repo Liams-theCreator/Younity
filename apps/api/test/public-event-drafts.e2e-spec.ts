@@ -215,6 +215,58 @@ describe('public event drafts over HTTPS', () => {
     ).toBe(0);
   });
 
+  it('issues, lists and revokes keys through the organizer session and creates a dashboard draft', async () => {
+    const keys = '/api/organizer-api-keys';
+    const otherCookie =
+      'access_token=' +
+      (await app.get(JwtService).signAsync({ sub: users[1] }));
+    await call('get', keys).expect(401);
+    await call('post', keys).expect(401);
+    const { body: issued } = await call('post', keys)
+      .set('Cookie', cookie)
+      .expect(201)
+      .expect('Cache-Control', 'no-store');
+    const { body: list } = await call('get', keys)
+      .set('Cookie', cookie)
+      .expect(200);
+    const metadata = list.keys.find(
+      (key: { id: string }) => key.id === issued.id,
+    );
+    expect(metadata).toEqual({
+      id: issued.id,
+      createdAt: expect.any(String),
+      revokedAt: null,
+    });
+    expect(
+      (await call('get', keys).set('Cookie', otherCookie).expect(200)).body,
+    ).toEqual({ keys: [] });
+    await call('delete', keys + '/' + issued.id)
+      .set('Cookie', otherCookie)
+      .expect(404);
+
+    const { body: draft } = await call('post', drafts, issued.secret)
+      .send(input)
+      .expect(201);
+    const { body: overview } = await call('get', '/api/organizer/dashboard')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(overview.drafts).toContainEqual(
+      expect.objectContaining({ id: draft.id }),
+    );
+    await call('delete', keys + '/' + issued.id)
+      .set('Cookie', cookie)
+      .expect(204);
+    await call('get', drafts, issued.secret).expect(401);
+    const { body: updated } = await call('get', keys)
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(updated.keys).toContainEqual({
+      ...metadata,
+      revokedAt: expect.any(String),
+    });
+    await db.event.delete({ where: { id: draft.id } });
+  });
+
   it('rejects missing, unknown and CLI-revoked keys on every route, even with a website cookie', async () => {
     const result = await cli('issue', owner);
     const key = JSON.parse(result.stdout) as { id: string; secret: string };
@@ -389,10 +441,17 @@ describe('public event drafts over HTTPS', () => {
     });
     expect(doc.components?.schemas?.CreateOrganizerEventDto).toMatchObject({
       properties: {
-        categoryIds: { type: 'array', items: { type: 'string', format: 'uuid' } },
+        categoryIds: {
+          type: 'array',
+          items: { type: 'string', format: 'uuid' },
+        },
         location: { type: 'string', nullable: true },
         capacity: { type: 'integer', nullable: true },
-        registrationDeadline: { type: 'string', format: 'date-time', nullable: true },
+        registrationDeadline: {
+          type: 'string',
+          format: 'date-time',
+          nullable: true,
+        },
       },
     });
     for (const [path, method, success] of [

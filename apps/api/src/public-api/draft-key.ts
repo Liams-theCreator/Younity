@@ -36,9 +36,9 @@ export async function issueDraftKey(db: PrismaClient, organizerId: string) {
   return { id, secret };
 }
 
-export async function revokeDraftKey(db: PrismaClient, id: string) {
+export async function revokeDraftKey(db: PrismaClient, id: string, organizerId?: string) {
   const { count } = await db.organizerApiKey.updateMany({
-    where: { id, revokedAt: null },
+    where: { id, organizerId, revokedAt: null },
     data: { revokedAt: new Date() },
   });
   return count === 1;
