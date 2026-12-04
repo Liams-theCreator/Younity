@@ -16,7 +16,6 @@ import { NotificationsService } from './notifications.service.js';
 @ApiTags('notifications')
 @ApiCookieAuth()
 @Controller('notifications')
-@Controller('notifications')
 @UseGuards(JwtAuthGuard)
 export class NotificationsController {
   constructor(private readonly notifications: NotificationsService) {}
@@ -26,10 +25,10 @@ export class NotificationsController {
     return this.notifications.list(user.id);
   }
 
-  @Get()
+  @Get('unread-count')
   @Header('Cache-Control', 'no-store')
   async unreadCount(@CurrentUser() user: AuthenticatedUser) {
-    const count = this.notifications.unreadCount(user.id);
+    const count = await this.notifications.unreadCount(user.id);
     return { count };
   }
 
