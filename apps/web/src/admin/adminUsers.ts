@@ -75,6 +75,12 @@ export const adminUsers = {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role }),
     }))
   },
+  async deactivate(id: string, context: ReviewRequestContext) {
+    return read<AdminAccount>(await requestUsers(`${accountPath(id)}/deactivation`, context, { method: 'PATCH' }))
+  },
+  async reactivate(id: string, context: ReviewRequestContext) {
+    return read<AdminAccount>(await requestUsers(`${accountPath(id)}/reactivation`, context, { method: 'PATCH' }))
+  },
   async remove(id: string, context: ReviewRequestContext) {
     const response = await requestUsers(accountPath(id), context, { method: 'DELETE' })
     if (response.status !== 204) throw new AdminUsersError('unavailable', unavailable)

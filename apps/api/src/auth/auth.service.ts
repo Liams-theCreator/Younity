@@ -48,7 +48,7 @@ export class AuthService implements OnModuleInit
 		if (!passwordMatches || user == null)
 			throw new UnauthorizedException('Invalid credentials');
 		if (user.status === UserStatus.SUSPENDED)
-			throw new ForbiddenException('Account suspended');
+			throw new ForbiddenException({ code: 'ACCOUNT_SUSPENDED', message: 'Account suspended' });
 		if (!user.emailVerifiedAt)
 			throw new ForbiddenException({
 				code: 'EMAIL_NOT_VERIFIED',

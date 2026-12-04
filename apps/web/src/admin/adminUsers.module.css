@@ -23,7 +23,7 @@
   padding: 1rem 1.25rem;
 }
 
-.pagination, .dialogActions {
+.pagination, .dialogActions, .accountActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -57,6 +57,9 @@
 .names button { justify-self: start; }
 
 .dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   width: min(28rem, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem);
   padding: 1.5rem;
@@ -67,10 +70,51 @@
   overflow-wrap: anywhere;
 }
 
+.dialog h2 { margin: 0 0 0.75rem; }
+.dialog p { margin: 0 0 1rem; line-height: 1.6; }
+.dialog [role=alert] {
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #fff1f4;
+  color: #84283c;
+}
+.dialogActions { justify-content: flex-end; }
+
 .dialog::backdrop { background: rgb(15 23 42 / 60%); }
 
 button.danger { color: #9f1239; }
 
 @media (max-width: 600px) {
   .details, .names { grid-template-columns: minmax(0, 1fr); }
+}
+
+.mobileEmail { display: none; overflow-wrap: anywhere; }
+.status {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 4px 9px;
+  color: #573b12;
+  background: #fff3d9;
+  font-size: 12px;
+  font-weight: 650;
+}
+.status[data-state=ACTIVE] { color: #14543a; background: #e2f4e9; }
+.status[data-state=SUSPENDED] { color: #84283c; background: #fdebf0; }
+
+@media (max-width: 640px) {
+  .table.table { min-width: 0; }
+  .table :is(th, td) { padding-inline: 9px; }
+  .emailColumn { display: none; }
+  .mobileEmail { display: block; color: #526176; font-size: 11px; font-weight: 500; }
+}
+
+.searchForm {
+  justify-content: flex-start;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .searchForm { align-items: stretch; }
+  .table th [aria-hidden="true"] { display: none; }
 }

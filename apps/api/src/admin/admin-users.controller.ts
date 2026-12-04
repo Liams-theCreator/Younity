@@ -58,6 +58,18 @@ export class AdminUsersController {
     return this.users.changeRole(id, dto);
   }
 
+  @Patch(':id/deactivation')
+  @Header('Cache-Control', 'no-store')
+  deactivate(@Param('id', ParseUUIDPipe) id: string) {
+    return this.users.deactivate(id);
+  }
+
+  @Patch(':id/reactivation')
+  @Header('Cache-Control', 'no-store')
+  reactivate(@Param('id', ParseUUIDPipe) id: string) {
+    return this.users.reactivate(id);
+  }
+
   @Delete(':id')
   @HttpCode(204)
   @Header('Cache-Control', 'no-store')

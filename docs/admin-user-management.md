@@ -12,9 +12,11 @@ Active, email-verified administrators can open **Admin → Users** and search by
 
 Unverified or suspended accounts cannot change roles. Administrator role changes and deletion are unavailable in this workflow. Protected API requests read the stored role on every authenticated request. The browser updates its protected destination when it reloads the session, such as on a page reload or sign-in.
 
-## Deletion
+## Deactivation and deletion
 
-The confirmation describes permanent account removal. A successful request deletes the account, profile, student interests, organization follows, verification tokens, and any unsubmitted organizer draft and proof. Existing sessions for the deleted account fail on their next authenticated request.
+Deactivation sets the account status to suspended and preserves linked records. Sign-in and existing sessions fail on their next authenticated request. Administrator accounts are protected from both actions. Reactivation restores student access or approved organizer access. Organizers awaiting approval return to pending. Email verification is still required for sign-in.
+
+The confirmation describes permanent account removal. A successful request deletes the account, profile, student interests, organization follows, verification tokens, and any unsubmitted organizer draft and proof. An empty pending organization created for an organizer application can also be removed when it has no submitted application, proof, review, or linked history. Existing sessions for the deleted account fail on their next authenticated request.
 
 If an organization, event, booking, attendance, notification, submitted application, or audit record still references the account, deletion returns HTTP 409. The database keeps the account and rolls back any setup-record cleanup in that request. Deletion does not transfer event ownership, cancel bookings, or send notifications.
 
@@ -28,4 +30,6 @@ All routes require a verified, active administrator. Authenticated students and 
 | `GET /api/admin/users/:id` | Read account details |
 | `PATCH /api/admin/users/:id` | Update `firstName` and `lastName` |
 | `PATCH /api/admin/users/:id/role` | Set `role` to `STUDENT` or `ORGANIZER` |
+| `PATCH /api/admin/users/:id/deactivation` | Suspend sign-in and protected access |
+| `PATCH /api/admin/users/:id/reactivation` | Restore a suspended account’s access according to its role and approval |
 | `DELETE /api/admin/users/:id` | Remove an eligible account and return HTTP 204 |

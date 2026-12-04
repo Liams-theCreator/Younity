@@ -148,6 +148,62 @@ export class AdminUsersService {
     });
   }
 
+  async deactivate(id: string) {
+    return this.transaction(async (tx) => {
+      const account = await tx.user.findUnique({
+        where: { id },
+        select: publicAccount,
+      });
+      if (!account) throw new NotFoundException('Account not found.');
+      if (account.role === 'ADMIN') {
+        throw new ConflictException(
+          'Administrator accounts cannot be deactivated here.',
+        );
+      }
+      if (account.status === 'SUSPENDED') return account;
+      return tx.user.update({
+        where: { id },
+        data: { status: 'SUSPENDED' },
+        select: publicAccount,
+      });
+    });
+  }
+
+  async reactivate(id: string) {
+    return this.transaction(async (tx) => {
+      const account = await tx.user.findUnique({
+        where: { id },
+        select: {
+          ...publicAccount,
+          ownedOrganizations: { select: { verificationStatus: true }, take: 2 },
+        },
+      });
+      if (!account) throw new NotFoundException('Account not found.');
+      if (account.role === 'ADMIN' || account.status !== 'SUSPENDED') {
+        throw new ConflictException(
+          'Only suspended student or organizer accounts can be reactivated.',
+        );
+      }
+      if (
+        account.role === 'ORGANIZER' &&
+        account.ownedOrganizations.length !== 1
+      ) {
+        throw new ConflictException(
+          'Resolve the account’s organization ownership before reactivating it.',
+        );
+      }
+      const approved =
+        account.ownedOrganizations.at(0)?.verificationStatus === 'APPROVED';
+      return tx.user.update({
+        where: { id },
+        data: {
+          status: account.role === 'STUDENT' || approved ? 'ACTIVE' : 'PENDING',
+        },
+        select: publicAccount,
+      });
+    });
+  }
+
   async remove(id: string) {
     try {
       await this.transaction(async (tx) => {
@@ -165,6 +221,19 @@ export class AdminUsersService {
         await tx.studentInterest.deleteMany({ where: { studentId: id } });
         await tx.studentProfile.deleteMany({ where: { userId: id } });
         await tx.organizationFollow.deleteMany({ where: { followerId: id } });
+        // A promotion creates a pending organization before an application exists.
+        // Remove that empty record without dropping submitted or verified history.
+        await tx.organization.deleteMany({
+          where: {
+            ownerId: id,
+            verificationStatus: 'PENDING',
+            applications: { none: {} },
+            proof: { is: null },
+            proofUrl: null,
+            verifiedAt: null,
+            verifiedById: null,
+          },
+        });
         // The schema cascades only the unsubmitted organizer draft and its proof.
         // Historical foreign keys reject the delete and roll the transaction back.
         await tx.user.delete({ where: { id } });

@@ -201,6 +201,37 @@ describe('admin account management', () => {
       .expect(403);
   });
 
+  it('deletes a promoted account with only an unused pending organization', async () => {
+    const student = await account('STUDENT');
+    const path = `${base}/${student.id}`;
+    await client()
+      .patch(`${path}/role`)
+      .set('Cookie', admin.cookie)
+      .send({ role: 'ORGANIZER' })
+      .expect(200);
+    await client()
+      .patch(`${path}/deactivation`)
+      .set('Cookie', admin.cookie)
+      .expect(200);
+    const reactivated = await client()
+      .patch(`${path}/reactivation`)
+      .set('Cookie', admin.cookie)
+      .expect(200);
+    expect(reactivated.body.status).toBe('PENDING');
+    await client()
+      .get('/api/organizer-events')
+      .set('Cookie', student.cookie)
+      .expect(403);
+    await client().delete(path).set('Cookie', admin.cookie).expect(204);
+    expect(
+      await prisma.organization.count({ where: { ownerId: student.id } }),
+    ).toBe(0);
+    await client()
+      .get('/api/auth/me')
+      .set('Cookie', student.cookie)
+      .expect(401);
+  });
+
   it('deletes eligible accounts and keeps accounts with linked history', async () => {
     const student = await account('STUDENT');
     await prisma.studentProfile.create({ data: { userId: student.id } });
@@ -221,7 +252,7 @@ describe('admin account management', () => {
         representativeFullName: 'Example Organizer',
         academicPosition: '',
         phoneNumber: '',
-        verificationStatus: 'PENDING',
+        verificationStatus: 'APPROVED',
       },
     });
     await prisma.studentProfile.create({ data: { userId: organizer.id } });
@@ -238,8 +269,42 @@ describe('admin account management', () => {
       }),
     ).not.toBeNull();
     await client()
+      .patch(`${base}/${organizer.id}/deactivation`)
+      .set('Cookie', organizer.cookie)
+      .expect(403);
+    const suspended = await client()
+      .patch(`${base}/${organizer.id}/deactivation`)
+      .set('Cookie', admin.cookie)
+      .expect(200);
+    expect(suspended.body.status).toBe('SUSPENDED');
+    expect(
+      await prisma.organization.count({ where: { ownerId: organizer.id } }),
+    ).toBe(1);
+    await client()
+      .get('/api/auth/me')
+      .set('Cookie', organizer.cookie)
+      .expect(403)
+      .expect(({ body }) => expect(body.code).toBe('ACCOUNT_SUSPENDED'));
+    await client()
+      .patch(`${base}/${admin.id}/deactivation`)
+      .set('Cookie', admin.cookie)
+      .expect(409);
+    await client()
       .delete(`${base}/${admin.id}`)
       .set('Cookie', admin.cookie)
       .expect(409);
+    await client()
+      .patch(`${base}/${organizer.id}/reactivation`)
+      .set('Cookie', organizer.cookie)
+      .expect(403);
+    const restored = await client()
+      .patch(`${base}/${organizer.id}/reactivation`)
+      .set('Cookie', admin.cookie)
+      .expect(200);
+    expect(restored.body.status).toBe('ACTIVE');
+    await client()
+      .get('/api/organizer-events')
+      .set('Cookie', organizer.cookie)
+      .expect(200);
   });
 });

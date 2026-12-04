@@ -92,6 +92,9 @@ function EventModerationQueue({ service, request }: { service: EventModerationSe
                 }} />
               </div>
             </div>
+            <div className={review.criteria}>
+              <span aria-live="polite">{visible.length} {visible.length === 1 ? 'event' : 'events'} shown</span>
+            </div>
             {visible.length === 0 ? (
               <div className={review.emptyState}>
                 <span className={review.emptyIcon}><AdminIcon name="event_note" /></span>

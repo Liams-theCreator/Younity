@@ -6,17 +6,16 @@ import styles from './review.module.css'
 export default function AdminHeader() {
   const { user, signOut } = useAuth()
   return (
-    <header className={styles.navbar}>
+    <header data-admin-navigation className={styles.navbar}>
       <nav className={styles.navInner} aria-label="Account">
-        <Link to="/admin/applications" className={styles.brand}>
+        <Link to="/admin/applications" className={styles.brand} aria-label="Younity Admin">
           <span className={styles.brandMark}><AdminIcon name="verified_user" /></span>
-          <span>Younity Admin</span>
-          <span className={styles.adminPill}>ADMIN</span>
+          <span className={styles.brandName}>Younity <small>Admin workspace</small></span>
         </Link>
         <div className={styles.navSections}>
-          <NavLink to="/admin/applications" className={styles.navSection}>Application reviews</NavLink>
-          <NavLink to="/admin/events" className={styles.navSection}>Events</NavLink>
-          <NavLink to="/admin/users" className={styles.navSection}>Users</NavLink>
+          <NavLink to="/admin/applications" className={styles.navSection}><AdminIcon name="fact_check" />Application reviews</NavLink>
+          <NavLink to="/admin/events" className={styles.navSection}><AdminIcon name="event" />Events</NavLink>
+          <NavLink to="/admin/users" className={styles.navSection}><AdminIcon name="group" />Users</NavLink>
         </div>
         <div className={styles.account}>
           <span className={styles.avatar} aria-hidden="true">{user?.email.slice(0, 2).toUpperCase()}</span>

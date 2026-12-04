@@ -64,7 +64,7 @@ it('searches the API, opens an account, and displays the saved name and role', a
   expect(screen.getByText('Pending', { exact: true })).toBeVisible()
 })
 
-it('confirms deletion, retains the account on conflict, and returns to Users after success', async () => {
+it('offers deactivation after deletion conflicts and returns to Users after successful deletion', async () => {
   const user = userEvent.setup()
   let attempts = 0
   request.mockImplementation(async (input, options) => {
@@ -77,6 +77,12 @@ it('confirms deletion, retains the account on conflict, and returns to Users aft
       return attempts === 1
         ? Response.json({ message: 'This account has linked records.' }, { status: 409 })
         : new Response(null, { status: 204 })
+    }
+    if (path === `${detail}/deactivation` && options?.method === 'PATCH') {
+      return Response.json({ ...account, status: 'SUSPENDED' })
+    }
+    if (path === `${detail}/reactivation` && options?.method === 'PATCH') {
+      return Response.json(account)
     }
     if (path === detail) return Response.json(account)
     if (path === list) return Response.json({ items: [], page: 1, hasNextPage: false })
@@ -98,6 +104,16 @@ it('confirms deletion, retains the account on conflict, and returns to Users aft
     await user.click(screen.getByRole('button', { name: 'Delete account' }))
     await user.click(within(dialog).getByRole('button', { name: 'Confirm deletion' }))
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('linked records')
+    await user.click(within(dialog).getByRole('button', { name: 'Keep account' }))
+    await user.click(screen.getByRole('button', { name: 'Deactivate account' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm deactivation' }))
+    expect(await screen.findByText('Account deactivated.')).toBeVisible()
+    expect(screen.getByText('Suspended', { exact: true })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Reactivate account' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm reactivation' }))
+    expect(await screen.findByText('Account reactivated.')).toBeVisible()
+    expect(screen.getByText('Active', { exact: true })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Delete account' }))
     await user.click(within(dialog).getByRole('button', { name: 'Confirm deletion' }))
     expect(await screen.findByText('Account deleted.')).toBeVisible()
     expect(await screen.findByRole('heading', { name: 'Users' })).toBeVisible()

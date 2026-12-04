@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { adminUserRoleLabels, adminUsers, adminUserStatusLabels, type AdminAccount } from './adminUsers'
+import AdminIcon from './AdminIcon'
 import { useReviewResource } from './useReviewResource'
 import styles from './review.module.css'
 import userStyles from './adminUsers.module.css'
 
 function UsersList() {
   const { requestProtected } = useAuth()
-  const { state } = useLocation()
+  const { state, search } = useLocation()
   const [params, setParams] = useSearchParams()
   const query = (params.get('q') ?? '').slice(0, 120)
   const rawPage = Number(params.get('page'))
@@ -27,11 +28,14 @@ function UsersList() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <h1 ref={title} tabIndex={-1}>Users</h1>
+        <div>
+          <h1 ref={title} tabIndex={-1}>Users</h1>
+          <p>Find accounts, update names, and manage access.</p>
+        </div>
       </header>
       {state?.accountDeleted === true && <p className={styles.notice} role="status">Account deleted.</p>}
       <section className={styles.queue} aria-label="Accounts">
-        <form className={styles.toolbar} onSubmit={event => {
+        <form className={`${styles.toolbar} ${userStyles.searchForm}`} onSubmit={event => {
           event.preventDefault()
           const value = new FormData(event.currentTarget).get('q')
           setParams({ q: typeof value === 'string' ? value.trim() : '' })
@@ -53,14 +57,24 @@ function UsersList() {
           <>
             {resource.data.items.length === 0 ? <p className={userStyles.state} role="status">No accounts found.</p> : (
               <div className={styles.tableScroll} role="region" aria-label="Account results" tabIndex={0}>
-                <table className={styles.table}>
-                  <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th></tr></thead>
+                <table className={`${styles.table} ${userStyles.table}`}>
+                  <thead><tr><th scope="col">Name</th><th scope="col" className={userStyles.emailColumn}>Email</th><th scope="col">Role</th><th scope="col">Status</th></tr></thead>
                   <tbody>{resource.data.items.map(account => (
                     <tr key={account.id}>
-                      <td><Link to={`/admin/users/${account.id}`}>{account.firstName} {account.lastName}</Link></td>
-                      <td>{account.email}</td>
+                      <th scope="row">
+                        <div className={styles.identity}>
+                          <span className={styles.organizationAvatar} aria-hidden="true">
+                            {account.firstName.slice(0, 1)}{account.lastName.slice(0, 1)}
+                          </span>
+                          <div>
+                            <Link to={`/admin/users/${account.id}${search}`}>{account.firstName} {account.lastName}</Link>
+                            <span className={userStyles.mobileEmail}>{account.email}</span>
+                          </div>
+                        </div>
+                      </th>
+                      <td className={userStyles.emailColumn}>{account.email}</td>
                       <td>{adminUserRoleLabels[account.role]}</td>
-                      <td>{adminUserStatusLabels[account.status]}</td>
+                      <td><span className={userStyles.status} data-state={account.status}>{adminUserStatusLabels[account.status]}</span></td>
                     </tr>
                   ))}</tbody>
                 </table>
@@ -78,12 +92,37 @@ function UsersList() {
   )
 }
 
+const accountActions = {
+  delete: {
+    label: 'Delete',
+    description: 'Deletion is permanent. It removes the account, sign-in access, and personal setup records.',
+    confirm: 'Confirm deletion',
+    pending: 'Deleting…',
+  },
+  deactivate: {
+    label: 'Deactivate',
+    description: 'This blocks sign-in and protected access. Existing organizations, events, bookings, and other records are retained.',
+    confirm: 'Confirm deactivation',
+    pending: 'Deactivating…',
+  },
+  reactivate: {
+    label: 'Reactivate',
+    description: 'This restores sign-in. Organizers still need approval to access organizer tools.',
+    confirm: 'Confirm reactivation',
+    pending: 'Reactivating…',
+  },
+} as const
+
+type AccountAction = keyof typeof accountActions
+
 function AccountForm({ initial }: { initial: AdminAccount }) {
   const { requestProtected } = useAuth()
   const navigate = useNavigate()
+  const { search } = useLocation()
   const [account, setAccount] = useState(initial)
   const [pending, setPending] = useState(false)
   const [feedback, setFeedback] = useState<{ error: boolean; text: string } | null>(null)
+  const [accountAction, setAccountAction] = useState<AccountAction>('delete')
   const [deleteError, setDeleteError] = useState('')
   const operation = useRef<AbortController | null>(null)
   const title = useRef<HTMLHeadingElement>(null)
@@ -96,7 +135,7 @@ function AccountForm({ initial }: { initial: AdminAccount }) {
     return () => operation.current?.abort()
   }, [])
 
-  async function perform(action: 'edit' | 'role' | 'delete', names?: Pick<AdminAccount, 'firstName' | 'lastName'>) {
+  async function perform(action: 'edit' | 'role' | AccountAction, names?: Pick<AdminAccount, 'firstName' | 'lastName'>) {
     if (operation.current) return
     const controller = new AbortController()
     operation.current = controller
@@ -109,7 +148,17 @@ function AccountForm({ initial }: { initial: AdminAccount }) {
         await adminUsers.remove(account.id, context)
         if (!controller.signal.aborted) {
           dialog.current?.close()
-          void navigate('/admin/users', { replace: true, state: { accountDeleted: true } })
+          void navigate(`/admin/users${search}`, { replace: true, state: { accountDeleted: true } })
+        }
+        return
+      }
+      if (action === 'deactivate' || action === 'reactivate') {
+        const saved = await adminUsers[action](account.id, context)
+        if (!controller.signal.aborted) {
+          setAccount(saved)
+          dialog.current?.close()
+          title.current?.focus()
+          setFeedback({ error: false, text: action === 'reactivate' ? 'Account reactivated.' : 'Account deactivated.' })
         }
         return
       }
@@ -123,13 +172,22 @@ function AccountForm({ initial }: { initial: AdminAccount }) {
     } catch (error) {
       if (controller.signal.aborted) return
       const text = error instanceof Error ? error.message : 'The account request could not be completed.'
-      if (action === 'delete') setDeleteError(text)
+      if (action !== 'edit' && action !== 'role') setDeleteError(text)
       else setFeedback({ error: true, text })
     } finally {
       operation.current = null
       if (!controller.signal.aborted) setPending(false)
     }
   }
+
+  function confirmAction(action: AccountAction) {
+    setDeleteError('')
+    setAccountAction(action)
+    dialog.current?.showModal()
+  }
+
+  const confirmation = accountActions[accountAction]
+  const accessAction = account.status === 'SUSPENDED' ? 'reactivate' : 'deactivate'
 
   return (
     <>
@@ -170,12 +228,18 @@ function AccountForm({ initial }: { initial: AdminAccount }) {
               ) : <p>Role changes require a verified account that is not suspended.</p>}
             </section>
             <section className={styles.panel} aria-labelledby="account-deletion">
-              <h2 id="account-deletion">Delete account</h2>
-              <p>Accounts with linked organizations, events, bookings, notifications, or audit records are kept.</p>
-              <button className={userStyles.danger} type="button" disabled={pending} onClick={() => {
-                setDeleteError('')
-                dialog.current?.showModal()
-              }}>Delete account</button>
+              <h2 id="account-deletion">Account access</h2>
+              <p>{account.status === 'SUSPENDED'
+                ? 'Reactivate this account to restore sign-in access.'
+                : 'Deactivate this account to block sign-in and preserve its records.'}</p>
+              <div className={userStyles.accountActions}>
+                <button type="button" disabled={pending} onClick={() => confirmAction(accessAction)}>
+                  {accountActions[accessAction].label} account
+                </button>
+                <button className={userStyles.danger} type="button" disabled={pending} onClick={() => confirmAction('delete')}>
+                  Delete account
+                </button>
+              </div>
             </section>
           </>
         )}
@@ -183,13 +247,13 @@ function AccountForm({ initial }: { initial: AdminAccount }) {
       <dialog ref={dialog} className={userStyles.dialog} aria-labelledby="confirm-delete" onCancel={event => {
         if (pending) event.preventDefault()
       }}>
-        <h2 id="confirm-delete">Delete {name}?</h2>
-        <p>Deletion is permanent. It removes the account, sign-in access, and personal setup records.</p>
+        <h2 id="confirm-delete">{confirmation.label} {name}?</h2>
+        <p>{confirmation.description}</p>
         {deleteError && <p role="alert">{deleteError}</p>}
         <div className={userStyles.dialogActions}>
           <button type="button" onClick={() => dialog.current?.close()} disabled={pending}>Keep account</button>
-          <button className={userStyles.danger} type="button" onClick={() => void perform('delete')} disabled={pending}>
-            {pending ? 'Deleting…' : 'Confirm deletion'}
+          <button className={accountAction === 'reactivate' ? styles.primary : userStyles.danger} type="button" onClick={() => void perform(accountAction)} disabled={pending}>
+            {pending ? confirmation.pending : confirmation.confirm}
           </button>
         </div>
       </dialog>
@@ -199,12 +263,13 @@ function AccountForm({ initial }: { initial: AdminAccount }) {
 
 function AccountDetails({ id }: { id: string }) {
   const { requestProtected } = useAuth()
+  const { search } = useLocation()
   const load = useCallback((signal: AbortSignal) => adminUsers.get(id, { request: requestProtected, signal }), [id, requestProtected])
   const { resource, reload } = useReviewResource(load)
 
   return (
     <main className={styles.page}>
-      <p><Link to="/admin/users">Back to Users</Link></p>
+      <div className={styles.breadcrumb}><Link className={styles.back} to={`/admin/users${search}`}><AdminIcon name="arrow_back" />Back to Users</Link></div>
       {resource.status === 'loading' && <p role="status">Loading account…</p>}
       {resource.status === 'error' && <div><p role="alert">{resource.error.message}</p><button type="button" onClick={reload}>Retry</button></div>}
       {resource.status === 'ready' && <AccountForm key={resource.data.id} initial={resource.data} />}
