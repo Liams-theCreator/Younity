@@ -30,6 +30,7 @@ import OrganizerBookingsPage from '../events/OrganizerBookingsPage'
 import type { StudentBookingsService } from '../student/studentBookings'
 
 const AdminEventsPage = lazy(() => import('../admin/AdminEventsPage'))
+const AdminUsersPage = lazy(() => import('../admin/AdminUsersPage'))
 const StudentBookingsPage = lazy(() => import('../student/StudentBookingsPage'))
 
 type AuthRoutesProps = {
@@ -88,6 +89,16 @@ export default function AuthRoutes({
           >
             <Suspense fallback={<p role="status">Loading event moderation…</p>}>
               <AdminEventsPage service={moderationService} />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/users/:userId?"
+        element={
+          <ProtectedRoute destination="/admin/applications" renderRedirect={(to) => <Navigate to={to} replace />}>
+            <Suspense fallback={<p role="status">Loading users…</p>}>
+              <AdminUsersPage />
             </Suspense>
           </ProtectedRoute>
         }

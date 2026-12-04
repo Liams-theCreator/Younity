@@ -10,6 +10,7 @@ export default function LogoutButton() {
   const eventsRoute = useMatch('/events/*')
   const adminApplicationsRoute = useMatch('/admin/applications/*')
   const adminEventsRoute = useMatch('/admin/events')
+  const adminUsersRoute = useMatch('/admin/users/*')
   const studentBookingsRoute = useMatch('/student/bookings')
   const organizerDashboardRoute = useMatch('/organizer/')
   const organizerEventsRoute = useMatch('/organizer/events/*')
@@ -18,7 +19,7 @@ export default function LogoutButton() {
   if (destination === '/organizer/' && (
     organizerDashboardRoute || organizerEventsRoute || pathname === '/organizer/bookings'
   )) return <OrganizerEventHeader />
-  if ((adminApplicationsRoute || adminEventsRoute) && destination === '/admin/applications') return <AdminHeader />
+  if ((adminApplicationsRoute || adminEventsRoute || adminUsersRoute) && destination === '/admin/applications') return <AdminHeader />
   if (!eventsRoute && !(studentBookingsRoute && destination === '/student/dashboard')) return null
 
   return <DiscoveryAccountNav key={pathname} destination={destination} signOut={signOut} />

@@ -16,6 +16,7 @@ export default function AdminHeader() {
         <div className={styles.navSections}>
           <NavLink to="/admin/applications" className={styles.navSection}>Application reviews</NavLink>
           <NavLink to="/admin/events" className={styles.navSection}>Events</NavLink>
+          <NavLink to="/admin/users" className={styles.navSection}>Users</NavLink>
         </div>
         <div className={styles.account}>
           <span className={styles.avatar} aria-hidden="true">{user?.email.slice(0, 2).toUpperCase()}</span>
