@@ -15,6 +15,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { canJoinOnline, ticketDenial } from './booking-eligibility.js';
 import type { ListParticipantsDto } from './list-participants.dto.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { NotificationType } from '../generated/prisma/enums.js';
 
 const bookingSelect = { id: true, status: true } as const;
 const publicEvent = {
@@ -27,6 +29,7 @@ export class BookingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auth: AuthService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async listOwnBookings(user: AuthenticatedUser) {
@@ -125,6 +128,13 @@ export class BookingsService {
               registrationMode: true,
               registrationDeadline: true,
               status: true,
+              title: true,
+              organizationId: true,
+              organization: {
+                select: {
+                  ownerId: true,
+                },
+              },
             },
           });
           if (!event) throw new NotFoundException('Event not found');
@@ -155,6 +165,29 @@ export class BookingsService {
               data: { status: 'CANCELLED' },
               select: bookingSelect,
             });
+            await this.notifications.create(
+              {
+                userId: user.id,
+                type: NotificationType.REGISTRATION_CANCELLED,
+                title: 'Booking cancelled',
+                message: `Your booking for "${event.title}" was cancelled.`,
+                eventId,
+                organizationId: event.organizationId,
+              },
+              tx,
+            );
+
+            await this.notifications.create(
+              {
+                userId: event.organization.ownerId,
+                type: NotificationType.REGISTRATION_CANCELLED,
+                title: 'Booking cancelled',
+                message: `A student cancelled their booking for "${event.title}".`,
+                eventId,
+                organizationId: event.organizationId,
+              },
+              tx,
+            );
             return { booking };
           }
 
@@ -173,6 +206,28 @@ export class BookingsService {
             data: { eventId, studentId: user.id, status: 'CONFIRMED' },
             select: bookingSelect,
           });
+          await this.notifications.create(
+            {
+              userId: user.id,
+              type: NotificationType.REGISTRATION_CONFIRMED,
+              title: 'Booking confirmed',
+              message: `Your booking for "${event.title}" is confirmed.`,
+              eventId,
+              organizationId: event.organizationId,
+            },
+            tx,
+          );
+          await this.notifications.create(
+            {
+              userId: event.organization.ownerId,
+              type: NotificationType.REGISTRATION_CONFIRMED,
+              title: 'New booking',
+              message: `A student booked "${event.title}".`,
+              eventId,
+              organizationId: event.organizationId,
+            },
+            tx,
+          );
           return { booking };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
