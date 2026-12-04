@@ -16,7 +16,7 @@ export default function OrganizerApiAccessDialog({ onClose }: { onClose: () => v
   const [keys, setKeys] = useState<Key[]>([])
   const [secret, setSecret] = useState('')
   const [selected, setSelected] = useState<Key | null>(null)
-  const [busy, setBusy] = useState('')
+  const [busy, setBusy] = useState('Loading keys...')
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const url = new URL('/api/v1/event-drafts', window.location.origin).href
@@ -38,7 +38,7 @@ export default function OrganizerApiAccessDialog({ onClose }: { onClose: () => v
     const response = await requestProtected(endpoint, { signal, cache: 'no-store' })
     if (!response.ok) throw new Error()
     const { keys } = await response.json() as { keys: Key[] }
-    if (!signal.aborted) setKeys(keys)
+    return keys
   }, [requestProtected])
 
   async function run(action: 'list' | 'issue' | 'revoke', key?: Key) {
@@ -84,7 +84,6 @@ export default function OrganizerApiAccessDialog({ onClose }: { onClose: () => v
   useEffect(() => {
     const controller = new AbortController()
     operation.current = controller
-    setBusy('Loading keys…')
     void refresh(controller.signal)
       .catch(() => {
         if (!controller.signal.aborted) setError('Could not load keys. Use Refresh keys to try again.')
