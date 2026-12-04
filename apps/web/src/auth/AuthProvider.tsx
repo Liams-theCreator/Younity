@@ -12,7 +12,7 @@ import {
   type LoginCredentials,
   type SessionUser,
 } from './model'
-import { getSession, login, logout } from './service'
+import { getSession, login, logout, readForbiddenCode } from './service'
 import { getAuthDestination } from './getAuthDestination'
 import { apiRequest } from '../api/client'
 
@@ -61,13 +61,13 @@ export default function AuthProvider({
 
         if (
           cause instanceof LoginError &&
-          cause.code === 'EMAIL_NOT_VERIFIED'
+          (cause.code === 'EMAIL_NOT_VERIFIED' || cause.code === 'ACCOUNT_SUSPENDED')
         ) {
           setState({
             status: 'anonymous',
             user: null,
             error: null,
-            reason: 'email-unverified',
+            reason: cause.code === 'ACCOUNT_SUSPENDED' ? 'account-suspended' : 'email-unverified',
           })
           return
         }
@@ -180,8 +180,11 @@ export default function AuthProvider({
         credentials: 'include',
       })
 
+      const suspended = response.status === 403 &&
+        await readForbiddenCode(response.clone()) === 'ACCOUNT_SUSPENDED'
+
       if (
-        response.status === 401 &&
+        (response.status === 401 || suspended) &&
         sessionRequest === requestId.current &&
         !pendingLogin.current &&
         !pendingLogout.current
@@ -192,7 +195,7 @@ export default function AuthProvider({
           status: 'anonymous',
           user: null,
           error: null,
-          reason: 'expired',
+          reason: suspended ? 'account-suspended' : 'expired',
         })
       }
 

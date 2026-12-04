@@ -30,17 +30,20 @@ import './OrganizerDraftPage.css'
 export default function OrganizerDraftPage() {
   const { user } = useAuth()
   const [submitted, setSubmitted] = useState(false)
+  const correcting = user?.organizationStatus === 'NEEDS_CHANGES'
+  const starting = user?.organizationStatus === 'PENDING' && user.onboarding?.complete === false
+  const statusPath = correcting ? '/organizer/status' : '/organizer/pending'
 
   if (submitted) return <Navigate to="/organizer/pending" replace />
 
   return (
     <ProtectedRoute
-      destination="/organizer/status"
+      destination={statusPath}
       renderRedirect={(to) => <Navigate to={to} replace />}
     >
-      {user?.organizationStatus === 'NEEDS_CHANGES'
-        ? <DraftEditor onSubmitted={() => setSubmitted(true)} />
-        : <Navigate to="/organizer/status" replace />}
+      {correcting || starting
+        ? <DraftEditor correcting={correcting} onSubmitted={() => setSubmitted(true)} />
+        : <Navigate to={statusPath} replace />}
     </ProtectedRoute>
   )
 }
@@ -53,8 +56,10 @@ const inputs = [
 ] as const
 
 function DraftEditor({
+  correcting,
   onSubmitted,
 }: {
+  correcting: boolean
   onSubmitted: () => void
 }) {
   const { requestProtected, refreshSession } = useAuth()
@@ -246,9 +251,11 @@ function DraftEditor({
   return (
     <RegistrationLayout
       variant="organizer"
-      title="Update your organizer application"
-      headerContent={<p className="helper">Application corrections</p>}
-      introduction="Update the requested details, save your changes, and resubmit for review."
+      title={correcting ? "Update your organizer application" : "Complete your organizer application"}
+      headerContent={correcting ? <p className="helper">Application corrections</p> : undefined}
+      introduction={correcting
+        ? 'Update the requested details, save your changes, and resubmit for review.'
+        : 'Enter your organization details, save your draft, and submit it for review.'}
     >
       {loading && <p role="status">Loading your saved draft…</p>}
 
@@ -398,7 +405,7 @@ function DraftEditor({
                     }
                     onClick={() => { void submit() }}
                   >
-                    {pending === 'submit' ? 'Submitting…' : 'Resubmit application'}
+                    {pending === 'submit' ? 'Submitting…' : correcting ? 'Resubmit application' : 'Submit application'}
                   </button>
                 </div>
               )}
@@ -421,7 +428,7 @@ function DraftEditor({
         </>
       )}
 
-      <Link className="organizer-draft-back" to="/organizer/status">
+      <Link className="organizer-draft-back" to={correcting ? "/organizer/status" : "/organizer/pending"}>
         Back to application status
       </Link>
     </RegistrationLayout>

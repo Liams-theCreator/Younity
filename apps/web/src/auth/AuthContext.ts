@@ -17,7 +17,7 @@ export type AuthState =
       status: 'anonymous'
       user: null
       error: null
-      reason?: 'expired' | 'email-unverified'
+      reason?: 'expired' | 'email-unverified' | 'account-suspended'
     }
   | {
       status: 'error'

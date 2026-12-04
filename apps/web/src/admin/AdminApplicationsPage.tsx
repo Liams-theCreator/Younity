@@ -59,9 +59,8 @@ export default function AdminApplicationsPage({ service }: { service?: Applicati
     <main className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>Organizer applications</p>
           <h1 ref={title} tabIndex={-1}>Application reviews</h1>
-          <p>Inspect organizer submissions, review their details, and record your decisions.</p>
+          <p>Review organizer applications and record approval decisions.</p>
         </div>
         <div className={styles.headerActions}>
           <button type="button" onClick={reload} disabled={!service || resource.status === 'loading'}><AdminIcon name="refresh" />Refresh applications</button>
@@ -73,13 +72,11 @@ export default function AdminApplicationsPage({ service }: { service?: Applicati
         <div className={styles.metric}>
           <div><span>On this page</span><span className={styles.metricIcon}><AdminIcon name="folder_open" /></span></div>
           <strong>{items ? items.length : '—'}</strong>
-          <small>Applications in the current page</small>
         </div>
         {statuses.map((status) => (
           <div key={status} className={styles.metric} data-status={status}>
             <div><span>{statusLabels[status]}</span><span className={styles.metricIcon}><AdminIcon name={metricIcons[status]} /></span></div>
             <strong>{items ? items.filter((item) => item.status === status).length : '—'}</strong>
-            <small>On this page</small>
           </div>
         ))}
       </section>
@@ -90,7 +87,6 @@ export default function AdminApplicationsPage({ service }: { service?: Applicati
             <button type="button" aria-pressed={selectedStatus === null} onClick={() => selectStatus('')}>All submissions</button>
             {service?.filters.map((filter) => <button type="button" key={filter.value} aria-pressed={selectedStatus === filter.value} onClick={() => selectStatus(filter.value)}>{filter.label}</button>)}
           </nav>
-          <span className={styles.queueLabel}><AdminIcon name="table_rows" />Application queue</span>
         </div>
         <div className={styles.toolbar}>
           <div className={styles.searchField}>

@@ -7,6 +7,19 @@ import {
 import { parseSessionUser } from './parseSessionUser'
 import { apiRequest } from '../api/client'
 
+export async function readForbiddenCode(response: Response): Promise<string | null> {
+  if (response.status !== 403) return null
+  const data: unknown = await response.json().catch(() => null)
+  return typeof data === 'object' && data !== null && 'code' in data && typeof data.code === 'string'
+    ? data.code
+    : null
+}
+
+async function forbiddenLoginError(response: Response): Promise<LoginError> {
+  const code = await readForbiddenCode(response)
+  return new LoginError(code === 'EMAIL_NOT_VERIFIED' || code === 'ACCOUNT_SUSPENDED' ? code : 'ACCOUNT_UNAVAILABLE')
+}
+
 export async function getSession(
   request: typeof fetch = apiRequest,
 ): Promise<SessionUser | null> {
@@ -19,11 +32,7 @@ export async function getSession(
     if (response.status === 401) return null
 
     if (response.status === 403) {
-      const data: unknown = await response.json().catch(() => null)
-      if (typeof data === 'object' && data !== null && 'code' in data && data.code === 'EMAIL_NOT_VERIFIED') {
-        throw new LoginError('EMAIL_NOT_VERIFIED')
-      }
-      throw new LoginError('ACCOUNT_UNAVAILABLE')
+      throw await forbiddenLoginError(response)
     }
 
     if (response.status !== 200) {
@@ -58,11 +67,7 @@ export async function login(
     }
 
     if (response.status === 403) {
-      const data: unknown = await response.json().catch(() => null)
-      if (typeof data === 'object' && data !== null && 'code' in data && data.code === 'EMAIL_NOT_VERIFIED') {
-        throw new LoginError('EMAIL_NOT_VERIFIED')
-      }
-      throw new LoginError('ACCOUNT_UNAVAILABLE')
+      throw await forbiddenLoginError(response)
     }
 
     if (!response.ok) {
