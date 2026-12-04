@@ -26,6 +26,13 @@ import { ListParticipantsDto } from './list-participants.dto.js';
 export class BookingsController {
   constructor(private readonly bookings: BookingsService) {}
 
+  @Get('student/bookings')
+  @Header('Cache-Control', 'no-store')
+  @Roles(UserRole.STUDENT)
+  listOwnBookings(@CurrentUser() user: AuthenticatedUser) {
+    return this.bookings.listOwnBookings(user);
+  }
+
   @Get('events/:eventId/my-booking')
   @Header('Cache-Control', 'no-store')
   @Roles(UserRole.STUDENT)

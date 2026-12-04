@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { formatLabels } from '../events/discovery.model'
 import AdminIcon from './AdminIcon'
-import { type EventModerationService, type ModerationEventDetail, type ModerationEventSummary } from './eventModeration'
+import { removalReasonLimit, type EventRemoval, type EventModerationService, type ModerationEventDetail, type ModerationEventSummary } from './eventModeration'
 import { ReviewError } from './model'
 import { ReviewDate } from './ReviewMetadata'
 import { useReviewResource } from './useReviewResource'
@@ -14,7 +14,7 @@ type Props = {
   request: typeof fetch
   onPendingChange: (pending: boolean) => void
   onUpdate: (event: ModerationEventSummary) => void
-  onRemoved: (event: ModerationEventSummary) => void
+  onRemoved: (event: EventRemoval) => void
 }
 
 const consequences = 'Removing this event hides it and closes registration. Existing booking history is retained.'
@@ -159,7 +159,7 @@ export default function AdminEventDetails({ id, service, request, onPendingChang
             ) : (
               <form aria-label="Event removal" className={styles.removalForm} onSubmit={(event) => { void submit(event) }} noValidate aria-busy={pending}>
                 <label htmlFor={reasonId}>Removal reason</label>
-                <textarea id={reasonId} ref={reasonField} rows={3} required value={reason}
+                <textarea id={reasonId} ref={reasonField} rows={3} maxLength={removalReasonLimit} required value={reason}
                   readOnly={stage === 'confirm'} aria-invalid={invalidReason || undefined}
                   aria-describedby={invalidReason ? `${reasonId}-error` : undefined}
                   onChange={(event) => { setReason(event.target.value); setInvalidReason(false); setError('') }} />

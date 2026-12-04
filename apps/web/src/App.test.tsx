@@ -12,7 +12,6 @@ import {
 import App from './App'
 import { apiRequest } from './api/client'
 import type { Booking, EventDetail } from './events/discovery.model'
-import type { StudentBookingsService } from './student/studentBookings'
 
 vi.mock('./api/client', () => ({
   apiRequest: vi.fn(),
@@ -30,11 +29,36 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
+it('loads the live moderation collection when an admin opens Events in the default App', async () => {
+  vi.mocked(apiRequest).mockResolvedValueOnce(Response.json({
+    id: 'admin', email: 'admin@example.test', role: 'ADMIN', status: 'ACTIVE', organization: null,
+  })).mockResolvedValueOnce(Response.json([]))
+  render(<MemoryRouter initialEntries={['/admin/events']}><App /></MemoryRouter>)
+  const title = await screen.findByRole('heading', { name: 'Event moderation' })
+  expect(document.title).toBe('Event moderation | Younity')
+  screen.getByRole('button', { name: 'Skip to main content' }).focus()
+  await userEvent.keyboard('{Enter}')
+  expect(title).toHaveFocus()
+  expect(await screen.findByText('No events available for review')).toBeVisible()
+  expect(apiRequest).toHaveBeenCalledTimes(2)
+  expect(apiRequest).toHaveBeenCalledWith('/api/admin/events', expect.objectContaining({
+    signal: expect.any(AbortSignal), credentials: 'include', cache: 'no-store',
+  }))
+})
+
+it('returns an admin to sign-in when the moderation read reports an expired session', async () => {
+  vi.mocked(apiRequest).mockResolvedValueOnce(Response.json({
+    id: 'admin', email: 'admin@example.test', role: 'ADMIN', status: 'ACTIVE', organization: null,
+  })).mockResolvedValueOnce(new Response(null, { status: 401 }))
+  render(<MemoryRouter initialEntries={['/admin/events']}><App /></MemoryRouter>)
+  expect(await screen.findByRole('form', { name: 'Sign in to Younity' })).toBeVisible()
+  expect(screen.queryByRole('heading', { name: 'Event moderation' })).not.toBeInTheDocument()
+})
+
 describe('S4-05 protected pages', () => {
   it.each([
-    ['/admin/events', 'ADMIN', 'Event moderation'],
     ['/student/bookings', 'STUDENT', 'My bookings'],
-  ])('opens %s for an eligible %s without calling an unconfigured endpoint', async (path, role, heading) => {
+  ])('opens %s for an eligible %s with its configured services', async (path, role, heading) => {
     vi.mocked(apiRequest).mockResolvedValueOnce(Response.json({
       id: 'current-user',
       email: 'signed-in@example.test',
@@ -43,6 +67,7 @@ describe('S4-05 protected pages', () => {
       organization: null,
     }))
 
+    if (role === 'STUDENT') vi.mocked(apiRequest).mockResolvedValueOnce(Response.json({ items: [] }))
     render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
 
     const title = await screen.findByRole('heading', { name: heading, level: 1 })
@@ -51,7 +76,8 @@ describe('S4-05 protected pages', () => {
     screen.getByRole('button', { name: 'Skip to main content' }).focus()
     await userEvent.keyboard('{Enter}')
     expect(title).toHaveFocus()
-    expect(apiRequest).toHaveBeenCalledTimes(1)
+    if (role === 'STUDENT') expect(await screen.findByText('No bookings yet.')).toBeVisible()
+    expect(apiRequest).toHaveBeenCalledTimes(role === 'STUDENT' ? 2 : 1)
     expect(apiRequest).toHaveBeenCalledWith('/api/auth/me', expect.anything())
   })
 
@@ -111,23 +137,20 @@ describe('S4-05 protected pages', () => {
             return Response.json({ booking }, { status: 201 })
           }
           return Response.json({ booking })
+        case '/api/student/bookings':
+          return Response.json({ items: booking ? [{
+            ...booking, eventId: event.id, title: event.title, organizerName: event.organization.name,
+            startDate: event.startDate, format: event.format,
+            eventRemoved: false, canDownloadTicket: true, canJoinOnline: true,
+          }] : [] })
         default:
           throw new Error(`Unexpected request ${String(input)}`)
       }
     })
-    const bookingsService: StudentBookingsService = {
-      list: vi.fn(async () => booking ? [{
-        ...booking, eventId: event.id, title: event.title, organizerName: event.organization.name,
-        startDate: event.startDate, format: event.format,
-        eventRemoved: false, canDownloadTicket: true, canJoinOnline: true,
-      }] : []),
-      downloadTicket: vi.fn(),
-      joinOnline: vi.fn(),
-    }
     const user = userEvent.setup()
     render(
       <MemoryRouter initialEntries={['/events/workshop']}>
-        <App studentBookingsService={bookingsService} />
+        <App />
       </MemoryRouter>,
     )
 
@@ -140,7 +163,7 @@ describe('S4-05 protected pages', () => {
     expect(screen.getByText('Confirmed')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Download ticket' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Join online' })).toBeEnabled()
-    expect(bookingsService.list).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(apiRequest).mock.calls.filter(([path]) => path === '/api/student/bookings')).toHaveLength(1)
   })
 })
 

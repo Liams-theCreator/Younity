@@ -7,6 +7,7 @@ import { EventUiError, type EventContext } from '../events/model'
 import { useEventResource } from '../events/useEventResource'
 import {
   StudentBookingsError,
+  bookingStatusLabels,
   openStudentJoinLink,
   saveStudentTicket,
   type StudentBooking,
@@ -40,11 +41,11 @@ function BookingRow({
   const denied = state.status === 'error' ? state.error.kind : undefined
   const removed = booking.eventRemoved || denied === 'removed'
   const cancelled = booking.status === 'CANCELLED' || denied === 'cancelled'
-  const confirmed = !removed && !cancelled
+  const confirmed = !removed && !cancelled && booking.status === 'CONFIRMED'
   const canDownload = confirmed && booking.canDownloadTicket
   const canJoin = confirmed && booking.canJoinOnline && booking.format !== 'IN_PERSON'
   const pending = state.status === 'pending'
-  const status = removed ? 'Event removed' : cancelled ? 'Cancelled' : 'Confirmed'
+  const status = removed ? 'Event removed' : cancelled ? 'Cancelled' : bookingStatusLabels[booking.status]
   const starts = new Date(booking.startDate)
   const startsValid = Number.isFinite(starts.getTime())
 

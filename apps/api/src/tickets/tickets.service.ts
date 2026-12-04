@@ -9,7 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { AuthService } from '../auth/auth.service.js';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user.type.js';
 import { Prisma } from '../generated/prisma/client.js';
-import type { Event, EventRegistration } from '../generated/prisma/client.js';
+import { ticketDenial } from '../bookings/booking-eligibility.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { renderTicket } from './ticket-pdf.js';
 import { TicketToken } from './ticket-token.js';
@@ -89,7 +89,8 @@ export class TicketsService {
           },
         });
         if (!current) throw bookingNotFound();
-        requireEligible(current.event, current.status);
+        const denial = ticketDenial(current.event, current.status);
+        if (denial) throw new ConflictException(denial);
         return current;
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
@@ -139,7 +140,8 @@ export class TicketsService {
           select: { id: true, status: true },
         });
         if (!booking) throw invalidTicket();
-        requireEligible(event, booking.status);
+        const denial = ticketDenial(event, booking.status);
+        if (denial) throw new ConflictException(denial);
         if (event.format === 'ONLINE') {
           throw new ConflictException({
             code: 'CHECK_IN_UNAVAILABLE',
@@ -184,37 +186,4 @@ export class TicketsService {
 
 async function lockEvent(tx: Prisma.TransactionClient, eventId: string) {
   await tx.$queryRaw`SELECT id FROM events WHERE id = ${eventId}::uuid FOR UPDATE`;
-}
-
-function requireEligible(
-  event: Pick<Event, 'removedAt' | 'status' | 'registrationMode'>,
-  status: EventRegistration['status'],
-) {
-  if (event.removedAt) {
-    throw new ConflictException({
-      code: 'EVENT_REMOVED',
-      message: 'This event was removed.',
-    });
-  }
-  if (status === 'CANCELLED') {
-    throw new ConflictException({
-      code: 'BOOKING_CANCELLED',
-      message: 'This booking was cancelled.',
-    });
-  }
-  if (status !== 'CONFIRMED') {
-    throw new ConflictException({
-      code: 'BOOKING_NOT_CONFIRMED',
-      message: 'This booking is awaiting confirmation or was rejected.',
-    });
-  }
-  if (
-    event.registrationMode !== 'AUTOMATIC' ||
-    (event.status !== 'PUBLISHED' && event.status !== 'FULL')
-  ) {
-    throw new ConflictException({
-      code: 'EVENT_INELIGIBLE',
-      message: 'Tickets are unavailable for this event.',
-    });
-  }
 }

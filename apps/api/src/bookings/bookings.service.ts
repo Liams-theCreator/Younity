@@ -13,6 +13,7 @@ import {
   UserStatus,
 } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { canJoinOnline, ticketDenial } from './booking-eligibility.js';
 import type { ListParticipantsDto } from './list-participants.dto.js';
 
 const bookingSelect = { id: true, status: true } as const;
@@ -27,6 +28,44 @@ export class BookingsService {
     private readonly prisma: PrismaService,
     private readonly auth: AuthService,
   ) {}
+
+  async listOwnBookings(user: AuthenticatedUser) {
+    await this.requireStudent(user);
+    const registrations = await this.prisma.eventRegistration.findMany({
+      where: { studentId: user.id },
+      orderBy: [{ registeredAt: 'desc' }, { id: 'asc' }],
+      select: {
+        ...bookingSelect,
+        eventId: true,
+        event: {
+          select: {
+            title: true,
+            organization: { select: { orgName: true } },
+            startDate: true,
+            format: true,
+            removedAt: true,
+            status: true,
+            onlineUrl: true,
+            registrationMode: true,
+          },
+        },
+      },
+    });
+    return {
+      items: registrations.map(({ id, eventId, status, event }) => ({
+        id,
+        eventId,
+        status,
+        title: event.title,
+        organizerName: event.organization.orgName,
+        startDate: event.startDate,
+        format: event.format,
+        eventRemoved: Boolean(event.removedAt),
+        canDownloadTicket: !ticketDenial(event, status),
+        canJoinOnline: canJoinOnline(event, status),
+      })),
+    };
+  }
 
   async getOwnBooking(user: AuthenticatedUser, eventId: string) {
     await this.requireStudent(user);
@@ -48,21 +87,24 @@ export class BookingsService {
 
   async getJoinLink(user: AuthenticatedUser, eventId: string) {
     await this.requireStudent(user);
-    const event = await this.prisma.event.findFirst({
-      where: {
-        id: eventId,
-        ...publicEvent,
-        format: { in: ['ONLINE', 'HYBRID'] },
-        registrations: {
-          some: { studentId: user.id, status: 'CONFIRMED' },
+    const booking = await this.prisma.eventRegistration.findUnique({
+      where: { studentId_eventId: { studentId: user.id, eventId } },
+      select: {
+        status: true,
+        event: {
+          select: {
+            status: true,
+            removedAt: true,
+            format: true,
+            onlineUrl: true,
+          },
         },
       },
-      select: { onlineUrl: true },
     });
-    if (!event?.onlineUrl) {
+    if (!booking || !canJoinOnline(booking.event, booking.status)) {
       throw new NotFoundException('Online joining is unavailable');
     }
-    return { onlineUrl: event.onlineUrl };
+    return { onlineUrl: booking.event.onlineUrl };
   }
 
   async changeBooking(
