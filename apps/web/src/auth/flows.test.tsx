@@ -100,6 +100,9 @@ beforeEach(() => {
             })
       }
 
+      if (input === '/api/student/social/avatar') return Response.json({ avatarUrl: null })
+      if (input === '/api/student/social/friends') return Response.json([])
+
       if (input === '/api/student/profile') return Response.json({ firstName: 'Sara', lastName: 'Student' })
 
       if (input === '/api/student/preferences') {

@@ -76,6 +76,6 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       });
     }
 
-    return user;
+    return { ...user, sessionExpiresAt: payload.exp * 1000 };
   }
 }

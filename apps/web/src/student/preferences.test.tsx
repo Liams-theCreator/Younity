@@ -3,6 +3,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
@@ -96,6 +97,9 @@ beforeEach(() => {
       if (String(input).startsWith('/api/events?')) {
         return Response.json({ items: [], categories: [], page: 1, pageSize: 12, total: 0 })
       }
+
+      if (input === '/api/student/social/avatar') return Response.json({ avatarUrl: null })
+      if (input === '/api/student/social/friends') return Response.json([])
 
       if (input === '/api/student/profile') {
         if (options?.method === 'PATCH') {
@@ -229,6 +233,7 @@ describe('Saved student preferences', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }))
     await userEvent.click(screen.getByRole('link', { name: 'Edit profile' }))
+    await userEvent.click(within(await screen.findByRole('navigation', { name: 'Student profile sections' })).getByRole('link', { name: 'Discovery' }))
     expect(await screen.findByRole('heading', { name: 'Student profile' })).toBeVisible()
 
     expect(
@@ -284,7 +289,7 @@ describe('Saved student preferences', () => {
 
     const firstName = await screen.findByRole('textbox', { name: 'First name' })
     const lastName = screen.getByRole('textbox', { name: 'Last name' })
-    const save = screen.getByRole('button', { name: 'Save name' })
+    const save = screen.getByRole('button', { name: 'Save changes' })
     expect(firstName).toHaveValue('Sara')
     expect(lastName).toHaveValue('Test')
     expect(save).toBeDisabled()

@@ -1,3 +1,4 @@
+import StudentPresenceProvider from './student/StudentPresenceProvider'
 import AuthProvider from './auth/AuthProvider'
 import AuthRoutes from './auth/AuthRoutes'
 import LogoutButton from './components/LogoutButton'
@@ -24,15 +25,17 @@ export default function App({
 }: AppProps = {}) {
   return (
     <AuthProvider>
-      <LogoutButton />
+      <StudentPresenceProvider>
+        <LogoutButton />
 
-      <AuthRoutes
-        reviewService={reviewService}
-        eventServices={eventServices}
-        moderationService={moderationService ?? adminEventModerationService}
-        studentBookingsService={studentBookingsService}
-        pendingPage={<OrganizationStatusPage />}
-      />
+        <AuthRoutes
+          reviewService={reviewService}
+          eventServices={eventServices}
+          moderationService={moderationService ?? adminEventModerationService}
+          studentBookingsService={studentBookingsService}
+          pendingPage={<OrganizationStatusPage />}
+        />
+      </StudentPresenceProvider>
     </AuthProvider>
   )
 }

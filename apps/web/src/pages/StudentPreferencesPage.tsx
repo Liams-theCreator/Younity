@@ -10,7 +10,7 @@ export default function StudentPreferencesPage() {
   const { destination } = useAuth()
   // A session refresh during setup must not follow the redirect for old links.
   const [enteredForSetup] = useState(destination === '/student/preferences')
-  return enteredForSetup ? <StudentPreferencesSetup /> : <Navigate to="/student/profile" replace />
+  return enteredForSetup ? <StudentPreferencesSetup /> : <Navigate to="/student/profile?view=discovery" replace />
 }
 
 function StudentPreferencesSetup() {

@@ -3,7 +3,7 @@ import { Prisma, UserRole, UserStatus } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { UpdateStudentNameDto } from './update-student-name.dto.js';
 
-const eligibleStudent = {
+export const eligibleStudent = {
   role: UserRole.STUDENT,
   status: UserStatus.ACTIVE,
   emailVerifiedAt: { not: null },
