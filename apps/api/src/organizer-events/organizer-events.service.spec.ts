@@ -8,11 +8,15 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { MailService } from '../auth/mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import { OrganizerEventsService } from './organizer-events.service.js';
 
 describe('OrganizerEventsService', () => {
   let service: OrganizerEventsService;
   const mail = { sendEventUpdateEmail: vi.fn() };
+  const notifications = {
+    create: vi.fn(),
+  };
   const prisma = {
     organization: { findFirst: vi.fn() },
     category: { findMany: vi.fn() },
@@ -37,6 +41,7 @@ describe('OrganizerEventsService', () => {
   };
   const eventFixture = {
     id: 'event',
+    organizationId: 'organization',
     ...dto,
     startDate: new Date(dto.startDate),
     endDate: new Date(dto.endDate),
@@ -51,9 +56,18 @@ describe('OrganizerEventsService', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+
+    prisma.$transaction.mockImplementation(
+      async (work) => work(prisma),
+    );
+
+    notifications.create.mockResolvedValue({
+      id: 'notification-1',
+    });
     service = new OrganizerEventsService(
       prisma as unknown as PrismaService,
       mail as unknown as MailService,
+      notifications as unknown as NotificationsService,
     );
     prisma.organization.findFirst.mockResolvedValue({ id: 'organization' });
     prisma.event.findFirst.mockResolvedValue(eventFixture);
@@ -289,11 +303,16 @@ describe('OrganizerEventsService', () => {
       $queryRaw: vi.fn(),
       event: { findFirst: vi.fn(), delete: vi.fn() },
       eventCategory: { deleteMany: vi.fn() },
+      notification: { updateMany: vi.fn() },
     };
 
     beforeEach(() => {
       prisma.$transaction.mockImplementation(async (work) => work(tx));
-      tx.event.findFirst.mockResolvedValue({ status: 'DRAFT' });
+      tx.event.findFirst.mockResolvedValue({
+        status: 'DRAFT',
+        title: 'Campus event',
+        organizationId: 'organization',
+      });
     });
 
     it('locks before reading and deletes category links before the guarded event delete', async () => {
@@ -316,8 +335,27 @@ describe('OrganizerEventsService', () => {
       };
       expect(tx.event.findFirst).toHaveBeenCalledWith({
         where: { id: 'event', ...ownership },
-        select: { status: true },
+        select: {
+          status: true,
+          title: true,
+          organizationId: true,
+        },
       });
+      expect(tx.notification.updateMany).toHaveBeenCalledWith({
+        where: { eventId: 'event' },
+        data: { eventId: null },
+      });
+
+      expect(notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'owner',
+          type: 'EVENT_CANCELLED',
+          title: 'Draft deleted',
+          organizationId: 'organization',
+        }),
+        tx,
+      );
+
       expect(tx.eventCategory.deleteMany).toHaveBeenCalledWith({
         where: { eventId: 'event' },
       });
@@ -450,6 +488,19 @@ describe('OrganizerEventsService', () => {
           where: { eventId: 'event', status: 'CONFIRMED' },
           select: { studentId: true, student: { select: { email: true } } },
         });
+        expect(notifications.create).toHaveBeenCalledTimes(2);
+
+        for (const recipient of recipients) {
+          expect(notifications.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+              userId: recipient.studentId,
+              type: 'EVENT_UPDATED',
+              eventId: 'event',
+            }),
+            tx,
+          );
+        }
+
         expect(mail.sendEventUpdateEmail).toHaveBeenCalledTimes(2);
         for (const recipient of recipients) {
           expect(mail.sendEventUpdateEmail).toHaveBeenCalledWith({
@@ -478,10 +529,8 @@ describe('OrganizerEventsService', () => {
         endDate: dto.endDate,
         location: 'Old hall',
       },
-      { title: 'New title' },
-      { imageUrl: 'https://example.test/new.png' },
     ])(
-      'does not notify for an unchanged save or unrelated fields: %j',
+      'does not notify for an unchanged save: %j',
       async (patch) => {
         // Distinct Date instances with the same timestamps are an unchanged save.
         tx.event.update.mockResolvedValue({
@@ -494,6 +543,36 @@ describe('OrganizerEventsService', () => {
         expect(tx.event.update).toHaveBeenCalledOnce();
         expect(tx.eventRegistration.findMany).not.toHaveBeenCalled();
         expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+        expect(notifications.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      { title: 'New title' },
+      { imageUrl: 'https://example.test/new.png' },
+    ])(
+      'creates in-app notifications without sending emails: %j',
+      async (patch) => {
+        tx.event.update.mockResolvedValue({
+          ...published,
+          ...patch,
+        });
+
+        await service.update('owner', 'event', patch);
+
+        expect(notifications.create).toHaveBeenCalledTimes(2);
+        expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+
+        for (const recipient of recipients) {
+          expect(notifications.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+              userId: recipient.studentId,
+              type: 'EVENT_UPDATED',
+              eventId: 'event',
+            }),
+            tx,
+          );
+        }
       },
     );
 
@@ -609,6 +688,15 @@ describe('OrganizerEventsService', () => {
       expect(await service.publish('owner', completeForm)).toEqual(
         publishedResponse,
       );
+
+      expect(notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'owner',
+          type: 'EVENT_PUBLISHED',
+          eventId: 'event',
+        }),
+        prisma,
+      );
       expect(prisma.event.create).toHaveBeenCalledExactlyOnceWith({
         include,
         data: expect.objectContaining({
@@ -641,6 +729,15 @@ describe('OrganizerEventsService', () => {
       prisma.event.update.mockResolvedValue(published);
       expect(await service.publishDraft('owner', 'event')).toEqual(
         publishedResponse,
+      );
+
+      expect(notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'owner',
+          type: 'EVENT_PUBLISHED',
+          eventId: 'event',
+        }),
+        prisma,
       );
       expect(prisma.event.update).toHaveBeenCalledExactlyOnceWith({
         include,

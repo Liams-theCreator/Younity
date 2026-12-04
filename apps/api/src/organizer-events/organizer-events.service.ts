@@ -22,6 +22,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateOrganizerEventDto } from './dto/create-organizer-event.dto.js';
 import { UpdateOrganizerEventDto } from './dto/update-organizer-event.dto.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { NotificationType } from '../generated/prisma/enums.js';
 
 @Injectable()
 export class OrganizerEventsService {
@@ -30,18 +32,27 @@ export class OrganizerEventsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
-  ) { }
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async listDrafts(userId: string) {
-    return { drafts: await this.listEvents(userId, { status: EventStatus.DRAFT }) };
+    return {
+      drafts: await this.listEvents(userId, { status: EventStatus.DRAFT }),
+    };
   }
 
   async listPublished(userId: string, view: 'published' | 'past') {
     const now = new Date();
     const status = { in: [EventStatus.PUBLISHED, EventStatus.FULL] };
-    const filter: Prisma.EventWhereInput = view === 'published'
-      ? { status, endDate: { gt: now } }
-      : { OR: [{ status: EventStatus.COMPLETED }, { status, endDate: { lte: now } }] };
+    const filter: Prisma.EventWhereInput =
+      view === 'published'
+        ? { status, endDate: { gt: now } }
+        : {
+            OR: [
+              { status: EventStatus.COMPLETED },
+              { status, endDate: { lte: now } },
+            ],
+          };
     return { events: await this.listEvents(userId, filter, true) };
   }
 
@@ -94,7 +105,28 @@ export class OrganizerEventsService {
       registrationDeadline: event.registrationDeadline?.toISOString() ?? null,
     });
 
-    return this.saveEvent(userId, event, { status: EventStatus.PUBLISHED });
+    return this.prisma.$transaction(async (tx) => {
+      const saved = await this.saveEvent(
+        userId,
+        event,
+        { status: EventStatus.PUBLISHED },
+        tx,
+      );
+
+      await this.notifications.create(
+        {
+          userId,
+          type: NotificationType.EVENT_PUBLISHED,
+          title: 'Event published',
+          message: `Your event "${saved.title}" is now published.`,
+          eventId: saved.id,
+          organizationId: saved.organizationId,
+        },
+        tx,
+      );
+
+      return saved;
+    });
   }
 
   private async createEvent(
@@ -111,27 +143,46 @@ export class OrganizerEventsService {
     );
 
     const categoryIds = await this.validateCategoryIds(dto.categoryIds);
-    const event = await this.prisma.event.create({
-      data: {
-        ...data,
-        title: dto.title,
-        description: dto.description,
-        format: dto.format,
-        startDate: data.startDate!,
-        endDate: data.endDate!,
-        registrationMode: dto.registrationMode,
-        organizationId: organization.id,
-        createdById: userId,
-        status,
-        categories: {
-          create: (categoryIds ?? []).map((id) => ({
-            category: { connect: { id } },
-          })),
+    return this.prisma.$transaction(async (tx) => {
+      const event = await tx.event.create({
+        data: {
+          ...data,
+          title: dto.title,
+          description: dto.description,
+          format: dto.format,
+          startDate: data.startDate!,
+          endDate: data.endDate!,
+          registrationMode: dto.registrationMode,
+          organizationId: organization.id,
+          createdById: userId,
+          status,
+          categories: {
+            create: (categoryIds ?? []).map((id) => ({
+              category: { connect: { id } },
+            })),
+          },
         },
-      },
-      include: { categories: { select: { categoryId: true } } },
+        include: {
+          categories: { select: { categoryId: true } },
+        },
+      });
+
+      if (status === EventStatus.PUBLISHED) {
+        await this.notifications.create(
+          {
+            userId,
+            type: NotificationType.EVENT_PUBLISHED,
+            title: 'Event published',
+            message: `Your event "${event.title}" is now published.`,
+            eventId: event.id,
+            organizationId: organization.id,
+          },
+          tx,
+        );
+      }
+
+      return this.withCategoryIds(event);
     });
-    return this.withCategoryIds(event);
   }
 
   async findOne(userId: string, id: string) {
@@ -149,6 +200,7 @@ export class OrganizerEventsService {
 
   async update(userId: string, id: string, dto: UpdateOrganizerEventDto) {
     const event = await this.findOne(userId, id);
+
     if (event.status === EventStatus.PUBLISHED) {
       return this.updatePublished(userId, id, dto);
     }
@@ -168,17 +220,35 @@ export class OrganizerEventsService {
         await tx.$queryRaw`SELECT id FROM events WHERE id = ${id}::uuid FOR UPDATE`;
         const event = await tx.event.findFirst({
           where: { id, ...this.ownedEvent(userId) },
-          select: { status: true },
+          select: {
+            status: true,
+            title: true,
+            organizationId: true,
+          },
         });
         if (!event) throw new NotFoundException('Event not found');
         if (event.status !== EventStatus.DRAFT) {
           throw new ConflictException('Only draft events can be deleted');
         }
 
+        await tx.notification.updateMany({
+          where: { eventId: id },
+          data: { eventId: null },
+        });
         await tx.eventCategory.deleteMany({ where: { eventId: id } });
         await tx.event.delete({
           where: { id, ...this.ownedEvent(userId), status: EventStatus.DRAFT },
         });
+        await this.notifications.create(
+          {
+            userId,
+            type: NotificationType.EVENT_CANCELLED,
+            title: 'Draft deleted',
+            message: `Your draft "${event.title}" was deleted.`,
+            organizationId: event.organizationId,
+          },
+          tx,
+        );
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
@@ -209,18 +279,18 @@ export class OrganizerEventsService {
       ...(categoryIds === undefined
         ? {}
         : {
-          // Relation-only writes do not advance Prisma's parent @updatedAt.
-          // Always invalidate a competing read, even within one millisecond.
-          updatedAt: new Date(
-            Math.max(Date.now(), event.updatedAt.getTime() + 1),
-          ),
-          categories: {
-            deleteMany: {},
-            create: categoryIds.map((id) => ({
-              category: { connect: { id } },
-            })),
-          },
-        }),
+            // Relation-only writes do not advance Prisma's parent @updatedAt.
+            // Always invalidate a competing read, even within one millisecond.
+            updatedAt: new Date(
+              Math.max(Date.now(), event.updatedAt.getTime() + 1),
+            ),
+            categories: {
+              deleteMany: {},
+              create: categoryIds.map((id) => ({
+                category: { connect: { id } },
+              })),
+            },
+          }),
     };
   }
 
@@ -274,7 +344,8 @@ export class OrganizerEventsService {
         ) {
           throw new ConflictException({
             code: 'CAPACITY_LOCKED',
-            message: 'Capacity is locked while the event has confirmed bookings.',
+            message:
+              'Capacity is locked while the event has confirmed bookings.',
           });
         }
         const saved = await this.saveEvent(userId, before, data, tx);
@@ -299,12 +370,55 @@ export class OrganizerEventsService {
           changes.length === 0
             ? []
             : await tx.eventRegistration.findMany({
-              where: { eventId: id, status: 'CONFIRMED' },
-              select: {
-                studentId: true,
-                student: { select: { email: true } },
+                where: { eventId: id, status: 'CONFIRMED' },
+                select: {
+                  studentId: true,
+                  student: { select: { email: true } },
+                },
+              });
+        const hasNotificationChanges =
+          changes.length > 0 ||
+          before.title !== saved.title ||
+          before.description !== saved.description ||
+          before.format !== saved.format ||
+          before.onlineUrl !== saved.onlineUrl ||
+          before.imageUrl !== saved.imageUrl ||
+          before.capacity !== saved.capacity ||
+          before.registrationMode !== saved.registrationMode ||
+          before.externalRegistrationUrl !== saved.externalRegistrationUrl ||
+          before.registrationDeadline?.getTime() !==
+            saved.registrationDeadline?.getTime() ||
+          JSON.stringify([...before.categoryIds].sort()) !==
+            JSON.stringify([...saved.categoryIds].sort());
+
+        if (hasNotificationChanges) {
+          const notificationRecipients =
+            changes.length > 0
+              ? recipients
+              : await tx.eventRegistration.findMany({
+                  where: {
+                    eventId: id,
+                    status: 'CONFIRMED',
+                  },
+                  select: {
+                    studentId: true,
+                  },
+                });
+
+          for (const recipient of notificationRecipients) {
+            await this.notifications.create(
+              {
+                userId: recipient.studentId,
+                type: NotificationType.EVENT_UPDATED,
+                title: 'Event updated',
+                message: `The event "${saved.title}" has been updated. Please check the event details.`,
+                eventId: saved.id,
+                organizationId: saved.organizationId,
               },
-            });
+              tx,
+            );
+          }
+        }
         return { saved, recipients, changes };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
@@ -336,17 +450,17 @@ export class OrganizerEventsService {
     db: Prisma.TransactionClient = this.prisma,
   ) {
     try {
- const saved = await db.event.update({
-  where: {
-    id: event.id,
-    ...this.ownedEvent(userId),
-    status: event.status,
-    removedAt: null,
-    updatedAt: event.updatedAt,
-  },
-  data,
-  include: { categories: { select: { categoryId: true } } },
-});
+      const saved = await db.event.update({
+        where: {
+          id: event.id,
+          ...this.ownedEvent(userId),
+          status: event.status,
+          removedAt: null,
+          updatedAt: event.updatedAt,
+        },
+        data,
+        include: { categories: { select: { categoryId: true } } },
+      });
       return this.withCategoryIds(saved);
     } catch (error) {
       if (
