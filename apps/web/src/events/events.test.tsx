@@ -426,11 +426,12 @@ describe('creation reference design and write handoff', () => {
       .mockReturnValue(response.promise)
     mount({ ...service, uploadBanner }, `/organizer/events/${draft.id}/edit`)
     const input = await screen.findByLabelText('Select event banner')
-    const file = new File(['image bytes'], 'banner.png', { type: 'image/png' })
+    const file = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1])], 'banner.png', { type: 'image/png' })
     fireEvent.change(input, { target: { files: [file] } })
     fireEvent.change(input, { target: { files: [file] } })
     fireEvent.submit(screen.getByRole('form'))
-    expect(uploadBanner).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('progressbar', { name: 'Event cover upload progress' })).toBeVisible()
+    await waitFor(() => expect(uploadBanner).toHaveBeenCalledTimes(1))
     expect(uploadBanner).toHaveBeenCalledWith(
       file,
       expect.objectContaining({ request: expect.any(Function), signal: expect.any(AbortSignal) }),
@@ -455,6 +456,28 @@ describe('creation reference design and write handoff', () => {
       ),
     )
   })
+  it('cleans up a removed unsaved upload and leaves the saved cover for the API to clean up on save', async () => {
+    const saved = 'https://example.test/saved.png'
+    const staged = 'https://example.test/staged.png'
+    const service = services()
+    service.draft.mockResolvedValue({ ...draft, values: { ...values, imageUrl: saved } })
+    const uploadBanner = vi.fn().mockResolvedValue({ url: staged })
+    const removeBannerUpload = vi.fn().mockResolvedValue(undefined)
+    mount({ ...service, uploadBanner, removeBannerUpload }, `/organizer/events/${draft.id}/edit`)
+    const input = await screen.findByLabelText('Select event banner')
+    const file = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1])], 'banner.png', { type: 'image/png' })
+    fireEvent.change(input, { target: { files: [file] } })
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Event banner preview' })).toHaveAttribute('src', staged))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove banner' }))
+    expect(removeBannerUpload).toHaveBeenCalledExactlyOnceWith(staged, expect.anything())
+    expect(service.saveDraft).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(service.saveDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ values: expect.objectContaining({ imageUrl: '' }) }), expect.anything(),
+    )
+    expect(removeBannerUpload).not.toHaveBeenCalledWith(saved, expect.anything())
+  })
+
   it('rejects unsupported uploads and aborts the upload callback when leaving the page', async () => {
     const response = deferred<{ url: string }>()
     const uploadBanner = vi
@@ -471,8 +494,14 @@ describe('creation reference design and write handoff', () => {
     )
     expect(uploadBanner).not.toHaveBeenCalled()
     fireEvent.change(input, {
-      target: { files: [new File(['bytes'], 'cover.jpg', { type: 'image/jpeg' })] },
+      target: { files: [new File(['bytes'], 'fake.jpg', { type: 'image/jpeg' })] },
     })
+    expect(await screen.findByText('The file content must match PNG, JPG or WebP.')).toBeVisible()
+    expect(uploadBanner).not.toHaveBeenCalled()
+    fireEvent.change(input, {
+      target: { files: [new File([new Uint8Array([255, 216, 255, 1])], 'cover.jpg', { type: 'image/jpeg' })] },
+    })
+    await waitFor(() => expect(uploadBanner).toHaveBeenCalledTimes(1))
     const signal = uploadBanner.mock.calls[0][1].signal
     view.unmount()
     expect(signal.aborted).toBe(true)

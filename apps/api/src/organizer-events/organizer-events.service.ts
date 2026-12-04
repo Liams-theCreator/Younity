@@ -19,6 +19,7 @@ import {
   MailService,
   type EventUpdateChange,
 } from '../auth/mail/mail.service.js';
+import { EventImagesService } from '../event-images/event-images.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateOrganizerEventDto } from './dto/create-organizer-event.dto.js';
 import { UpdateOrganizerEventDto } from './dto/update-organizer-event.dto.js';
@@ -30,6 +31,7 @@ export class OrganizerEventsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
+    private readonly images: EventImagesService,
   ) { }
 
   async listDrafts(userId: string) {
@@ -97,6 +99,18 @@ export class OrganizerEventsService {
     return this.saveEvent(userId, event, { status: EventStatus.PUBLISHED });
   }
 
+  private async withCover<T>(
+    userId: string,
+    url: string | null | undefined,
+    write: (tx: Prisma.TransactionClient) => Promise<T>,
+  ) {
+    if (!this.images.filenameFromUrl(url)) return write(this.prisma);
+    return this.prisma.$transaction(async tx => {
+      await this.images.assertAttachable(tx, userId, url);
+      return write(tx);
+    });
+  }
+
   private async createEvent(
     userId: string,
     dto: CreateOrganizerEventDto,
@@ -111,7 +125,7 @@ export class OrganizerEventsService {
     );
 
     const categoryIds = await this.validateCategoryIds(dto.categoryIds);
-    const event = await this.prisma.event.create({
+    const event = await this.withCover(userId, dto.imageUrl, tx => tx.event.create({
       data: {
         ...data,
         title: dto.title,
@@ -130,7 +144,7 @@ export class OrganizerEventsService {
         },
       },
       include: { categories: { select: { categoryId: true } } },
-    });
+    }));
     return this.withCategoryIds(event);
   }
 
@@ -159,16 +173,19 @@ export class OrganizerEventsService {
       );
     }
 
-    return this.saveEvent(userId, event, await this.updateData(event, dto));
+    const data = await this.updateData(event, dto);
+    const saved = await this.withCover(userId, dto.imageUrl, tx => this.saveEvent(userId, event, data, tx));
+    if (event.imageUrl !== saved.imageUrl) await this.images.cleanupReplaced(userId, event.imageUrl, saved.imageUrl);
+    return saved;
   }
 
   async deleteDraft(userId: string, id: string): Promise<void> {
-    await this.prisma.$transaction(
+    const imageUrl = await this.prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT id FROM events WHERE id = ${id}::uuid FOR UPDATE`;
         const event = await tx.event.findFirst({
           where: { id, ...this.ownedEvent(userId) },
-          select: { status: true },
+          select: { status: true, imageUrl: true },
         });
         if (!event) throw new NotFoundException('Event not found');
         if (event.status !== EventStatus.DRAFT) {
@@ -179,9 +196,11 @@ export class OrganizerEventsService {
         await tx.event.delete({
           where: { id, ...this.ownedEvent(userId), status: EventStatus.DRAFT },
         });
+        return event.imageUrl;
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
+    if (imageUrl) await this.images.cleanupReplaced(userId, imageUrl, null);
   }
 
   private async updateData(
@@ -229,7 +248,7 @@ export class OrganizerEventsService {
     id: string,
     dto: UpdateOrganizerEventDto,
   ) {
-    const { saved, recipients, changes } = await this.prisma.$transaction(
+    const { saved, recipients, changes, previousImage } = await this.prisma.$transaction(
       async (tx) => {
         // Use the same lock as booking reserve/cancel before reading the event.
         await tx.$queryRaw`SELECT id FROM events WHERE id = ${id}::uuid FOR UPDATE`;
@@ -244,6 +263,7 @@ export class OrganizerEventsService {
           );
         }
         const before = this.withCategoryIds(row);
+        if (dto.imageUrl !== before.imageUrl) await this.images.assertAttachable(tx, userId, dto.imageUrl);
         const data = await this.updateData(before, dto, tx);
         // Validate the complete resulting form, retaining omitted saved fields.
         this.validatePublication({
@@ -305,10 +325,12 @@ export class OrganizerEventsService {
                 student: { select: { email: true } },
               },
             });
-        return { saved, recipients, changes };
+        return { saved, recipients, changes, previousImage: before.imageUrl };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
+
+    if (previousImage !== saved.imageUrl) await this.images.cleanupReplaced(userId, previousImage, saved.imageUrl);
 
     // Delivery is outside the transaction: failures must never undo a saved edit.
     for (const recipient of recipients) {

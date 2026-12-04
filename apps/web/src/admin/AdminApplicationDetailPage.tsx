@@ -140,7 +140,7 @@ function ApplicationDetail({ id, service }: { id: string; service?: ApplicationR
                       <span>Open supporting document (new tab)<small>Review the evidence submitted with this application</small></span>
                       <AdminIcon name="open_in_new" />
                     </a>
-                  ) : <p className={styles.muted}>No supporting document available</p>}
+                  ) : <p className={styles.muted}>No proof document was provided.</p>}
                 </div>
                 <div className={styles.panel}>
                   <h3 className={styles.sectionTitle}><AdminIcon name="history" />Decision history</h3>
@@ -159,7 +159,7 @@ function ApplicationDetail({ id, service }: { id: string; service?: ApplicationR
               <section className={`${styles.panel} ${styles.decisionPanel}`} aria-label="Review decision">
                 <div className={styles.decisionHeading}><span className={styles.decisionIcon}><AdminIcon name="fact_check" /></span><div><h2>Review decision</h2><p>Evaluate this organizer application.</p></div></div>
                 <DecisionForm allowedDecisions={detail.allowedDecisions} rules={service.decisionRules} pending={pending} onSubmit={decide} />
-                <p className={styles.decisionNote}><AdminIcon name="info" />Check the submitted information and supporting document before confirming.</p>
+                <p className={styles.decisionNote}><AdminIcon name="info" />Check the submitted information and any attached proof before confirming.</p>
               </section>
             </div>
           )}

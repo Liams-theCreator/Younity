@@ -138,7 +138,7 @@ describe('registration handoff to email verification', () => {
 
   it('uploads the organizer’s proof with registration and waits for email verification', async () => {
     mount('organizer'); await fill('organizer')
-    await userEvent.upload(screen.getByLabelText('Affiliation or authorization document'), new File(['proof'], 'proof.pdf', { type: 'application/pdf' }))
+    await userEvent.upload(screen.getByLabelText('Affiliation or authorization document'), new File(['%PDF-1.4 proof'], 'proof.pdf', { type: 'application/pdf' }))
     await submitRegistration('organizer')
     expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeVisible()
     const form = posts('/api/auth/register/organizer')[0][1]?.body as FormData
