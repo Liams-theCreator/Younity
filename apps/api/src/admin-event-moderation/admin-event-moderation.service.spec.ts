@@ -1,9 +1,16 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminEventModerationService } from './admin-event-moderation.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
+import type { PrismaService } from '../prisma/prisma.service.js';
+import { MailService } from '../auth/mail/mail.service.js';
+import { NotificationType } from '../generated/prisma/enums.js';
 
 const eventId = 'f893da75-f5a7-4f06-9e55-20fae90f8914';
 const adminId = 'f893da75-f5a7-4f06-9e55-20fae90f8915';
+const ownerId = 'f893da75-f5a7-4f06-9e55-20fae90f8916';
+const studentId = 'f893da75-f5a7-4f06-9e55-20fae90f8917';
+const organizationId = 'f893da75-f5a7-4f06-9e55-20fae90f8918';
 const eventRow = {
   id: eventId,
   title: 'Campus Meetup',
@@ -15,15 +22,22 @@ const eventRow = {
   location: 'Main hall',
   removalReason: null as string | null,
   removedById: null as string | null,
+  organizationId,
   organization: {
     orgName: 'Campus Club',
-    owner: { email: 'owner@example.test' },
+    owner: {
+      id: ownerId,
+      email: 'owner@example.test',
+    },
   },
 };
 
 function harness() {
   const tx = {
     $queryRaw: vi.fn().mockResolvedValue([{ id: eventId }]),
+    eventRegistration: {
+      findMany: vi.fn().mockResolvedValue([{ studentId }]),
+    },
     event: {
       findMany: vi.fn().mockResolvedValue([eventRow]),
       findUnique: vi.fn().mockResolvedValue(eventRow),
@@ -36,18 +50,31 @@ function harness() {
       })),
     },
   };
+
   const prisma = {
     event: tx.event,
     $transaction: vi.fn((callback: (client: typeof tx) => unknown) =>
       Promise.resolve(callback(tx)),
     ),
   };
-  const mail = { sendEventRemovalEmail: vi.fn().mockResolvedValue(undefined) };
+
+  const notifications = {
+    create: vi.fn().mockResolvedValue({
+      id: 'notification-1',
+    }),
+  };
+
+  const mail = {
+    sendEventRemovalEmail: vi.fn().mockResolvedValue(undefined),
+  };
+
   const service = new AdminEventModerationService(
-    prisma as never,
-    mail as never,
+    prisma as unknown as PrismaService,
+    mail as unknown as MailService,
+    notifications as unknown as NotificationsService,
   );
-  return { service, prisma, tx, mail };
+
+  return { service, prisma, tx, mail, notifications };
 }
 
 describe('AdminEventModerationService', () => {
@@ -122,6 +149,77 @@ describe('AdminEventModerationService', () => {
       h.service.remove(eventId, adminId, 'Policy violation'),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(h.tx.event.update).not.toHaveBeenCalled();
+    expect(h.mail.sendEventRemovalEmail).not.toHaveBeenCalled();
+  });
+
+  it('notifies the organizer and confirmed students', async () => {
+    await h.service.remove(eventId, adminId, 'Policy violation');
+
+    expect(h.tx.eventRegistration.findMany).toHaveBeenCalledWith({
+      where: {
+        eventId,
+        status: 'CONFIRMED',
+      },
+      select: {
+        studentId: true,
+      },
+    });
+
+    expect(h.notifications.create).toHaveBeenCalledTimes(2);
+
+    expect(h.notifications.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: ownerId,
+        type: NotificationType.EVENT_CANCELLED,
+        eventId,
+        organizationId,
+      }),
+      h.tx,
+    );
+
+    expect(h.notifications.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: studentId,
+        type: NotificationType.EVENT_CANCELLED,
+        eventId,
+        organizationId,
+      }),
+      h.tx,
+    );
+  });
+
+  it('does not create notifications for an already removed event', async () => {
+    h.tx.event.findUnique.mockResolvedValueOnce({
+      removedAt: new Date(),
+    });
+
+    await expect(
+      h.service.remove(eventId, adminId, 'Policy violation'),
+    ).rejects.toBeInstanceOf(ConflictException);
+
+    expect(h.notifications.create).not.toHaveBeenCalled();
+  });
+
+  it('does not create notifications when the removal fails', async () => {
+    h.tx.event.update.mockRejectedValueOnce(new Error('Database error'));
+
+    await expect(
+      h.service.remove(eventId, adminId, 'Policy violation'),
+    ).rejects.toThrow('Database error');
+
+    expect(h.notifications.create).not.toHaveBeenCalled();
+    expect(h.mail.sendEventRemovalEmail).not.toHaveBeenCalled();
+  });
+
+  it('rejects removal when notification persistence fails', async () => {
+    h.notifications.create.mockRejectedValueOnce(
+      new Error('Notification persistence failed'),
+    );
+
+    await expect(
+      h.service.remove(eventId, adminId, 'Policy violation'),
+    ).rejects.toThrow('Notification persistence failed');
+
     expect(h.mail.sendEventRemovalEmail).not.toHaveBeenCalled();
   });
 });
