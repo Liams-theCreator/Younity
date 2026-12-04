@@ -52,15 +52,21 @@ Pass a local Chromium executable with `--chromium` if using a system installatio
 | Student | First-time `/student/preferences`, completed `/student/profile`, `/student/bookings`, event detail | New student completed preferences. An onboarded student requesting preferences reached the profile. On events, Escape closed the account menu and returned focus to its opener. Confirmed and cancelled outcomes were tested on the detail page. |
 | Organizer | `/organizer/`, `/organizer/events`, `/organizer/events/new`, `/organizer/events/:id/edit`, `/organizer/bookings` | Analytics cards with booking activity, drafts, creation and publication, mobile drawer, open category selector, deadline calendar. Escape closed the delete-draft dialog and restored focus to its named delete button. |
 | Applicant | `/organizer/pending`, `/organizer/approved`, `/organizer/status` for rejected and changes requested, `/organizer/application` for corrections | Status text, review steps, optional proof correction and permitted actions inspected. Separate applicant sessions were used. |
-| Admin | `/admin/applications`, `/admin/applications/:applicationId`, `/admin/events` | Review queue, decision error and successful real write. The moderation route on this release exposes the service-unavailable view. |
+| Admin | `/admin/applications`, `/admin/applications/:applicationId`, `/admin/events` | Review queue, decision error and successful real write. The original baseline exposed the service-unavailable view. See the live moderation retest below. |
 | Redirects | `/` and `/register` to login, `/student/dashboard` to the appropriate student destination, `/organizer/dashboard` to the organizer workspace | Route definitions inspected. Scan the destination in the intended role. |
 
-The base release mounts the student booking-list and moderation screens without service adapters in `App.tsx`. Their unavailable states are covered. Run ticket download/join and event removal/confirmation against real services when those integrations ship (#39 and #40). The organizer booking directory and student event-detail booking actions are separate, live features.
+### Live integration retest, 4 December
+
+After PRs #52 and #53 merged, this branch integrated main `acded25` at `745c806`. The default app now connects both services. These checks used Chromium, a fresh PostgreSQL database, the real API and the ticket renderer with its system dependencies. The previously recorded Orca transcripts cover the four core journeys. The following additional interactions were keyboard tested.
+
+1. As a student, open **My bookings** with no reservations. Reserve an online fixture with automatic registration and reload the list. Tab to **Download ticket**, press Enter and verify that a PDF downloads. Activate **Join online** and verify navigation to the event's stored HTTPS meeting URL. The test intercepted only the external meeting page.
+2. As an admin, open **Event moderation** and review that event's details. Activate **Remove event**, then **Review removal** with an empty reason. The error appears and focus returns to the reason field. Type a reason and review it. Focus lands on **Back to reason**. Activate **Confirm removal**.
+3. Reopen the student's list. It now reads **Event removed**. All three steps passed. Axe flagged zero rules and the document had no horizontal overflow at both 320 and 1280 CSS pixels in all five states (empty, confirmed, expanded details, confirmation, removed). PDF download was verified. The accessibility of the PDF document itself was not assessed.
 
 ## Verification results
 
 - All 48 axe scans across 24 role/route combinations returned zero flagged rules and zero document overflow at 1280 and 320 CSS pixels. Eight additional snapshots covered opened controls, invalid registration, empty results and the detail error.
-- Web ESLint, the TypeScript/Vite production build and `git diff --check` passed. Vitest reported 549 passing and nine skipped. The CI workflow runs the separate live integration job.
+- Web ESLint, the TypeScript/Vite production build and `git diff --check` passed. Vitest reported 549 passing and nine skipped on the baseline and 563 passing and nine skipped after integration. The CI workflow runs the separate live integration job.
 - `tests/s3-02-browser.mjs` passed against a second disposable PostgreSQL database, including keyboard save/publish, duplicate activation prevention, retained fields after API errors and a fresh read of the published row.
 
 ## Findings and retests
@@ -103,4 +109,4 @@ Each row identifies the evidence used or why a criterion does not apply. Manual 
 
 ## Release decision
 
-The four keyboard journeys and their screen-reader outcomes have been exercised on the audited revision. Before claiming the major module, resolve the session timing finding and repeat affected checks on the final merged release. Run the authenticated scans again when the bookings-list and moderation integrations change. Publish CI results against the actual PR head. Axe results alone cannot establish full conformance.
+The four keyboard journeys and their screen-reader outcomes have been exercised on the audited revision. Before claiming the major module, resolve the session timing finding and repeat affected checks on the final merged release. Repeat the authenticated scans for subsequent changes to either integration. Axe results alone cannot establish full conformance.
