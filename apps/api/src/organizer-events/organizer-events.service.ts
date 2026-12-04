@@ -134,9 +134,37 @@ export class OrganizerEventsService {
     return this.withCategoryIds(event);
   }
 
-  async findOne(userId: string, id: string) {
+  findOne(userId: string, id: string) {
+    return this.findOwnedEvent(userId, id, {});
+  }
+
+  findDraft(userId: string, id: string) {
+    return this.findOwnedEvent(userId, id, { status: EventStatus.DRAFT, removedAt: null });
+  }
+
+  async replaceDraft(userId: string, id: string, dto: CreateOrganizerEventDto) {
+    const draft = await this.findDraft(userId, id);
+    const replacement = await this.updateData(draft, {
+      title: dto.title,
+      description: dto.description,
+      format: dto.format,
+      startDate: dto.startDate,
+      endDate: dto.endDate,
+      registrationMode: dto.registrationMode,
+      categoryIds: dto.categoryIds ?? [],
+      location: dto.location ?? null,
+      onlineUrl: dto.onlineUrl ?? null,
+      imageUrl: dto.imageUrl ?? null,
+      registrationDeadline: dto.registrationDeadline ?? null,
+      capacity: dto.capacity ?? null,
+      externalRegistrationUrl: dto.externalRegistrationUrl ?? null,
+    });
+    return this.saveEvent(userId, draft, replacement);
+  }
+
+  private async findOwnedEvent(userId: string, id: string, filter: Prisma.EventWhereInput) {
     const event = await this.prisma.event.findFirst({
-      where: { id, ...this.ownedEvent(userId) },
+      where: { id, ...this.ownedEvent(userId), ...filter },
       include: { categories: { select: { categoryId: true } } },
     });
 
@@ -165,9 +193,9 @@ export class OrganizerEventsService {
   async deleteDraft(userId: string, id: string): Promise<void> {
     await this.prisma.$transaction(
       async (tx) => {
-        await tx.$queryRaw`SELECT id FROM events WHERE id = ${id}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM events WHERE id = ${id}::uuid AND created_by_id = ${userId}::uuid AND status = 'DRAFT' AND removed_at IS NULL FOR UPDATE`;
         const event = await tx.event.findFirst({
-          where: { id, ...this.ownedEvent(userId) },
+          where: { id, ...this.ownedEvent(userId), removedAt: null },
           select: { status: true },
         });
         if (!event) throw new NotFoundException('Event not found');
@@ -177,7 +205,7 @@ export class OrganizerEventsService {
 
         await tx.eventCategory.deleteMany({ where: { eventId: id } });
         await tx.event.delete({
-          where: { id, ...this.ownedEvent(userId), status: EventStatus.DRAFT },
+          where: { id, ...this.ownedEvent(userId), status: EventStatus.DRAFT, removedAt: null },
         });
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
@@ -336,17 +364,17 @@ export class OrganizerEventsService {
     db: Prisma.TransactionClient = this.prisma,
   ) {
     try {
- const saved = await db.event.update({
-  where: {
-    id: event.id,
-    ...this.ownedEvent(userId),
-    status: event.status,
-    removedAt: null,
-    updatedAt: event.updatedAt,
-  },
-  data,
-  include: { categories: { select: { categoryId: true } } },
-});
+      const saved = await db.event.update({
+        where: {
+          id: event.id,
+          ...this.ownedEvent(userId),
+          status: event.status,
+          removedAt: null,
+          updatedAt: event.updatedAt,
+        },
+        data,
+        include: { categories: { select: { categoryId: true } } },
+      });
       return this.withCategoryIds(saved);
     } catch (error) {
       if (

@@ -48,7 +48,7 @@ export class CreateOrganizerEventDto {
   @IsEnum(RegistrationMode)
   registrationMode!: RegistrationMode;
 
-  @ApiPropertyOptional({ type: [String], format: 'uuid', uniqueItems: true })
+  @ApiPropertyOptional({ type: 'array', items: { type: 'string', format: 'uuid' }, uniqueItems: true })
   @ValidateIf((_object, value) => value !== undefined)
   @IsArray()
   @ArrayUnique((id: unknown) =>
@@ -57,39 +57,39 @@ export class CreateOrganizerEventDto {
   @IsUUID('all', { each: true })
   categoryIds?: string[];
 
-  @ApiPropertyOptional({ maxLength: 500, nullable: true })
+  @ApiPropertyOptional({ type: 'string', maxLength: 500, nullable: true })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsOptional()
   @IsString()
   @MaxLength(500)
   location?: string | null;
 
-  @ApiPropertyOptional({ maxLength: 500, nullable: true })
+  @ApiPropertyOptional({ type: 'string', maxLength: 500, nullable: true })
   @IsOptional()
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   @MaxLength(500)
   onlineUrl?: string | null;
 
-  @ApiPropertyOptional({ maxLength: 500, nullable: true })
+  @ApiPropertyOptional({ type: 'string', maxLength: 500, nullable: true })
   @IsOptional()
   // Uploaded banners use the frontend origin, which can be localhost.
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true, require_tld: false, disallow_auth: true })
   @MaxLength(500)
   imageUrl?: string | null;
 
-  @ApiPropertyOptional({ format: 'date-time', nullable: true })
+  @ApiPropertyOptional({ type: 'string', format: 'date-time', nullable: true })
   @IsOptional()
   @IsDateString({ strict: true })
   registrationDeadline?: string | null;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 1000, nullable: true })
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 1000, nullable: true })
   @IsOptional()
   @IsInt()
   @Min(1)
   @Max(1000)
   capacity?: number | null;
 
-  @ApiPropertyOptional({ maxLength: 500, nullable: true })
+  @ApiPropertyOptional({ type: 'string', maxLength: 500, nullable: true })
   @IsOptional()
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   @MaxLength(500)
