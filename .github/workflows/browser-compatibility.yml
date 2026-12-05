@@ -35,7 +35,12 @@ jobs:
           case "$BROWSER" in
             chrome) python -m playwright install chrome ;;
             edge) python -m playwright install msedge ;;
-            firefox) python -m playwright install moz-firefox ;;
+            firefox)
+              mkdir -p "$RUNNER_TEMP/mozilla"
+              curl --fail --location --retry 3 'https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US' -o "$RUNNER_TEMP/mozilla/firefox.tar.xz"
+              tar -xf "$RUNNER_TEMP/mozilla/firefox.tar.xz" -C "$RUNNER_TEMP/mozilla"
+              echo "FIREFOX_BIN=$RUNNER_TEMP/mozilla/firefox/firefox" >> "$GITHUB_ENV"
+              ;;
           esac
       - name: Test production build with disposable database
         env:

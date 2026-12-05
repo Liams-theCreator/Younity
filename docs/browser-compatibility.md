@@ -37,7 +37,11 @@ pip install -r tests/compatibility/requirements.txt
 sudo apt-get update
 sudo apt-get install -y python3-gi-cairo gir1.2-pango-1.0 poppler-utils
 python -m playwright install-deps
-python -m playwright install chrome msedge moz-firefox
+python -m playwright install chrome msedge
+mkdir -p .local/mozilla
+curl --fail --location --retry 3 'https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US' -o .local/mozilla/firefox.tar.xz
+tar -xf .local/mozilla/firefox.tar.xz -C .local/mozilla
+export FIREFOX_BIN="$PWD/.local/mozilla/firefox/firefox"
 bash tests/compatibility/run.sh chrome
 bash tests/compatibility/run.sh firefox
 bash tests/compatibility/run.sh edge
