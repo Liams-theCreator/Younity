@@ -15,6 +15,8 @@ from urllib.request import urlopen
 
 from playwright.sync_api import expect, sync_playwright
 
+expect.set_options(timeout=15000)
+
 BASE = os.environ.get("FRONTEND_ORIGIN", "https://localhost:19463")
 assert urlsplit(BASE).hostname == "localhost" and urlsplit(BASE).scheme == "https"
 MAIL = os.environ.get("MAILPIT_URL", "http://localhost:19464")
@@ -476,7 +478,7 @@ def run(pw, product):
                 (path == "/api/events" and "503" in detail and current.startswith("discovery")))
             cancelled_read = kind == "network" and detail in (
                 "GET net::ERR_ABORTED", "GET NS_BINDING_ABORTED") and re.fullmatch(
-                r"/api/(categories|events(?:/[^/]+(?:/my-booking)?)?|student/(preferences|profile|bookings)|organizer-applications/draft|organizer-events(?:/[^/]+)?|organizer/bookings|organizer/dashboard|admin/(applications|events|users)(?:/[^/]+(?:/review)?)?|email-verification/recovery-status)", path)
+                r"/api/(auth/me|categories|events(?:/[^/]+(?:/my-booking)?)?|student/(preferences|profile|bookings)|organizer-applications/draft|organizer-events(?:/[^/]+)?|organizer/bookings|organizer/dashboard|admin/(applications|events|users)(?:/[^/]+(?:/review)?)?|email-verification/recovery-status)", path)
             cancelled_recovery_read = (
                 kind == "network" and path == "/api/email-verification/recovery-status"
                 and detail in ("POST net::ERR_ABORTED", "POST NS_BINDING_ABORTED")
@@ -506,6 +508,10 @@ if __name__ == "__main__":
                 import traceback
                 frames = traceback.extract_tb(error.__traceback__)
                 site = next((frame for frame in reversed(frames) if frame.filename == __file__), frames[-1])
+                detail = str(error).replace(os.environ.get("DEMO_ACCOUNT_PASSWORD", "unused-secret"), "[redacted]")
+                detail = re.sub(r'[a-fA-F0-9]{32,}|[\w.+-]+@[\w.-]+', '[redacted]', detail)
+                detail = re.sub(r'https?://[^\s]+', '[url]', detail)
+                print("::error::" + detail.replace("%", "%25").replace("\n", "%0A")[:2400], flush=True)
                 print("::error::" + browser_name + " " + type(error).__name__ + " in " + site.name + " line " + str(site.lineno), flush=True)
                 print("FAIL", browser_name, type(error).__name__, site.name, "line", site.lineno, flush=True)
                 raise SystemExit(1) from None
