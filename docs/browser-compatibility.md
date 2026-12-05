@@ -1,0 +1,62 @@
+# Browser compatibility
+
+Issue #46 targets the additional-browser minor module in ft_transcendence v21.2 §IV.2. §III.2 also requires the latest stable Chrome and a clean JavaScript console.
+
+The application under test is main revision `febf789ed7c994d65f7f53b85f73d5e97cb3d4c9`. This branch adds acceptance tooling and evidence. PR #54 remains open and has no overlapping files with this change. Open PRs #56 and #57 are outside this released revision. Their eventual merges require affected journeys to be rerun.
+
+## Recorded local evidence
+
+Tests ran against the production Vite bundle, compiled Nest API, isolated PostgreSQL 17, Mailpit and HTTPS Caddy on Debian 13, headless. Google Chrome 158.0.8127.107 and Microsoft Edge 158.0.4370.61 used their vendor Linux distributions. Mozilla Firefox 161.0.1 used Mozilla's release download through Playwright's Firefox BiDi channel. The earlier patched Playwright Firefox 153 run was exploratory.
+
+| Journey | Chrome | Firefox | Edge |
+| --- | --- | --- | --- |
+| Student registration, Mailpit verification, preferences and profile persistence | Pass | Pass | Pass |
+| Secure session cookie, logout and sign-in | Pass | Pass | Pass |
+| Organizer registration, proof preview/download, corrections and approval | Pass | Pass | Pass |
+| Cover upload, date/category selection, draft restoration and publish | Pass | Pass | Pass |
+| Public filtering, pagination, empty results, injected 503 and successful Retry | Pass | Pass | Pass |
+| Responsive event detail at 390px | Pass | Pass | Pass |
+| Reservation, My bookings and nonempty PDF with attendee/event text | Pass | Pass | Pass |
+| Online meeting navigation, cancellation persisted after reload | Pass | Pass | Pass |
+| Downloaded physical ticket QR, first check-in and repeat detection | Pass | Pass | Pass |
+| Admin removal, public disappearance and retained removed booking | Pass | Pass | Pass |
+| Admin account names, deactivation, reactivation and role change | Pass | Pass | Pass |
+
+The expanded runner also checks CSV export, draft deletion, published description edits, external registration, organizer activity, both booking-directory tabs, account deletion, rejected applications and verification recovery. Consult the PR's final browser checks for those outcomes.
+
+## Reproduce on Linux
+
+Use an isolated checkout of this branch. Install Docker, curl, OpenSSL and the Node version in `.nvmrc`. Each invocation creates fresh database and mail containers, random credentials, temporary image storage and four independent role sessions. Containers and temporary storage are removed on exit. The five ports starting at 19463 must be available. Set `COMPAT_PORT` to use another range.
+
+```bash
+npm ci --prefix apps/api
+npm ci --prefix apps/web
+python3 -m venv .local/compat-venv
+source .local/compat-venv/bin/activate
+pip install -r tests/compatibility/requirements.txt
+sudo apt-get update
+sudo apt-get install -y python3-gi-cairo gir1.2-pango-1.0 poppler-utils
+python -m playwright install-deps
+python -m playwright install chrome msedge moz-firefox
+bash tests/compatibility/run.sh chrome
+bash tests/compatibility/run.sh firefox
+bash tests/compatibility/run.sh edge
+```
+
+Optional `CHROME_BIN`, `EDGE_BIN` and `FIREFOX_BIN` select installed vendor executables. The script compiles both apps, migrates/seeds the disposable database and creates demo accounts using the existing opt-in provisioning script. Passwords are generated per run. Keep API/database environment variables confined to this script.
+
+The browser workflow in GitHub Actions runs each product against an independent stack on the same checkout. Download its sanitized text artifacts to see the actual product versions and completed stages. Browser installation follows the current stable channel, so versions can advance between runs.
+
+## Findings and boundaries
+
+No application compatibility defect was established in the core journeys. The runner needed keyboard input for React controlled text fields in release Firefox's BiDi driver. Direct fill changed the DOM without notifying React in that driver. A corrupt one-pixel proof fixture was replaced with a valid PNG. The local host also needed the Cairo GI bridge already specified in the project's Dockerfile and CI. API unit tests subsequently passed 316 tests. Web tests passed 567 with nine existing skips. API and web lint passed.
+
+Unauthenticated session discovery deliberately returns 401. The retry test injects exactly one discovery 503 and requires successful recovery. Route changes can cancel GET requests through AbortController. Diagnostics retain those records and check explicit paths, methods and error codes. Other HTTP failures, console warnings/errors and page exceptions fail the suite. Build output includes the existing large-chunk advisory.
+
+Meeting and external-registration destinations use exact test URLs with local responses. The tests verify the application's navigation without relying on an external meeting provider. Ticket content is parsed with Poppler. The scanner receives a video stream generated from the actual downloaded PDF and runs the released QR decoder and authenticated check-in endpoint. Physical-camera permission prompts, hardware capture and mobile operating-system browsers remain unverified. The local self-signed certificate is accepted explicitly. The API uses development configuration for the disposable account seed and SMTP, with compiled code and production-built web assets.
+
+These results provide evidence toward the 1-point module. A final claim of full browser support still requires the remaining camera checks and a green expanded matrix for the revision being evaluated.
+
+## Short manual check
+
+On the normal local stack, open the same event in Chrome, Firefox and Edge. Use a separate eligible student account per browser. Reserve, open My bookings, download the ticket and inspect its title and attendee. Cancel, reload and confirm the cancelled state. For physical admission, use an event within its check-in window and scan the ticket with a real camera from the owning organizer session. Confirm the first scan succeeds and a repeat retains the original check-in.
