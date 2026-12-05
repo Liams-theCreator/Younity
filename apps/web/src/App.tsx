@@ -1,3 +1,4 @@
+import RouteAccessibility from './auth/RouteAccessibility'
 import AuthProvider from './auth/AuthProvider'
 import AuthRoutes from './auth/AuthRoutes'
 import LogoutButton from './components/LogoutButton'
@@ -24,6 +25,7 @@ export default function App({
 }: AppProps = {}) {
   return (
     <AuthProvider>
+      <RouteAccessibility />
       <LogoutButton />
 
       <AuthRoutes

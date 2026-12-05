@@ -129,7 +129,7 @@ export default function EventFilters({ id, search, categories, onApply }: EventF
               key={name}
               type="button"
               className={styles.filterChip}
-              aria-label={`Remove ${labels[name]} filter: ${value}`}
+              aria-label={`Remove filter: ${labels[name]}: ${value}`}
               onClick={() => {
                 const next = new URLSearchParams(search)
                 next.delete(name)

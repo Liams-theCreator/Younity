@@ -23,6 +23,17 @@ body { margin: 0; min-width: 280px; }
 button, input { font: inherit; }
 a { color: var(--link); }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
+.skip-navigation {
+  position: fixed;
+  inset: 8px auto auto 8px;
+  z-index: 1000;
+  transform: translateY(calc(-100% - 16px));
+  padding: .65rem 1rem;
+  border-radius: .5rem;
+  background: var(--card);
+  color: var(--link);
+}
+.skip-navigation:focus { transform: none; }
 .registration-shell { min-height: 100svh; display: grid; place-items: center; padding: 48px 24px; background: radial-gradient(ellipse at top left, #aee5fd55, transparent 40%), radial-gradient(ellipse at bottom right, #dce1ff66, transparent 45%), var(--page); }
 .registration-frame { width: 100%; max-width: 660px; }
 .registration-student .registration-frame { max-width: 720px; }

@@ -66,17 +66,17 @@ describe('S3-07 proposed discovery contract', () => {
     request.mockImplementation(async input => String(input) === '/api/auth/me'
       ? new Response(null, { status: 401 }) : Response.json(results(1, [{ ...event, imageUrl }])))
     mount()
-    const card = await screen.findByRole('link', { name: event.title })
-    const banner = card.querySelector('img')
+    const card = await screen.findByRole('link', { name: `View event: ${event.title}` })
+    const banner = card.closest('article')!.querySelector('img')
     expect(banner).toHaveAttribute('src', imageUrl)
     fireEvent.error(banner!)
-    expect(card.querySelector('img')).toBeNull()
+    expect(card.closest('article')!.querySelector('img')).toBeNull()
   })
 
   it('browses real routes without authentication or a booking mutation', async () => {
     mount()
-    expect(await screen.findByRole('link', { name: event.title })).toBeVisible()
-    await userEvent.click(screen.getByRole('link', { name: event.title }))
+    expect(await screen.findByRole('link', { name: `View event: ${event.title}` })).toBeVisible()
+    await userEvent.click(screen.getByRole('link', { name: `View event: ${event.title}` }))
     expect(await screen.findByRole('heading', { name: event.title })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Create student account' })).toBeVisible()
     expect(document.body).not.toHaveTextContent(event.onlineUrl)
@@ -86,7 +86,7 @@ describe('S3-07 proposed discovery contract', () => {
 
   it('combines filters, resets pagination, and clears an empty result', async () => {
     mount('/events?page=2')
-    await screen.findByRole('link', { name: event.title })
+    await screen.findByRole('link', { name: `View event: ${event.title}` })
     await userEvent.type(screen.getByLabelText('Keyword'), 'none')
     await userEvent.selectOptions(screen.getByLabelText('Category'), 'ai-data')
     await userEvent.selectOptions(screen.getByLabelText('Format'), 'HYBRID')
@@ -96,13 +96,13 @@ describe('S3-07 proposed discovery contract', () => {
     const params = new URL(url, 'https://example.test').searchParams
     expect(Object.fromEntries(params)).toMatchObject({ q: 'none', category: 'ai-data', format: 'HYBRID', page: '1', pageSize: '12' })
     await userEvent.click(screen.getByRole('button', { name: 'Show all events' }))
-    expect(await screen.findByRole('link', { name: event.title })).toBeVisible()
+    expect(await screen.findByRole('link', { name: `View event: ${event.title}` })).toBeVisible()
     expect(screen.getByLabelText('Keyword')).toHaveValue('')
   })
 
   it('keeps filters during pagination and supports keyboard submission', async () => {
     mount('/events?format=HYBRID')
-    await screen.findByRole('link', { name: event.title })
+    await screen.findByRole('link', { name: `View event: ${event.title}` })
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByText('Page 2')
     expect(request.mock.calls.some(([p]) => String(p).includes('format=HYBRID&page=2'))).toBe(true)
@@ -112,8 +112,8 @@ describe('S3-07 proposed discovery contract', () => {
 
   it('removes an applied filter independently and clears unsent filter changes', async () => {
     mount('/events?q=meetup&format=HYBRID&category=ai-data&page=2')
-    await screen.findByRole('link', { name: event.title })
-    await userEvent.click(screen.getByRole('button', { name: 'Remove Category filter: AI & Data' }))
+    await screen.findByRole('link', { name: `View event: ${event.title}` })
+    await userEvent.click(screen.getByRole('button', { name: 'Remove filter: Category: AI & Data' }))
 
     await screen.findByText('Page 1')
     expect(screen.getByLabelText('Category')).toHaveValue('')
@@ -122,7 +122,7 @@ describe('S3-07 proposed discovery contract', () => {
     expect(request.mock.calls.some(([path]) => String(path).includes('q=meetup&format=HYBRID&page=1'))).toBe(true)
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-    await screen.findByRole('link', { name: event.title })
+    await screen.findByRole('link', { name: `View event: ${event.title}` })
     await userEvent.type(screen.getByLabelText('Keyword'), 'unsent search')
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
@@ -132,7 +132,7 @@ describe('S3-07 proposed discovery contract', () => {
 
   it('ignores city and date filters in a previously shared event URL', async () => {
     mount('/events?city=Rabat&from=2027-01-14&to=2027-01-15')
-    expect(await screen.findByRole('link', { name: event.title })).toBeVisible()
+    expect(await screen.findByRole('link', { name: `View event: ${event.title}` })).toBeVisible()
     expect(screen.queryByLabelText('City')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('From')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('To')).not.toBeInTheDocument()
@@ -155,8 +155,8 @@ describe('S3-07 proposed discovery contract', () => {
     })
 
     mount()
-    const card = await screen.findByRole('link', { name: event.title })
-    expect(within(card).getByText('Registration closed')).toBeVisible()
+    const card = await screen.findByRole('link', { name: `View event: ${event.title}` })
+    expect(within(card.closest('article')!).getByText('Registration closed')).toBeVisible()
     await userEvent.click(card)
     expect(await screen.findByRole('heading', { name: event.title })).toBeVisible()
     expect(screen.getByText('Registration closed')).toBeVisible()
@@ -201,7 +201,7 @@ describe('S3-07 proposed discovery contract', () => {
 
   it('opens discovery on the student dashboard and keeps preference editing on the profile', async () => {
     session = student(); mount('/student/dashboard')
-    expect(await screen.findByRole('link', { name: event.title })).toBeVisible()
+    expect(await screen.findByRole('link', { name: `View event: ${event.title}` })).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Your account' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
 
@@ -209,10 +209,10 @@ describe('S3-07 proposed discovery contract', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Edit profile' }))
     expect(await screen.findByRole('heading', { name: 'Student profile' })).toBeVisible()
     expect(await screen.findByRole('button', { name: 'Save changes' })).toBeVisible()
-    expect(screen.queryByRole('link', { name: event.title })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: `View event: ${event.title}` })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('link', { name: 'Back to events' }))
-    expect(await screen.findByRole('link', { name: event.title })).toBeVisible()
+    expect(await screen.findByRole('link', { name: `View event: ${event.title}` })).toBeVisible()
   })
 
   it('ignores a stale response after filters change', async () => {
@@ -226,7 +226,7 @@ describe('S3-07 proposed discovery contract', () => {
     await userEvent.type(screen.getByLabelText('Keyword'), 'none{Enter}')
     await screen.findByRole('heading', { name: 'No events found' })
     await act(async () => release(Response.json(results())))
-    expect(screen.queryByRole('link', { name: event.title })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: `View event: ${event.title}` })).not.toBeInTheDocument()
   })
 
   it('offers database categories when the event list fails, then retries the list', async () => {
@@ -240,7 +240,7 @@ describe('S3-07 proposed discovery contract', () => {
     const option = await screen.findByRole('option', { name: category.name })
     expect(option).toHaveValue(category.slug)
     fail = false; await userEvent.click(retry)
-    expect(await screen.findByRole('link', { name: event.title })).toBeVisible()
+    expect(await screen.findByRole('link', { name: `View event: ${event.title}` })).toBeVisible()
   })
 })
 
@@ -277,7 +277,7 @@ describe('S3-07 response validation', () => {
     request.mockImplementation(async input => String(input) === '/api/auth/me'
       ? new Response(null, { status: 401 }) : Response.json(results(1, [{ ...event, availability: 'FULL' }])))
     mount()
-    const card = (await screen.findByRole('link', { name: event.title })).closest('li')!
+    const card = (await screen.findByRole('link', { name: `View event: ${event.title}` })).closest('li')!
     expect(within(card).getByText(/Full/)).toBeVisible()
   })
 })
