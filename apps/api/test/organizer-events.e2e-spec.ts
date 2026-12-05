@@ -111,6 +111,9 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
     try {
       if (prisma) {
         const events = { createdById: { in: userIds } };
+        await prisma.notification.deleteMany({
+          where: { OR: [{ event: events }, { userId: { in: userIds } }] },
+        });
         await prisma.eventRegistration.deleteMany({ where: { event: events } });
         await prisma.eventCategory.deleteMany({ where: { event: events } });
         await prisma.event.deleteMany({ where: events });

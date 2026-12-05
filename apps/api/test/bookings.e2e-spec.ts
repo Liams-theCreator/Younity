@@ -128,6 +128,7 @@ describe('Bookings with PostgreSQL and real JWT guards', () => {
     vi.restoreAllMocks();
     if (!prisma) return;
     const where = { createdById: { in: userIds } };
+    await prisma.notification.deleteMany({ where: { event: where } });
     await prisma.eventRegistration.deleteMany({ where: { event: where } });
     await prisma.event.deleteMany({ where });
   });
