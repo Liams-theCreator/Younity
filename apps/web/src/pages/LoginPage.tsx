@@ -1,3 +1,4 @@
+import { accountSuspendedMessage } from '../auth/model'
 import { Link, Navigate } from 'react-router'
 import AuthPageLayout from '../components/AuthPageLayout'
 import layoutStyles from '../components/AuthPageLayout.module.css'
@@ -71,6 +72,10 @@ export default function LoginPage() {
                       <Link to="/verify-email">Resend verification email</Link>
                     </div>
                   )}
+
+                {auth.status === 'anonymous' && auth.reason === 'account-suspended' && (
+                  <p className={styles.notice} role="alert">{accountSuspendedMessage}</p>
+                )}
 
                 {auth.status === 'error' && (
                   <div className={styles.notice}>

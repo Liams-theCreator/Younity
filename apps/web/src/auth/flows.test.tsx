@@ -475,40 +475,57 @@ describe("AUTH-05 frontend journeys", () => {
     ).toBeInTheDocument();
   });
 
-  it("clears protected content and explains expiry on 401", async () => {
-    session = student;
+  it.each([
+    [401, "Your session expired. Please sign in again."],
+    [
+      403,
+      "Your account has been deactivated. Contact an administrator if you think this is a mistake.",
+    ],
+  ])(
+    "clears protected content and explains revoked access on %s",
+    async (status, message) => {
+      session = student;
+      if (status === 403) {
+        const fallback = request.getMockImplementation()!;
+        request.mockImplementation((input, options) =>
+          input === "/api/private"
+            ? Promise.resolve(
+                Response.json({ code: "ACCOUNT_SUSPENDED" }, { status }),
+              )
+            : fallback(input, options),
+        );
+      }
 
-    render(
-      <MemoryRouter initialEntries={["/student/profile"]}>
-        <AuthProvider>
-          <LogoutButton />
-          <ExpiryProbe />
+      render(
+        <MemoryRouter initialEntries={["/student/profile"]}>
+          <AuthProvider>
+            <LogoutButton />
+            <ExpiryProbe />
 
-          <AuthRoutes pendingPage={<h1>Pending</h1>} />
-        </AuthProvider>
-      </MemoryRouter>,
-    );
+            <AuthRoutes pendingPage={<h1>Pending</h1>} />
+          </AuthProvider>
+        </MemoryRouter>,
+      );
 
-    await screen.findByRole("heading", {
-      name: "Student profile",
-    });
-
-    await userEvent.click(
-      screen.getByRole("button", {
-        name: "Protected request",
-      }),
-    );
-
-    expect(
-      await screen.findByText("Your session expired. Please sign in again."),
-    ).toBeInTheDocument();
-
-    expect(
-      screen.queryByRole("heading", {
+      await screen.findByRole("heading", {
         name: "Student profile",
-      }),
-    ).not.toBeInTheDocument();
-  });
+      });
+
+      await userEvent.click(
+        screen.getByRole("button", {
+          name: "Protected request",
+        }),
+      );
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+
+      expect(
+        screen.queryByRole("heading", {
+          name: "Student profile",
+        }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("locks duplicate login submissions", async () => {
     const original = request.getMockImplementation()!;

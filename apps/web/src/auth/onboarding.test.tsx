@@ -130,7 +130,7 @@ describe('onboarding routing and approval acknowledgment', () => {
     ).toBeVisible()
   })
 
-  it('shows submission status without opening the editor for an organizer with no application', async () => {
+  it('lets an organizer without an application start their first draft', async () => {
     complete = false
     status = 'PENDING'
 
@@ -142,8 +142,12 @@ describe('onboarding routing and approval acknowledgment', () => {
       }),
     ).toBeVisible()
 
-    expect(screen.getByText('Your application hasn’t entered review yet.')).toBeVisible()
+    expect(screen.getByText(/Your application hasn’t entered review yet/)).toBeVisible()
     expect(request.mock.calls.some(([url]) => url === '/api/organizer-applications/draft')).toBe(false)
+    await userEvent.click(screen.getByRole('link', { name: 'Complete organizer application' }))
+    expect(await screen.findByRole('heading', { name: 'Complete your organizer application' })).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Submit application' })).toBeDisabled()
+    expect(request).toHaveBeenCalledWith('/api/organizer-applications/draft', expect.anything())
   })
 
   it('routes completed corrections by review status and displays real feedback', async () => {

@@ -10,14 +10,15 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  border: 1px solid var(--admin-border, #dce4ef);
   border-radius: 9px;
-  padding: 4px;
-  background: #f1f4fa;
+  padding: 3px;
+  background: #edf2fb;
 }
 
 .page .filters button {
   border-color: transparent;
-  padding: 6px 10px;
+  padding: 6px 12px;
   background: transparent;
   box-shadow: none;
 }
@@ -108,12 +109,12 @@
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   align-items: start;
   gap: 20px;
-  padding: 18px 20px;
+  padding: 22px 24px;
 }
 
 .details h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 17px;
   color: #17243d;
 }
 

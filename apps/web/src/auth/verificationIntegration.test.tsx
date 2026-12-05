@@ -66,6 +66,21 @@ describe("verification integration with shared authentication", () => {
     ).toHaveValue("");
   });
 
+  it("shows the deactivation notice when a suspended organizer refreshes a protected page", async () => {
+    request.mockImplementation(async () =>
+      Response.json({ code: "ACCOUNT_SUSPENDED" }, { status: 403 }),
+    );
+    mount("/organizer/");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your account has been deactivated.",
+    );
+    expect(
+      screen.getByRole("form", { name: "Sign in to Younity" }),
+    ).toBeVisible();
+    expect(screen.queryByText("Retry session check")).not.toBeInTheDocument();
+  });
+
   it.each(["STUDENT", "ORGANIZER"] as const)(
     "verifies then signs in a %s without treating verification as login or approval",
     async (role) => {

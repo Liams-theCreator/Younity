@@ -85,10 +85,9 @@ function ApplicationDetail({ id, service }: { id: string; service?: ApplicationR
 
   return (
     <main className={`${styles.page} ${styles.detailPage}`}>
-      <div className={styles.breadcrumb}><Link className={styles.back} to={`/admin/applications${search}`}><AdminIcon name="arrow_back" />Back to applications</Link><span>/</span><span>Application details</span></div>
+      <div className={styles.breadcrumb}><Link className={styles.back} to={`/admin/applications${search}`}><AdminIcon name="arrow_back" />Back to applications</Link></div>
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>Organizer verification</p>
           <h1 ref={title} tabIndex={-1}>Application review</h1>
           <p className={styles.detailId}>Application ID: {id}</p>
         </div>
@@ -106,7 +105,7 @@ function ApplicationDetail({ id, service }: { id: string; service?: ApplicationR
                 <div className={styles.panel}>
                   <div className={styles.organizationHeading}>
                     <span className={styles.detailAvatar} aria-hidden="true">{application.orgName.slice(0, 2).toUpperCase()}</span>
-                    <div><p className={styles.eyebrow}>Organization application</p><h2>{application.orgName}</h2><ReviewStatus status={application.status} /></div>
+                    <div><h2>{application.orgName}</h2><ReviewStatus status={application.status} /></div>
                   </div>
                   <h3 className={styles.sectionTitle}><AdminIcon name="business" />Organization information</h3>
                   <dl className={styles.facts}>
