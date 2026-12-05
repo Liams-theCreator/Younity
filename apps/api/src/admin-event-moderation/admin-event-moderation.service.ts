@@ -11,6 +11,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { MailService } from '../auth/mail/mail.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { NotificationType } from '../generated/prisma/enums.js';
+import { NotificationDeliveryService } from '../notifications/notification-delivery.service.js';
+import type { NotificationDelivery } from '../notifications/notifications.types.js';
 
 const eventSummarySelect = {
   id: true,
@@ -100,6 +102,9 @@ export class AdminEventModerationService {
 
     @Inject(NotificationsService)
     private readonly notifications: NotificationsService,
+
+    @Inject(NotificationDeliveryService)
+    private readonly delivery: NotificationDeliveryService,
   ) {}
 
   async list(): Promise<ModerationEventSummary[]> {
@@ -128,7 +133,9 @@ export class AdminEventModerationService {
       );
     }
 
-    const event = await this.prisma.$transaction(async (tx) => {
+    const { event, deliveries } = await this.prisma.$transaction(async (tx) => {
+      const deliveries: NotificationDelivery[] = [];
+
       // Lock the event to prevent concurrent booking and removal.
       await tx.$queryRaw`SELECT id FROM events WHERE id = ${id}::uuid FOR UPDATE`;
 
@@ -168,7 +175,7 @@ export class AdminEventModerationService {
       });
 
       // Notify the organizer.
-      await this.notifications.create(
+      const organizerNotification = await this.notifications.create(
         {
           userId: removed.organization.owner.id,
           type: NotificationType.EVENT_CANCELLED,
@@ -180,9 +187,14 @@ export class AdminEventModerationService {
         tx,
       );
 
+      deliveries.push({
+        notificationId: organizerNotification.id,
+        userId: organizerNotification.userId,
+      });
+
       // Notify confirmed students.
       for (const registration of registrations) {
-        await this.notifications.create(
+        const studentNotification = await this.notifications.create(
           {
             userId: registration.studentId,
             type: NotificationType.EVENT_CANCELLED,
@@ -193,10 +205,21 @@ export class AdminEventModerationService {
           },
           tx,
         );
+
+        deliveries.push({
+          notificationId: studentNotification.id,
+          userId: studentNotification.userId,
+        });
       }
 
-      return removed;
+      return {
+        event: removed,
+        deliveries,
+      };
     });
+
+    // Publish notifications only after the transaction commits.
+    this.delivery.publish(deliveries);
 
     // Preserve the existing email behavior after commit.
     let emailDelivery: 'SENT' | 'FAILED' = 'SENT';

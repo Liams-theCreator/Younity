@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminEventModerationService } from './admin-event-moderation.service.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
+import type { NotificationDeliveryService } from '../notifications/notification-delivery.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { MailService } from '../auth/mail/mail.service.js';
 import { NotificationType } from '../generated/prisma/enums.js';
@@ -59,22 +60,35 @@ function harness() {
   };
 
   const notifications = {
-    create: vi.fn().mockResolvedValue({
-      id: 'notification-1',
-    }),
+    create: vi.fn().mockImplementation(async (input) => ({
+      id: `notification-${input.userId}`,
+      userId: input.userId,
+    })),
   };
 
   const mail = {
     sendEventRemovalEmail: vi.fn().mockResolvedValue(undefined),
   };
 
+  const delivery = {
+    publish: vi.fn(),
+  };
+
   const service = new AdminEventModerationService(
     prisma as unknown as PrismaService,
     mail as unknown as MailService,
     notifications as unknown as NotificationsService,
+    delivery as unknown as NotificationDeliveryService,
   );
 
-  return { service, prisma, tx, mail, notifications };
+  return {
+    service,
+    prisma,
+    tx,
+    mail,
+    notifications,
+    delivery,
+  };
 }
 
 describe('AdminEventModerationService', () => {
@@ -141,6 +155,7 @@ describe('AdminEventModerationService', () => {
     const result = await h.service.remove(eventId, adminId, 'Policy violation');
     expect(h.tx.event.update).toHaveBeenCalledOnce();
     expect(result.emailDelivery).toBe('FAILED');
+    expect(h.delivery.publish).toHaveBeenCalledOnce();
   });
 
   it('rejects a repeated removal without sending a second email', async () => {
@@ -186,6 +201,16 @@ describe('AdminEventModerationService', () => {
       }),
       h.tx,
     );
+    expect(h.delivery.publish).toHaveBeenCalledExactlyOnceWith([
+      {
+        notificationId: `notification-${ownerId}`,
+        userId: ownerId,
+      },
+      {
+        notificationId: `notification-${studentId}`,
+        userId: studentId,
+      },
+    ]);
   });
 
   it('does not create notifications for an already removed event', async () => {
@@ -209,6 +234,7 @@ describe('AdminEventModerationService', () => {
 
     expect(h.notifications.create).not.toHaveBeenCalled();
     expect(h.mail.sendEventRemovalEmail).not.toHaveBeenCalled();
+    expect(h.delivery.publish).not.toHaveBeenCalled();
   });
 
   it('rejects removal when notification persistence fails', async () => {
@@ -220,6 +246,25 @@ describe('AdminEventModerationService', () => {
       h.service.remove(eventId, adminId, 'Policy violation'),
     ).rejects.toThrow('Notification persistence failed');
 
+    expect(h.mail.sendEventRemovalEmail).not.toHaveBeenCalled();
+  });
+  it('does not publish notifications when the transaction fails to commit', async () => {
+    const error = new Error('Transaction commit failed');
+
+    h.prisma.$transaction.mockImplementation(async (callback) => {
+      await callback(h.tx);
+
+      expect(h.notifications.create).toHaveBeenCalledTimes(2);
+      expect(h.delivery.publish).not.toHaveBeenCalled();
+
+      throw error;
+    });
+
+    await expect(
+      h.service.remove(eventId, adminId, 'Policy violation'),
+    ).rejects.toBe(error);
+
+    expect(h.delivery.publish).not.toHaveBeenCalled();
     expect(h.mail.sendEventRemovalEmail).not.toHaveBeenCalled();
   });
 });
