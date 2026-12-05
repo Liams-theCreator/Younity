@@ -8,6 +8,7 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { MailService } from '../auth/mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { EventImagesService } from '../event-images/event-images.service.js';
 import { OrganizerEventsService } from './organizer-events.service.js';
 
 describe('OrganizerEventsService', () => {
@@ -54,6 +55,7 @@ describe('OrganizerEventsService', () => {
     service = new OrganizerEventsService(
       prisma as unknown as PrismaService,
       mail as unknown as MailService,
+      { filenameFromUrl: vi.fn(), assertAttachable: vi.fn(), cleanupReplaced: vi.fn() } as unknown as EventImagesService,
     );
     prisma.organization.findFirst.mockResolvedValue({ id: 'organization' });
     prisma.event.findFirst.mockResolvedValue(eventFixture);
@@ -317,7 +319,7 @@ describe('OrganizerEventsService', () => {
       };
       expect(tx.event.findFirst).toHaveBeenCalledWith({
         where: { id: 'event', ...ownership, removedAt: null },
-        select: { status: true },
+        select: { status: true, imageUrl: true },
       });
       expect(tx.eventCategory.deleteMany).toHaveBeenCalledWith({
         where: { eventId: 'event' },

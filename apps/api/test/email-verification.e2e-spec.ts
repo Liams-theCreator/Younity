@@ -210,11 +210,38 @@ describe('registration and email verification with PostgreSQL', () => {
     await readProof(draftProof.id).expect(404);
     await readProof(originalProof.id).expect(200);
 
+    const stranger = await prisma.user.create({ data: {
+      email: `proof-organizer-${randomUUID()}@example.test`, firstName: 'Other', lastName: 'Organizer',
+      role: 'ORGANIZER', status: 'PENDING', emailVerifiedAt: new Date(), passwordHash: 'proof-owner-fixture',
+    } });
+    ids.push(stranger.id);
+    const strangerCookie = `access_token=${await jwt.signAsync({ sub: stranger.id })}`;
+    await request(app.getHttpServer()).get('/api/organizer-applications/draft').set('Cookie', strangerCookie).expect(200)
+      .expect(({ body }) => expect(body.draft).toBeNull());
+    await request(app.getHttpServer()).patch('/api/organizer-applications/draft').set('Cookie', strangerCookie)
+      .send({ removeProof: true, draftOwnerId: created.body.id }).expect(400);
+    await request(app.getHttpServer()).patch('/api/organizer-applications/draft').set('Cookie', strangerCookie)
+      .send({ removeProof: true }).expect(200);
+    expect(await prisma.organizerProof.findUnique({ where: { id: String(draftProof.id) } })).not.toBeNull();
+
+    await request(app.getHttpServer()).patch('/api/organizer-applications/draft').set('Cookie', organizerCookie)
+      .send({ removeProof: true }).expect(200)
+      .expect(({ body }) => expect(body.draft).not.toHaveProperty('proof'));
+    expect(await prisma.organizerProof.findUnique({ where: { id: String(draftProof.id) } })).toBeNull();
+    await readProof(originalProof.id).expect(200);
+
+    await request(app.getHttpServer()).patch('/api/organizer-applications/draft').set('Cookie', organizerCookie)
+      .attach('proof', Buffer.from('not a PDF'), 'invalid.pdf').expect(400);
+    const reattached = await request(app.getHttpServer()).patch('/api/organizer-applications/draft').set('Cookie', organizerCookie)
+      .attach('proof', replacement, 'updated-affiliation.pdf').expect(200);
+    const submittedProof = reattached.body.draft.proof;
     await request(app.getHttpServer()).post('/api/organizer-applications/submit').set('Cookie', organizerCookie).expect(201);
     expect((await review()).body).toMatchObject({ id: applicationId, revision: 2, status: 'PENDING',
-      organization: { academicPosition: 'Faculty Advisor', proof: draftProof } });
+      organization: { academicPosition: 'Faculty Advisor', proof: submittedProof } });
     await readProof(originalProof.id).expect(404);
-    const download = await request(app.getHttpServer()).get(proofRoute(draftProof.id)).query({ download: 1 })
+    await request(app.getHttpServer()).get(proofRoute(submittedProof.id)).expect(401);
+    await request(app.getHttpServer()).get(proofRoute(submittedProof.id)).set('Cookie', organizerCookie).expect(403);
+    const download = await request(app.getHttpServer()).get(proofRoute(submittedProof.id)).query({ download: 1 })
       .set('Cookie', adminCookie).buffer(true)
       .parse((res, done) => {
         const chunks: Buffer[] = [];
@@ -224,6 +251,17 @@ describe('registration and email verification with PostgreSQL', () => {
       .expect('Content-Type', 'application/pdf')
       .expect('Content-Disposition', /^attachment; filename="updated-affiliation\.pdf"/).expect(200);
     expect(download.body).toEqual(replacement);
+
+    await request(app.getHttpServer()).post(`/api/admin/applications/${applicationId}/request-changes`)
+      .set('Cookie', adminCookie).send({ reason: 'Submit without a proof if it is unavailable.', expectedRevision: 2 }).expect(201);
+    await request(app.getHttpServer()).patch('/api/organizer-applications/draft').set('Cookie', organizerCookie)
+      .send({ removeProof: true }).expect(200);
+    await readProof(submittedProof.id).expect(200);
+    await request(app.getHttpServer()).post('/api/organizer-applications/submit').set('Cookie', organizerCookie).expect(201);
+    await readProof(submittedProof.id).expect(404);
+    const withoutProof = await review();
+    expect(withoutProof.body.organization.proofUrl).toBeNull();
+    expect(withoutProof.body.organization.proof ?? null).toBeNull();
   });
 
   it('returns the stored expiry privately, suppresses resends for the whole link lifetime and serializes two tabs at expiry', async () => {

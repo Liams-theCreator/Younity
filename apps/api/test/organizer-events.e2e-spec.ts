@@ -1,3 +1,6 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -14,6 +17,8 @@ import { OrganizerEventsService } from '../src/organizer-events/organizer-events
 describe('Organizer events with PostgreSQL and real JWT guards', () => {
   const mail = { sendEventUpdateEmail: vi.fn() };
   let app: INestApplication;
+  let imageDirectory: string;
+  const previousImageDirectory = process.env.EVENT_IMAGE_DIRECTORY;
   let prisma: PrismaService;
   let ownerId: string;
   let cookie: string;
@@ -55,6 +60,8 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
       );
     }
     process.env.DATABASE_URL = url;
+    imageDirectory = await mkdtemp(join(tmpdir(), 'younity-cover-e2e-'));
+    process.env.EVENT_IMAGE_DIRECTORY = imageDirectory;
     const module = await Test.createTestingModule({
       imports: [AppModule],
     })
@@ -110,6 +117,7 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
   afterAll(async () => {
     try {
       if (prisma) {
+        await prisma.managedEventImage.deleteMany({ where: { ownerId: { in: userIds } } });
         const events = { createdById: { in: userIds } };
         await prisma.eventRegistration.deleteMany({ where: { event: events } });
         await prisma.eventCategory.deleteMany({ where: { event: events } });
@@ -125,6 +133,9 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
       }
     } finally {
       await app?.close();
+      if (imageDirectory) await rm(imageDirectory, { recursive: true, force: true });
+      if (previousImageDirectory === undefined) delete process.env.EVENT_IMAGE_DIRECTORY;
+      else process.env.EVENT_IMAGE_DIRECTORY = previousImageDirectory;
     }
   });
 
@@ -1154,4 +1165,73 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
       }
     },
   );
+
+  it('keeps referenced and foreign covers and cleans up successful replacements and removals', async () => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=', 'base64');
+    const upload = async () => {
+      const result = await request(app.getHttpServer()).post('/api/organizer-event-images')
+        .set('Cookie', cookie).attach('file', png, { filename: 'cover.png', contentType: 'image/png' }).expect(201);
+      const url = String(result.body.url);
+      return { url, path: new URL(url).pathname };
+    };
+    const first = await upload();
+    const replacement = await upload();
+    await request(app.getHttpServer()).get(first.path).expect(200).expect('Content-Type', 'image/png');
+    await request(app.getHttpServer()).delete(first.path).set('Cookie', otherCookie).expect(404);
+    await request(app.getHttpServer()).post('/api/organizer-events').set('Cookie', otherCookie)
+      .send({ ...base, categoryIds, imageUrl: first.url }).expect(400);
+
+    const draft = await createDraft({ imageUrl: first.url });
+    const shared = await createDraft({ imageUrl: first.url });
+    await request(app.getHttpServer()).delete(first.path).set('Cookie', cookie).expect(409);
+    const patch = (id: string, body: object) => request(app.getHttpServer()).patch(path(id)).set('Cookie', cookie).send(body);
+    await patch(draft.body.id, { imageUrl: replacement.url, endDate: base.startDate }).expect(400);
+    expect(await prisma.event.findUnique({ where: { id: draft.body.id } })).toMatchObject({ imageUrl: first.url });
+    await request(app.getHttpServer()).get(first.path).expect(200);
+    const saved = await patch(draft.body.id, { imageUrl: replacement.url }).expect(200);
+    expect(saved.body.imageUrl).toBe(replacement.url);
+    await request(app.getHttpServer()).get(first.path).expect(200);
+    await request(app.getHttpServer()).delete(path(shared.body.id)).set('Cookie', cookie).expect(204);
+    await request(app.getHttpServer()).get(first.path).expect(404);
+    const removed = await patch(draft.body.id, { imageUrl: null }).expect(200);
+    expect(removed.body.imageUrl).toBeNull();
+    await request(app.getHttpServer()).get(replacement.path).expect(404);
+    await patch(draft.body.id, { imageUrl: replacement.url }).expect(400);
+
+    const liveCover = await upload();
+    const published = await request(app.getHttpServer()).post('/api/organizer-events/publish').set('Cookie', cookie)
+      .send({ ...base, categoryIds, imageUrl: liveCover.url }).expect(201);
+    await patch(published.body.id, { imageUrl: null }).expect(200);
+    await request(app.getHttpServer()).get(liveCover.path).expect(404);
+
+    const contested = await upload();
+    const [attachment, deletion] = await Promise.all([
+      request(app.getHttpServer()).post('/api/organizer-events').set('Cookie', cookie)
+        .send({ ...base, categoryIds, imageUrl: contested.url }),
+      request(app.getHttpServer()).delete(contested.path).set('Cookie', cookie),
+    ]);
+    if (attachment.status === 201) {
+      expect(deletion.status).toBe(409);
+      await request(app.getHttpServer()).get(contested.path).expect(200);
+    } else {
+      expect([attachment.status, deletion.status]).toEqual([400, 204]);
+      await request(app.getHttpServer()).get(contested.path).expect(404);
+    }
+
+    const orphan = await upload();
+    await request(app.getHttpServer()).delete(orphan.path).set('Cookie', cookie).expect(204);
+    await request(app.getHttpServer()).delete(orphan.path).set('Cookie', cookie).expect(204);
+    await request(app.getHttpServer()).get(orphan.path).expect(404);
+  });
+
+  it('keeps an unregistered legacy upload on disk when its reference is cleared', async () => {
+    const filename = `${randomUUID()}.png`;
+    const imagePath = `/api/organizer-event-images/${filename}`;
+    await writeFile(join(imageDirectory, filename), 'legacy fixture');
+    const draft = await createDraft({ imageUrl: `https://localhost:8443${imagePath}` });
+    await request(app.getHttpServer()).patch(path(draft.body.id)).set('Cookie', cookie).send({ imageUrl: null }).expect(200);
+    await request(app.getHttpServer()).delete(imagePath).set('Cookie', cookie).expect(404);
+    await request(app.getHttpServer()).get(imagePath).expect(200);
+  });
+
 });

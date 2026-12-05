@@ -396,6 +396,7 @@ model OrganizerApplicationDraft {
   representativeFullName String?           @map("representative_full_name") @db.VarChar(255)
   academicPosition       String?           @map("academic_position") @db.VarChar(255)
   phoneNumber            String?           @map("phone_number") @db.VarChar(255)
+  proofRemoved           Boolean             @default(false) @map("proof_removed")
   proofUrl               String?           @map("proof_url") @db.VarChar(512)
   updatedAt              DateTime          @updatedAt @map("updated_at") @db.Timestamp(6)
 
@@ -480,4 +481,12 @@ model StudentFriendship {
   @@unique([firstId, secondId])
   @@index([secondId])
   @@map("student_friendships")
+}
+
+model ManagedEventImage {
+  filename  String    @id @db.VarChar(41)
+  ownerId   String    @map("owner_id") @db.Uuid
+  removedAt DateTime? @map("removed_at") @db.Timestamp(6)
+
+  @@map("managed_event_images")
 }
