@@ -4,6 +4,38 @@ NestJS, TypeScript ES modules, Prisma 7, and PostgreSQL. The API includes
 authentication, email verification, student preferences and administrator
 application reads. See the sections below for contracts and integration status.
 
+## External scripts for organizer event drafts
+
+From `apps/api`, set `DATABASE_URL` to the intended local PostgreSQL database, apply
+the migrations, and issue a key using the organizer's user UUID. Issuance prints
+JSON with a revocation ID and a one-time secret. Use the ID to revoke the key.
+
+```sh
+npm run db:migrate:deploy
+npm run prisma:generate
+npm run --silent draft-key -- issue <organizer-uuid>
+npm run --silent draft-key -- revoke <key-uuid>
+```
+
+In the following example, replace the placeholder with the issued secret and trust
+the local Caddy CA. Swagger at `https://localhost:8443/api/docs` includes all five
+operations under **Public event drafts**. Select **Authorize** and enter the secret
+for `draftKey` to try them.
+
+```sh
+curl 'https://localhost:8443/api/v1/event-drafts' -H 'X-API-Key: <YOUR_API_KEY>'
+```
+
+Use GET or POST on the collection and GET, PUT or DELETE on an individual draft
+UUID. POST creates a dashboard draft. PUT requires all six core creation fields
+and clears omitted optional values to `null` and omitted categories to `[]`.
+The organizer can review, edit and publish the saved event in the existing dashboard.
+
+All five operations share 60 requests per verified key in a 60-second window
+starting with the first request. On 429, wait for the `Retry-After` interval
+before retrying. Invalid or revoked keys receive 401. A valid key whose owner
+loses organizer eligibility receives 403.
+
 ## Organizer event drafts and publishing
 
 These routes require an active, email-verified ORGANIZER session with one approved

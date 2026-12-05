@@ -188,7 +188,7 @@ function EventCard({ draft, view, service, open }: {
           </Link>
         )}
         {service.deleteEvent && isDraft && (
-          <button type="button" aria-label={`Delete ${name}`} onClick={() => open('delete', draft)}>
+          <button type="button" aria-label={`Delete event: ${name}`} onClick={() => open('delete', draft)}>
             Delete event
           </button>
         )}

@@ -1,3 +1,4 @@
+import RouteAccessibility from './auth/RouteAccessibility'
 import StudentPresenceProvider from './student/StudentPresenceProvider'
 import AuthProvider from './auth/AuthProvider'
 import AuthRoutes from './auth/AuthRoutes'
@@ -25,6 +26,7 @@ export default function App({
 }: AppProps = {}) {
   return (
     <AuthProvider>
+      <RouteAccessibility />
       <StudentPresenceProvider>
         <LogoutButton />
 

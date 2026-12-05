@@ -48,17 +48,17 @@ export default function RegistrationDeadlinePicker({ value, max, required, disab
         id="event-registrationDeadline"
         className={styles.deadlineTrigger}
         disabled={disabled}
-        aria-labelledby="registration-deadline-label"
+        aria-labelledby="registration-deadline-label registration-deadline-value registration-deadline-action"
         aria-expanded={open}
         aria-controls={open ? 'registration-deadline-calendar' : undefined}
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? 'registration-deadline-value registration-deadline-error' : 'registration-deadline-value'}
+        aria-describedby={error ? 'registration-deadline-error' : undefined}
         data-selected={Boolean(displayed)}
         onClick={() => setOpen(!open)}
       >
         <EventIcon name="calendar_month" />
         <span id="registration-deadline-value">{displayed ?? 'Choose a date'}</span>
-        <span className={styles.deadlineAction} aria-hidden="true">
+        {' '}<span className={styles.deadlineAction} id="registration-deadline-action">
           {open ? 'Close calendar' : displayed ? 'Change date' : 'Open calendar'}
           <EventIcon name={open ? 'expand_less' : 'expand_more'} />
         </span>

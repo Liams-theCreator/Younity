@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { EventIcon, EventState } from '../events/EventUi'
 import { EventUiError, formatLabels, type EventServices } from '../events/model'
 import { useEventResource } from '../events/useEventResource'
+import OrganizerApiAccessDialog from './OrganizerApiAccessDialog'
 import styles from './OrganizerDashboardPage.module.css'
 import headerStyles from '../events/reference-event.module.css'
 
@@ -23,6 +24,8 @@ function scheduleText(start: string, end: string) {
 
 export default function OrganizerDashboardPage({ service }: { service: EventServices }) {
   const { user, requestProtected } = useAuth()
+  const [apiAccessOpen, setApiAccessOpen] = useState(false)
+  const apiAccessButton = useRef<HTMLButtonElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const load = useCallback(async (signal: AbortSignal) => {
     if (!service.dashboard) throw new EventUiError('unavailable')
@@ -53,10 +56,18 @@ export default function OrganizerDashboardPage({ service }: { service: EventServ
             </div>
             <p className={headerStyles.introduction}>Welcome back, <strong>{data?.organizerName || user?.email}</strong>. Here’s what’s happening with your campus events.</p>
           </div>
-          <Link className={headerStyles.headerLink} to="/organizer/events/new">
-            <EventIcon name="add" /> Create event
-          </Link>
+          <div className={styles.headerActions}>
+            <Link to="/organizer/events/new">
+              <EventIcon name="add" /> Create event
+            </Link>
+            <button ref={apiAccessButton} type="button" aria-haspopup="dialog"
+              onClick={() => setApiAccessOpen(true)}>API access</button>
+          </div>
         </header>
+        {apiAccessOpen && <OrganizerApiAccessDialog onClose={() => {
+          setApiAccessOpen(false)
+          apiAccessButton.current?.focus()
+        }} />}
         <main>
         <section className={styles.metrics} aria-label="Organization overview" aria-busy={resource.loading}>
           {metrics.map(metric => (
