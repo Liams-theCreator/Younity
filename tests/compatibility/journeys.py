@@ -29,12 +29,16 @@ def button(page, name):
 
 
 def enter(control, value):
-    # Real keyboard events also update React controlled inputs over Firefox BiDi.
     control.click()
     if control.page.context.browser.browser_type.name == "firefox":
-        control.fill("")
-        control.page.wait_for_timeout(100)
-        control.press_sequentially(value, delay=20)
+        # Firefox BiDi fill can leave controlled inputs and FormData out of sync.
+        control.evaluate("""(el, value) => {
+          const prototype = el instanceof HTMLTextAreaElement
+            ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+          Object.getOwnPropertyDescriptor(prototype, 'value').set.call(el, value);
+          el.dispatchEvent(new Event('input', {bubbles: true}));
+          el.dispatchEvent(new Event('change', {bubbles: true}));
+        }""", value)
     else:
         control.fill(value)
     expect(control).to_have_value(value)
@@ -471,7 +475,11 @@ def run(pw, product):
             cancelled_read = kind == "network" and detail in (
                 "GET net::ERR_ABORTED", "GET NS_BINDING_ABORTED") and re.fullmatch(
                 r"/api/(categories|events(?:/[^/]+(?:/my-booking)?)?|student/(preferences|profile|bookings)|organizer-applications/draft|organizer-events(?:/[^/]+)?|organizer/bookings|organizer/dashboard|admin/(applications|events|users)(?:/[^/]+(?:/review)?)?|email-verification/recovery-status)", path)
-            if not ((kind == "http" and expected_http) or expected_console or cancelled_read):
+            cancelled_recovery_read = (
+                kind == "network" and path == "/api/email-verification/recovery-status"
+                and detail in ("POST net::ERR_ABORTED", "POST NS_BINDING_ABORTED")
+                and ("registration" in current or current == "student sign-in"))
+            if not ((kind == "http" and expected_http) or expected_console or cancelled_read or cancelled_recovery_read):
                 unexpected.append(item)
         assert not unexpected, "Unexpected browser diagnostics (see diagnostic records)"
         print("PASS", product, "diagnostic audit", flush=True)

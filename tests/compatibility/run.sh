@@ -18,12 +18,15 @@ for port in range(int(sys.argv[1]), int(sys.argv[1]) + 5):
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         listener.bind(("127.0.0.1", port))
 PORTS
+git rev-parse HEAD
+uname -srmo
+node --version
 tmp=$(mktemp -d)
 export EVENT_IMAGE_DIRECTORY="$tmp/images"
 prefix="younity-compat-$$"
 api_pid=
 cleanup() {
-  if [[ -n "$api_pid" ]]; then kill "$api_pid" 2>/dev/null || true; fi
+  if [[ -n "$api_pid" ]]; then kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true; fi
   for file in "$tmp"/*.cid; do
     [[ -s "$file" ]] && docker rm -fv "$(cat "$file")" >/dev/null 2>&1 || true
   done
