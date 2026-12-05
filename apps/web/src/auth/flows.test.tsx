@@ -500,8 +500,17 @@ describe('AUTH-05 frontend journeys', () => {
     ).toBeInTheDocument()
   })
 
-  it('clears protected content and explains expiry on 401', async () => {
+  it.each([
+    [401, 'Your session expired. Please sign in again.'],
+    [403, 'Your account has been deactivated. Contact an administrator if you think this is a mistake.'],
+  ])('clears protected content and explains revoked access on %s', async (status, message) => {
     session = student
+    if (status === 403) {
+      const fallback = request.getMockImplementation()!
+      request.mockImplementation((input, options) => input === '/api/private'
+        ? Promise.resolve(Response.json({ code: 'ACCOUNT_SUSPENDED' }, { status }))
+        : fallback(input, options))
+    }
 
     render(
       <MemoryRouter
@@ -531,9 +540,7 @@ describe('AUTH-05 frontend journeys', () => {
     )
 
     expect(
-      await screen.findByText(
-        'Your session expired. Please sign in again.',
-      ),
+      await screen.findByText(message),
     ).toBeInTheDocument()
 
     expect(

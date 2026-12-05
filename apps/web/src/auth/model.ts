@@ -43,14 +43,18 @@ type LoginErrorCode =
   | 'EMAIL_NOT_VERIFIED'
   | 'INVALID_CREDENTIALS'
   | 'ACCOUNT_UNAVAILABLE'
+  | 'ACCOUNT_SUSPENDED'
   | 'NETWORK_ERROR'
   | 'SERVICE_UNAVAILABLE'
   | 'SESSION_NOT_ESTABLISHED'
+
+export const accountSuspendedMessage = 'Your account has been deactivated. Contact an administrator if you think this is a mistake.'
 
 const loginMessages: Record<LoginErrorCode, string> = {
   EMAIL_NOT_VERIFIED:
     'Verify your email before signing in. You can request another verification email.',
   INVALID_CREDENTIALS: 'Email or password is incorrect.',
+  ACCOUNT_SUSPENDED: accountSuspendedMessage,
   ACCOUNT_UNAVAILABLE: 'Your account cannot sign in. Please contact support.',
   NETWORK_ERROR: 'Unable to connect. Check your connection and try again.',
   SERVICE_UNAVAILABLE:

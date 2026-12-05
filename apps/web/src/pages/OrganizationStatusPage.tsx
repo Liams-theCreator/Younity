@@ -57,11 +57,16 @@ export default function OrganizationStatusPage() {
       <AuthPageLayout variant="organizerPending">
         <section className={layoutStyles.card}>
           <h1 className={layoutStyles.title}>Organizer application status</h1>
-          <p className={layoutStyles.subtitle}>Your application hasn’t entered review yet.</p>
+          <p className={layoutStyles.subtitle}>Your application hasn’t entered review yet. Complete and submit it to request organizer approval.</p>
           {updateControl}
           <button className={styles.refresh} type="button" onClick={() => { void refreshSession() }}>
             <ReferenceIcon name="refresh" /> Check status again
           </button>
+          <div className={styles.actions}>
+            <Link className={styles.primary} to="/organizer/application">
+              <ReferenceIcon name="edit_note" /> Complete organizer application
+            </Link>
+          </div>
         </section>
       </AuthPageLayout>
     )
