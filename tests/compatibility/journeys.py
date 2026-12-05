@@ -451,9 +451,10 @@ def run(pw, product):
             expect(activity.get_by_role("listitem").filter(has_text=physical_title)).to_contain_text("Confirmed")
             expect(activity.get_by_role("listitem").filter(has_text=title)).to_contain_text("Cancelled")
             org.get_by_role("link", name="View booking directory").click()
-            expect(org.get_by_text(physical_title, exact=True)).to_be_visible()
+            org.wait_for_url("**/organizer/bookings")
+            expect(org.get_by_role("cell", name=physical_title, exact=True)).to_be_visible()
             org.get_by_role("tab", name="Cancelled", exact=True).click()
-            expect(org.get_by_text(title, exact=True)).to_be_visible()
+            expect(org.get_by_role("cell", name=title, exact=True)).to_be_visible()
             step("physical ticket", ticket, student, physical_title, pdf)
             step("scan actual ticket and detect repeat", check_in, org, physical_title, pdf)
             step("admin removal, public visibility and booking history", moderation,
