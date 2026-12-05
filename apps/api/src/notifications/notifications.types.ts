@@ -8,3 +8,8 @@ export interface CreateNotificationInput {
   eventId?: string;
   organizationId?: string;
 }
+
+export interface NotificationDelivery {
+  notificationId: string;
+  userId: string;
+}
