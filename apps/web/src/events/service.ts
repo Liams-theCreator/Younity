@@ -269,6 +269,16 @@ export const organizerEventService: EventServices = {
     if (!safeImageUrl(url) || url.length > organizerEventRules.urlMaxLength) throw new EventUiError('unavailable')
     return { url }
   },
+  async removeBannerUpload(url, context) {
+    const path = new URL(url).pathname
+    const prefix = '/api/organizer-event-images/'
+    const filename = path.slice(prefix.length)
+    if (!path.startsWith(prefix) || !/^[\da-f-]{36}\.(png|jpg|webp)$/.test(filename)) {
+      throw new EventUiError('validation')
+    }
+    const result = await response(`${prefix}${encodeURIComponent(filename)}`, context, { method: 'DELETE' }, true)
+    if (result.status !== 204) throw new EventUiError('unavailable')
+  },
   async categories(context) {
     // Public catalog supplied by the discovery branch. No fixed category IDs.
     const data = record(await json(await response('/api/categories', context)))
