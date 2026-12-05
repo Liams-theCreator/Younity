@@ -2,7 +2,7 @@
 
 Issue #46 targets the additional-browser minor module in ft_transcendence v21.2 §IV.2. §III.2 also requires the latest stable Chrome and a clean JavaScript console.
 
-The application under test is main revision `febf789ed7c994d65f7f53b85f73d5e97cb3d4c9`. This branch adds acceptance tooling and evidence. PR #54 remains open and has no overlapping files with this change. Open PRs #56 and #57 are outside this released revision. Their eventual merges require affected journeys to be rerun.
+The application source under test is main revision `febf789ed7c994d65f7f53b85f73d5e97cb3d4c9`. This branch adds acceptance tooling and evidence. Its commits leave application source identical to that revision. Each run prints its full checkout SHA, OS, Node version and browser version. PR #54 remains open and has no overlapping files with this change. Open PRs #56 and #57 are outside this released revision. Their eventual merges require affected journeys to be rerun.
 
 ## Recorded local evidence
 
@@ -22,7 +22,7 @@ Tests ran against the production Vite bundle, compiled Nest API, isolated Postgr
 | Admin removal, public disappearance and retained removed booking | Pass | Pass | Pass |
 | Admin account names, deactivation, reactivation and role change | Pass | Pass | Pass |
 
-The expanded runner also checks CSV export, draft deletion, published description edits, external registration, organizer activity, both booking-directory tabs, account deletion, rejected applications and verification recovery. Consult the PR's final browser checks for those outcomes.
+The expanded runner also checks CSV export, draft deletion, published description edits, external registration, organizer activity, both booking-directory tabs, account deletion, rejected applications and verification recovery. The current automated result is published in the three browser jobs on [PR #59](https://github.com/Liams-theCreator/Younity/pull/59/checks). Each artifact records its checkout SHA and product version. All three jobs must pass on the same PR head before using that run as release evidence.
 
 ## Reproduce on Linux
 
@@ -64,3 +64,16 @@ These results provide evidence toward the 1-point module. A final claim of full 
 ## Short manual check
 
 On the normal local stack, open the same event in Chrome, Firefox and Edge. Use a separate eligible student account per browser. Reserve, open My bookings, download the ticket and inspect its title and attendee. Cancel, reload and confirm the cancelled state. For physical admission, use an event within its check-in window and scan the ticket with a real camera from the owning organizer session. Confirm the first scan succeeds and a repeat retains the original check-in.
+
+## CI acceptance
+
+The browser matrix includes the expanded journeys above and fails for unexpected diagnostics.
+Standard API, web and startup jobs also run on the PR. CI checks execute against the PR merge
+revision. The application source matches the recorded main revision because this PR changes
+only tests, workflow configuration and this document.
+
+The browser suite deliberately records cancelled reads caused by navigation. Expected
+cancellations include only GETs on the enumerated API resource paths and the read-only POST
+verification recovery-status request. All booking, review, publication, upload and removal
+writes must complete successfully. A final green CI run is reproducible evidence for the
+automated matrix. The manual hardware and Firefox keyboard gaps above remain explicit.
