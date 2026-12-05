@@ -110,15 +110,19 @@ def student_setup(page, email, password, organization):
     page.wait_for_url("**/events")
     go(page, "/student/profile")
     enter(page.get_by_label("First name", exact=True), "Taylor")
-    button(page, "Save name").click()
-    expect(page.get_by_text("Name saved.", exact=True)).to_be_visible()
-    choice = page.locator('input[type=checkbox]').nth(2)
+    button(page.get_by_role("region", name="Personal details"), "Save changes").click()
+    expect(page.get_by_role("region", name="Personal details").get_by_role("status")).to_contain_text("Name saved.")
+    sections = page.get_by_role("navigation", name="Student profile sections")
+    sections.get_by_role("link", name="Discovery", exact=True).click()
+    discovery_panel = page.get_by_role("region", name="Discovery preferences")
+    choice = discovery_panel.get_by_role("checkbox").nth(2)
     choice.locator("..").click()
-    button(page, "Save changes").click()
-    expect(button(page, "Save changes")).to_be_disabled()
+    button(discovery_panel, "Save changes").click()
+    expect(discovery_panel.get_by_text("Preferences saved.", exact=True)).to_be_visible()
     page.reload()
-    expect(page.get_by_label("First name", exact=True)).to_have_value("Taylor")
     expect(choice).to_be_checked()
+    sections.get_by_role("link", name="Profile", exact=True).click()
+    expect(page.get_by_label("First name", exact=True)).to_have_value("Taylor")
 
 
 def decision(admin, org, value, proof):
@@ -481,7 +485,7 @@ def run(pw, product):
                 (path == "/api/events" and "503" in detail and current.startswith("discovery")))
             cancelled_read = kind == "network" and detail in (
                 "GET net::ERR_ABORTED", "GET NS_BINDING_ABORTED") and re.fullmatch(
-                r"/api/(auth/me|categories|events(?:/[^/]+(?:/my-booking)?)?|student/(preferences|profile|bookings)|organizer-applications/draft|organizer-events(?:/[^/]+)?|organizer/bookings|organizer/dashboard|admin/(applications|events|users)(?:/[^/]+(?:/review)?)?|email-verification/recovery-status)", path)
+                r"/api/(auth/me|categories|events(?:/[^/]+(?:/my-booking)?)?|student/(preferences|profile|bookings|social/(avatar|friends|presence))|organizer-applications/draft|organizer-events(?:/[^/]+)?|organizer/bookings|organizer/dashboard|admin/(applications|events|users)(?:/[^/]+(?:/review)?)?|email-verification/recovery-status)", path)
             cancelled_recovery_read = (
                 kind == "network" and path == "/api/email-verification/recovery-status"
                 and detail in ("POST net::ERR_ABORTED", "POST NS_BINDING_ABORTED")
