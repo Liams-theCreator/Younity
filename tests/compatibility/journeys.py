@@ -37,7 +37,7 @@ def enter(control, value):
         control.press_sequentially(value, delay=20)
     else:
         control.fill(value)
-    assert control.input_value() == value, "Typed field did not retain its value"
+    expect(control).to_have_value(value)
 
 
 def go(page, path):
@@ -215,14 +215,14 @@ def workspace(org, visitor, title, prefix, external):
     go(org, "/organizer/events")
     button(org, "Delete " + prefix + " unused draft").click()
     button(org, "Delete draft").click()
-    expect(org.get_by_role("heading", name="Draft deleted")).to_be_visible()
+    expect(org.get_by_text("Draft deleted", exact=True)).to_be_visible()
     org.reload()
     expect(org.get_by_role("heading", name="No drafts in progress", exact=False)).to_be_visible()
     go(org, "/organizer/events?view=published")
     org.get_by_role("link", name="Edit " + title, exact=True).click()
     enter(org.get_by_label("Description", exact=False), "Updated campus workshop.")
     button(org, "Save changes from action dock").click()
-    expect(org.get_by_role("heading", name="Event updated")).to_be_visible()
+    expect(org.get_by_text("Event updated", exact=True)).to_be_visible()
     go(visitor, "/events/" + external)
     link = visitor.get_by_role("link", name="Open external registration (new tab)")
     with visitor.expect_popup() as popup:
@@ -491,5 +491,8 @@ if __name__ == "__main__":
                 run(playwright, browser_name)
             except Exception as error:
                 # Playwright traces can contain filled passwords or verification URLs.
-                print("FAIL", browser_name, type(error).__name__, "at the last incomplete stage", flush=True)
+                import traceback
+                frames = traceback.extract_tb(error.__traceback__)
+                site = next((frame for frame in reversed(frames) if frame.filename == __file__), frames[-1])
+                print("FAIL", browser_name, type(error).__name__, site.name, "line", site.lineno, flush=True)
                 raise SystemExit(1) from None
