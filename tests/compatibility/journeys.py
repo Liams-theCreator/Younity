@@ -483,6 +483,8 @@ def run(pw, product):
                 and ("registration" in current or current == "student sign-in"))
             if not ((kind == "http" and expected_http) or expected_console or cancelled_read or cancelled_recovery_read):
                 unexpected.append(item)
+        for item in unexpected:
+            print("::error::Unexpected diagnostic " + " | ".join(item), flush=True)
         assert not unexpected, "Unexpected browser diagnostics (see diagnostic records)"
         print("PASS", product, "diagnostic audit", flush=True)
     finally:
@@ -504,5 +506,6 @@ if __name__ == "__main__":
                 import traceback
                 frames = traceback.extract_tb(error.__traceback__)
                 site = next((frame for frame in reversed(frames) if frame.filename == __file__), frames[-1])
+                print("::error::" + browser_name + " " + type(error).__name__ + " in " + site.name + " line " + str(site.lineno), flush=True)
                 print("FAIL", browser_name, type(error).__name__, site.name, "line", site.lineno, flush=True)
                 raise SystemExit(1) from None
