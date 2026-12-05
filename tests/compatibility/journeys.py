@@ -46,6 +46,7 @@ def enter(control, value):
 
 def go(page, path):
     page.goto(BASE + path)
+    page.evaluate("document.fonts.ready")
 
 
 def login(page, email, password):
@@ -81,6 +82,7 @@ def register(page, role, email, password, organization):
     page.locator("#acceptedPolicies").check()
     page.locator('button[type=submit]').click()
     page.wait_for_url("**/verify-email*")
+    page.wait_for_load_state("networkidle")
     for _ in range(30):
         with urlopen(MAIL + "/api/v1/search?query=" + quote("to:" + email), timeout=4) as response:
             messages = json.load(response)["messages"]
@@ -455,7 +457,7 @@ def run(pw, product):
             step("admin removal, public visibility and booking history", moderation,
                  admin, visitor, student, physical_title)
         step("admin user management", users, admin, email)
-        go(org, "/organizer/")
+        stage = "organizer registration and rejection"
         # Register a separate applicant for the terminal rejection branch.
         org.context.clear_cookies()
         rejected = org_name + " second"
