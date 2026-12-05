@@ -4,9 +4,9 @@ import { Reflector } from '@nestjs/core';
 import {
   UserRole,
   UserStatus,
-  VerificationStatus,
 } from '../../generated/prisma/enums.js';
 import type { AuthenticatedUser } from '../types/authenticated-user.type.js';
+import { isApprovedOrganizer } from '../organizer-access.js';
 import { ROLES_KEY } from '../decorators/roles.decorator.js';
 
 @Injectable()
@@ -41,13 +41,8 @@ export class RolesGuard implements CanActivate {
     if (user.status === UserStatus.SUSPENDED) return false;
     if (user.role === UserRole.STUDENT && user.status !== UserStatus.ACTIVE)
       return false;
-    const approvedOrganizer =
-      user.status === UserStatus.ACTIVE &&
-      user.ownedOrganizations.length === 1 &&
-      user.ownedOrganizations[0]?.verificationStatus ===
-        VerificationStatus.APPROVED;
     const effectiveRole =
-      user.role === UserRole.ORGANIZER && !approvedOrganizer
+      user.role === UserRole.ORGANIZER && !isApprovedOrganizer(user)
         ? UserRole.STUDENT
         : user.role;
     return requiredRoles.includes(effectiveRole);
