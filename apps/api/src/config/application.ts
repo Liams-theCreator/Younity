@@ -35,6 +35,10 @@ export function configureApplication(
     .setDescription('Campus events and opportunities API')
     .setVersion('0.1.0')
     .addCookieAuth('access_token')
+    .addApiKey({
+      type: 'apiKey', in: 'header', name: 'X-API-Key',
+      description: 'From apps/api, issue with `npm run draft-key -- issue <organizer-uuid>`. Send the returned secret in this header. Revoke by ID with `npm run draft-key -- revoke <key-uuid>`.',
+    }, 'draftKey')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

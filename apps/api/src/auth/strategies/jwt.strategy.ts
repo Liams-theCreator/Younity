@@ -66,7 +66,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     }
 
     if (user.status === UserStatus.SUSPENDED) {
-      throw new ForbiddenException('Account suspended');
+      throw new ForbiddenException({ code: 'ACCOUNT_SUSPENDED', message: 'Account suspended' });
     }
 
     if (!user.emailVerifiedAt) {

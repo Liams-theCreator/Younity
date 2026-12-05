@@ -34,7 +34,11 @@ it('loads the live moderation collection when an admin opens Events in the defau
     id: 'admin', email: 'admin@example.test', role: 'ADMIN', status: 'ACTIVE', organization: null,
   })).mockResolvedValueOnce(Response.json([]))
   render(<MemoryRouter initialEntries={['/admin/events']}><App /></MemoryRouter>)
-  expect(await screen.findByRole('heading', { name: 'Event moderation' })).toBeVisible()
+  const title = await screen.findByRole('heading', { name: 'Event moderation' })
+  expect(document.title).toBe('Event moderation | Younity')
+  screen.getByRole('button', { name: 'Skip to main content' }).focus()
+  await userEvent.keyboard('{Enter}')
+  expect(title).toHaveFocus()
   expect(await screen.findByText('No events available for review')).toBeVisible()
   expect(apiRequest).toHaveBeenCalledTimes(2)
   expect(apiRequest).toHaveBeenCalledWith('/api/admin/events', expect.objectContaining({
@@ -66,7 +70,12 @@ describe('S4-05 protected pages', () => {
     if (role === 'STUDENT') vi.mocked(apiRequest).mockResolvedValueOnce(Response.json({ items: [] }))
     render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
 
-    expect(await screen.findByRole('heading', { name: heading, level: 1 })).toBeVisible()
+    const title = await screen.findByRole('heading', { name: heading, level: 1 })
+    expect(title).toBeVisible()
+    expect(document.title).toBe(`${heading} | Younity`)
+    screen.getByRole('button', { name: 'Skip to main content' }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(title).toHaveFocus()
     if (role === 'STUDENT') expect(await screen.findByText('No bookings yet.')).toBeVisible()
     expect(apiRequest).toHaveBeenCalledTimes(role === 'STUDENT' ? 2 : 1)
     expect(apiRequest).toHaveBeenCalledWith('/api/auth/me', expect.anything())

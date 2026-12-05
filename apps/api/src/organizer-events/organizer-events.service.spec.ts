@@ -309,22 +309,23 @@ describe('OrganizerEventsService', () => {
         },
       );
       expect(tx.$queryRaw).toHaveBeenCalledWith(
-        ['SELECT id FROM events WHERE id = ', '::uuid FOR UPDATE'],
+        ['SELECT id FROM events WHERE id = ', '::uuid AND created_by_id = ', "::uuid AND status = 'DRAFT' AND removed_at IS NULL FOR UPDATE"],
         'event',
+        'owner',
       );
       const ownership = {
         createdById: 'owner',
         organization: { ownerId: 'owner', verificationStatus: 'APPROVED' },
       };
       expect(tx.event.findFirst).toHaveBeenCalledWith({
-        where: { id: 'event', ...ownership },
+        where: { id: 'event', ...ownership, removedAt: null },
         select: { status: true, imageUrl: true },
       });
       expect(tx.eventCategory.deleteMany).toHaveBeenCalledWith({
         where: { eventId: 'event' },
       });
       expect(tx.event.delete).toHaveBeenCalledWith({
-        where: { id: 'event', ...ownership, status: 'DRAFT' },
+        where: { id: 'event', ...ownership, status: 'DRAFT', removedAt: null },
       });
       expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
         tx.event.findFirst.mock.invocationCallOrder[0]!,

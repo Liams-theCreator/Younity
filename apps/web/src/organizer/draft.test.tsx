@@ -202,8 +202,9 @@ describe('organizer draft frontend integration', () => {
     expect(button).toBeDisabled()
     expect(name).toBeDisabled()
     release()
-    expect(await screen.findByRole('alert')).toBeVisible()
-    expect(screen.getByRole('alert')).toHaveFocus()
+    const alert = await screen.findByRole('alert')
+    expect(alert).toBeVisible()
+    await waitFor(() => expect(alert).toHaveFocus())
     expect(name).toHaveValue('Updated Club')
     saveGate = null
     saveStatus = 200

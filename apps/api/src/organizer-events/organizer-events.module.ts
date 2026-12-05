@@ -10,5 +10,6 @@ import { PrismaModule } from '../prisma/prisma.module.js';
   imports: [AuthModule, PrismaModule, MailModule, EventImagesModule],
   controllers: [OrganizerEventsController],
   providers: [OrganizerEventsService],
+  exports: [OrganizerEventsService],
 })
 export class OrganizerEventsModule {}

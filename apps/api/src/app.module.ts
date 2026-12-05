@@ -16,6 +16,7 @@ import { OrganizerApplicationsModule } from './organizer-applications/organizer-
 import { AdminModule } from './admin/admin.module.js';
 import { EventsModule } from './events/events.module.js';
 import { OrganizerEventsModule } from './organizer-events/organizer-events.module.js';
+import { PublicApiModule } from './public-api/public-api.module.js';
 import { TicketsModule } from './tickets/tickets.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
 
@@ -35,6 +36,7 @@ import { BookingsModule } from './bookings/bookings.module.js';
     OrganizerApplicationsModule,
     AdminModule,
     OrganizerEventsModule,
+    PublicApiModule,
     EventsModule,
     BookingsModule,
     TicketsModule,

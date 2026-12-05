@@ -28,6 +28,7 @@
     "db:seed": "prisma db seed --config ./prisma7.config.ts",
     "db:status": "prisma migrate status --config ./prisma7.config.ts",
     "db:setup": "npm run db:migrate:deploy && npm run db:seed",
+    "draft-key": "tsx prisma/draft-key.ts",
     "db:demo-accounts": "tsx prisma/create-demo-accounts.ts"
   },
   "dependencies": {

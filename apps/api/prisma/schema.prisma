@@ -144,8 +144,23 @@ model User {
   organizationFollows   OrganizationFollow[]      @relation("OrganizationFollowFollowerId")
   emailverifyTokens     EmailVerificationToken[]
   organizerApplicationDraft OrganizerApplicationDraft?
+  organizerApiKeys          OrganizerApiKey[]
 
   @@map("users")
+}
+
+model OrganizerApiKey {
+  id            String    @id @default(uuid()) @db.Uuid
+  organizerId   String    @map("organizer_id") @db.Uuid
+  keyHash       String    @unique @map("key_hash") @db.Char(64)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
+  windowEndsAt  DateTime? @map("window_ends_at") @db.Timestamptz(6)
+  requestCount  Int       @default(0) @map("request_count")
+  organizer     User      @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+
+  @@index([organizerId])
+  @@map("organizer_api_keys")
 }
 
 model EmailVerificationToken {
