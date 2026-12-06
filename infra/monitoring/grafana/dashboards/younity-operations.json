@@ -1,0 +1,180 @@
+{
+  "uid": "younity-operations",
+  "title": "Younity Operations",
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "API availability",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "younity-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Down",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Up",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"younity-api\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "younity-prometheus"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Requests per minute",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "younity-prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 9,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqpm"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(younity_http_requests_total{job=\"younity-api\"}[$__rate_interval])) * 60 or 0 * (up{job=\"younity-api\"} == 1)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "younity-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "5xx responses per minute",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "younity-prometheus"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 0,
+        "w": 9,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqpm"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(younity_http_requests_total{job=\"younity-api\",status_code=~\"5[0-9][0-9]\"}[$__rate_interval])) * 60 or 0 * (up{job=\"younity-api\"} == 1)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "younity-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "p95 response time",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "younity-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(younity_http_request_duration_seconds_bucket{job=\"younity-api\"}[$__rate_interval])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "younity-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "PostgreSQL connections",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "younity-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "pg_stat_database_numbackends{job=\"younity-postgres\",datname!=\"\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "younity-prometheus"
+          },
+          "legendFormat": "{{datname}}"
+        }
+      ]
+    }
+  ]
+}
