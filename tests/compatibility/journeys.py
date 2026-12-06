@@ -30,6 +30,12 @@ def button(page, name):
     return page.get_by_role("button", name=name, exact=True)
 
 
+def collapse_organizer_sidebar(page):
+    collapse = button(page, "Collapse sidebar")
+    if collapse.is_visible():
+        collapse.click()
+
+
 def enter(control, value):
     control.click()
     if control.page.context.browser.browser_type.name == "firefox":
@@ -167,9 +173,7 @@ def organization_setup(page, admin, org, email, password):
 
 def create_event(page, title):
     go(page, "/organizer/events/new")
-    collapse_sidebar = button(page, "Collapse sidebar")
-    if collapse_sidebar.is_visible():
-        collapse_sidebar.click()
+    collapse_organizer_sidebar(page)
     enter(page.get_by_label("Event Title", exact=False), title)
     enter(page.get_by_label("Description", exact=False), "Browser compatibility workshop.")
     picker = page.get_by_role("checkbox", name="AI and Data", exact=True)
@@ -461,6 +465,7 @@ def run(pw, product):
             expect(activity.get_by_role("listitem").filter(has_text=title)).to_contain_text("Cancelled")
             org.get_by_role("link", name="View booking directory").click()
             org.wait_for_url("**/organizer/bookings")
+            collapse_organizer_sidebar(org)
             expect(org.get_by_role("cell", name=physical_title, exact=True)).to_be_visible()
             org.get_by_role("tab", name="Cancelled", exact=True).click()
             expect(org.get_by_role("cell", name=title, exact=True)).to_be_visible()
