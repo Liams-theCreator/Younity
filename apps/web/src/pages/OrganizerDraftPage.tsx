@@ -6,7 +6,7 @@ import MoroccanPhoneInput from '../components/MoroccanPhoneInput'
 import OrganizerProofField from '../components/OrganizerProofField'
 import { RegistrationLayout } from '../components/RegistrationForm'
 import RegistrationSelect from '../components/RegistrationSelect'
-import { proofSelectionError } from '../organizer/proof'
+import { proofContentError, proofSelectionError } from '../organizer/proof'
 import {
   organizationTypeLabels,
   organizationTypes,
@@ -66,6 +66,7 @@ function DraftEditor({
   const [snapshot, setSnapshot] = useState<DraftSnapshot | null>(null)
   const [values, setValues] = useState<DraftValues>({ ...emptyDraft })
   const [proof, setProof] = useState<File | null>(null)
+  const [removeProof, setRemoveProof] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(true)
@@ -88,6 +89,7 @@ function DraftEditor({
         setSnapshot(saved)
         setValues(saved.values)
         setProof(null)
+        setRemoveProof(false)
         setNeedsReload(false)
       },
       (cause) => {
@@ -152,7 +154,7 @@ function DraftEditor({
       return
     }
 
-    if (!Object.keys(changes).length && !proof) return
+    if (!Object.keys(changes).length && !proof && !removeProof) return
 
     mutationLock.current = true
     operation.current?.abort()
@@ -162,10 +164,14 @@ function DraftEditor({
     setPending('save')
 
     try {
+      if (proof) {
+        const invalid = await proofContentError(proof)
+        if (invalid) throw new DraftError(invalid)
+      }
       const saved = await requestDraft(
         requestProtected,
         controller.signal,
-        changes,
+        removeProof ? { ...changes, removeProof: true } : changes,
         proof ?? undefined,
       )
 
@@ -174,6 +180,7 @@ function DraftEditor({
       setSnapshot(saved)
       setValues(saved.values)
       setProof(null)
+      setRemoveProof(false)
       setNotice('Draft saved.')
     } catch (cause) {
       if (!controller.signal.aborted) {
@@ -191,7 +198,7 @@ function DraftEditor({
 
   const dirty =
     snapshot !== null &&
-    (proof !== null || Object.keys(values).some((field) => {
+    (proof !== null || removeProof || Object.keys(values).some((field) => {
       const key = field as keyof DraftValues
       return values[key].trim() !== snapshot.values[key].trim()
     }))
@@ -366,17 +373,22 @@ function DraftEditor({
               />
 
               <section className="organizer-draft-proof" aria-labelledby="draft-proof-title">
-                <h2 id="draft-proof-title">Proof of affiliation &amp; authorization</h2>
+                <h2 id="draft-proof-title">Proof document (optional)</h2>
                 <OrganizerProofField
                   file={proof}
-                  savedName={snapshot.proof?.name}
+                  savedName={removeProof ? undefined : snapshot.proof?.name}
+                  onRemoveSaved={() => { setRemoveProof(true); setNotice(''); setError('') }}
                   disabled={pending !== null || needsReload || !snapshot.canEdit}
                   onChange={(file) => {
                     setProof(file)
+                    if (file) setRemoveProof(false)
                     setError('')
                     setNotice('')
                   }}
                 />
+                {removeProof && (
+                  <p>Proof will be removed when you save. <button type="button" onClick={() => setRemoveProof(false)}>Undo removal</button></p>
+                )}
               </section>
 
               {snapshot.canEdit && (
@@ -418,6 +430,7 @@ function DraftEditor({
             </p>
           )}
 
+          {proof && pending === 'save' && <progress aria-label="Proof document upload progress" />}
           {pending && (
             <p role="status">
               {pending === 'save'

@@ -1,4 +1,4 @@
-import { IsUrl, IsOptional, IsPhoneNumber, IsEnum, IsString, IsNotEmpty, MaxLength} from 'class-validator'
+import { IsBoolean, IsUrl, IsOptional, IsPhoneNumber, IsEnum, IsString, IsNotEmpty, MaxLength} from 'class-validator'
 import { Transform } from 'class-transformer';
 import { OrganizationType } from '../../generated/prisma/enums.js';
 
@@ -42,5 +42,9 @@ export class SaveOrganizerDraftDto {
   	@MaxLength(512)
 	@IsUrl({ protocols: ['http', 'https'], require_protocol: true })
 	proofUrl?: string | null;
+
+	@IsOptional()
+	@IsBoolean()
+	removeProof?: boolean;
 };
 

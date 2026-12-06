@@ -3,16 +3,18 @@ import { proofAccept, proofSelectionError } from '../organizer/proof'
 import ReferenceIcon from './ReferenceIcon'
 
 export default function OrganizerProofField({
-  file, onChange, savedName, disabled,
+  file, onChange, savedName, disabled, onRemoveSaved, contentError,
 }: {
   file: File | null
   onChange: (file: File | null) => void
   savedName?: string
   disabled?: boolean
+  onRemoveSaved?: () => void
+  contentError?: string
 }) {
   const input = useRef<HTMLInputElement>(null)
   const hint = useId()
-  const error = proofSelectionError(file)
+  const error = proofSelectionError(file) || contentError
 
   function select(next: File | undefined) {
     if (!next || disabled) return
@@ -36,7 +38,7 @@ export default function OrganizerProofField({
       }}
     >
       <span className="document-icon"><ReferenceIcon name="upload_file" /></span>
-      <p>Drop Faculty Endorsement, Department Authorization, or Official Mandate Letter here</p>
+      <p>Drop an affiliation or authorization document here</p>
       <p className="document-browse-line">
         or{' '}
         <button className="document-browse" type="button" disabled={disabled} onClick={() => input.current?.click()}>
@@ -55,7 +57,14 @@ export default function OrganizerProofField({
         onChange={(event) => select(event.currentTarget.files?.[0])}
       />
       <p className="document-note" id={hint}>PDF, PNG, or JPEG up to 10 MB.</p>
-      {savedName && <p className="document-note">Saved proof: {savedName}</p>}
+      {savedName && (
+        <div className="document-selection">
+          <span>Saved proof: {savedName}</span>
+          {onRemoveSaved && !file && (
+            <button className="secondary" type="button" disabled={disabled} onClick={onRemoveSaved}>Remove saved proof</button>
+          )}
+        </div>
+      )}
       {file && (
         <div className="document-selection" aria-live="polite">
           <span>Selected: {file.name}</span>

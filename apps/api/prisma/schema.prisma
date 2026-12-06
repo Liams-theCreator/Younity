@@ -128,6 +128,9 @@ model User {
   createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamp(6)
 
+  studentAvatar         StudentAvatar?
+  studentFriendsFirst   StudentFriendship[] @relation("StudentFriendFirst")
+  studentFriendsSecond  StudentFriendship[] @relation("StudentFriendSecond")
   studentProfile        StudentProfile?           @relation("StudentProfileUserId")
   ownedOrganizations    Organization[]            @relation("OrganizationOwnerId")
   verifiedOrganizations Organization[]            @relation("OrganizationVerifiedById")
@@ -144,8 +147,23 @@ model User {
   organizationFollows   OrganizationFollow[]      @relation("OrganizationFollowFollowerId")
   emailverifyTokens     EmailVerificationToken[]
   organizerApplicationDraft OrganizerApplicationDraft?
+  organizerApiKeys          OrganizerApiKey[]
 
   @@map("users")
+}
+
+model OrganizerApiKey {
+  id            String    @id @default(uuid()) @db.Uuid
+  organizerId   String    @map("organizer_id") @db.Uuid
+  keyHash       String    @unique @map("key_hash") @db.Char(64)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
+  windowEndsAt  DateTime? @map("window_ends_at") @db.Timestamptz(6)
+  requestCount  Int       @default(0) @map("request_count")
+  organizer     User      @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+
+  @@index([organizerId])
+  @@map("organizer_api_keys")
 }
 
 model EmailVerificationToken {
@@ -378,6 +396,7 @@ model OrganizerApplicationDraft {
   representativeFullName String?           @map("representative_full_name") @db.VarChar(255)
   academicPosition       String?           @map("academic_position") @db.VarChar(255)
   phoneNumber            String?           @map("phone_number") @db.VarChar(255)
+  proofRemoved           Boolean             @default(false) @map("proof_removed")
   proofUrl               String?           @map("proof_url") @db.VarChar(512)
   updatedAt              DateTime          @updatedAt @map("updated_at") @db.Timestamp(6)
 
@@ -437,4 +456,37 @@ model DecisionEmail {
 
   @@index([status, nextAttemptAt])
   @@map("decision_emails")
+}
+
+model StudentAvatar {
+  userId    String @id @map("user_id") @db.Uuid
+  version   String @default(uuid()) @db.Uuid
+  mediaType String @map("media_type") @db.VarChar(32)
+  data      Bytes
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("student_avatars")
+}
+
+model StudentFriendship {
+  id         String    @id @default(uuid()) @db.Uuid
+  firstId    String    @map("first_id") @db.Uuid
+  secondId   String    @map("second_id") @db.Uuid
+  sentById   String    @map("sent_by_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamp(6)
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamp(6)
+  first      User      @relation("StudentFriendFirst", fields: [firstId], references: [id], onDelete: Cascade)
+  second     User      @relation("StudentFriendSecond", fields: [secondId], references: [id], onDelete: Cascade)
+
+  @@unique([firstId, secondId])
+  @@index([secondId])
+  @@map("student_friendships")
+}
+
+model ManagedEventImage {
+  filename  String    @id @db.VarChar(41)
+  ownerId   String    @map("owner_id") @db.Uuid
+  removedAt DateTime? @map("removed_at") @db.Timestamp(6)
+
+  @@map("managed_event_images")
 }

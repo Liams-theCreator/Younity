@@ -1,3 +1,4 @@
+import { EventImagesModule } from '../event-images/event-images.module.js';
 import { Module } from '@nestjs/common';
 import { OrganizerEventsService } from './organizer-events.service.js';
 import { OrganizerEventsController } from './organizer-events.controller.js';
@@ -7,8 +8,9 @@ import { PrismaModule } from '../prisma/prisma.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 
 @Module({
-  imports: [AuthModule, PrismaModule, MailModule, NotificationsModule],
+  imports: [AuthModule, PrismaModule, MailModule, EventImagesModule, NotificationsModule],
   controllers: [OrganizerEventsController],
   providers: [OrganizerEventsService],
+  exports: [OrganizerEventsService],
 })
 export class OrganizerEventsModule {}

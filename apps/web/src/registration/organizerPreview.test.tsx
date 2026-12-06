@@ -115,7 +115,7 @@ describe('organizer local registration', () => {
     const zone = screen.getByRole('group', { name: 'Upload affiliation document' })
     for (const target of [
       zone,
-      screen.getByText(/Drop Faculty Endorsement/),
+      screen.getByText(/Drop an affiliation or authorization document/),
       screen.getByText(/PDF, PNG, or JPEG/),
       zone.querySelector('.document-icon')!,
     ]) {

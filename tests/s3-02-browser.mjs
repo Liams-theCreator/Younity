@@ -53,7 +53,7 @@ async function form(title, category, inspectCategories) {
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   const deadline = new Date(start);
   deadline.setUTCDate(deadline.getUTCDate() - 1);
-  const deadlinePicker = page.getByRole('button', { name: 'Registration deadline', exact: true });
+  const deadlinePicker = page.getByRole('button', { name: /^Registration deadline/ });
   await deadlinePicker.click();
   await page.keyboard.press('ArrowLeft');
   await page.locator(`[data-day="${deadline.toISOString().slice(0, 10)}"]`).filter({ visible: true }).last().click();
@@ -112,7 +112,7 @@ try {
   await page.getByLabel('Email Address', { exact: true }).fill(process.env.S302_EMAIL ?? 'organizer@younity.test');
   await page.getByLabel('Password', { exact: true }).fill(process.env.S302_PASSWORD);
   await page.getByRole('button', { name: 'Sign In to Younity', exact: true }).click();
-  await page.waitForURL('**/organizer/dashboard');
+  await page.waitForURL('**/organizer/');
   const session = await (await context.request.get(`${base}/api/auth/me`)).json();
   assert.equal(session.organization.verificationStatus, 'APPROVED');
   assert.equal(session.organization.approvalAcknowledged, true);
@@ -146,11 +146,11 @@ try {
   await page.getByRole('button', { name: 'Add Category', exact: true }).click();
   assert.equal(await page.getByRole('checkbox', { name: category.name, exact: true }).isChecked(), true);
   check('Reopen restores persisted title and category selection', { id });
-  await page.setViewportSize({ width: 390, height: 844 });
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   const editedTitle = `S302 draft edited ${run}`;
   await page.getByLabel('Event Title', { exact: false }).fill(editedTitle);
   assert.equal(await publish().isDisabled(), true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   assert.equal(await page.getByRole('button', { name: 'Publish event from action dock' }).isDisabled(), true);
   await visible('Save your changes before publishing this draft.');
   check('Unsaved existing draft disables both Publish controls at 390px');
@@ -180,7 +180,7 @@ try {
   const failureTitle = `S302 retained failure ${run}`;
   await form(failureTitle, failureCategory);
   const retainedLabels = ['Event Title', 'Description', 'Online event link', 'Capacity (Max attendees)'];
-  const retainedDeadline = await page.getByRole('button', { name: 'Registration deadline', exact: true }).textContent();
+  const retainedDeadline = await page.locator('#registration-deadline-value').textContent();
   const retainedValues = await Promise.all(retainedLabels.map(label => page.getByLabel(label, { exact: false }).inputValue()));
   removedCategory = (await db.query('DELETE FROM categories WHERE id=$1 RETURNING *', [failureCategory.id])).rows[0];
   for (const [intent, button] of [['save', page.getByRole('button', { name: 'Save draft from action dock' })], ['publish', page.getByRole('button', { name: 'Publish event from action dock' })]]) {
@@ -189,8 +189,10 @@ try {
     await page.getByRole('alert').waitFor({ state: 'visible' });
     assert.equal(await page.getByLabel('Event Title', { exact: false }).inputValue(), failureTitle);
     assert.equal(await page.getByLabel('Description', { exact: false }).inputValue(), 'Real S3-02 browser acceptance fixture.');
-    assert.equal(await page.getByLabel(failureCategory.name, { exact: true }).isChecked(), true);
-    assert.equal(await page.getByRole('button', { name: 'Registration deadline', exact: true }).textContent(), retainedDeadline);
+    const selectedCategories = page.locator('#event-categoryIds button[aria-label]');
+    const names = await selectedCategories.evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label')));
+    assert.ok(names.includes(`Remove ${failureCategory.name}`));
+    assert.equal(await page.locator('#registration-deadline-value').textContent(), retainedDeadline);
     assert.deepEqual(await Promise.all(retainedLabels.map(label => page.getByLabel(label, { exact: false }).inputValue())), retainedValues);
     assert.equal((await db.query('SELECT count(*)::int AS count FROM events WHERE title=$1', [failureTitle])).rows[0].count, 0);
     check(`Real backend ${intent} 400 displays feedback and preserves entered values`, { response: failed.body });

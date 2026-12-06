@@ -2,13 +2,13 @@ import { useRegistration } from '../registration/useRegistration'
 import { registrationFieldErrors } from '../registration/errors'
 import { mapOrganizerPayload } from '../registration/payload'
 import type { FormEvent } from 'react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { AccountFields, PolicyAcceptance, RegistrationLayout } from '../components/RegistrationForm'
 import { emptyDraft, validateDraft } from '../registration/model'
 import type { RegistrationDraft, FieldErrors } from '../registration/model'
 import ReferenceIcon from '../components/ReferenceIcon'
 import OrganizerProofField from '../components/OrganizerProofField'
-import { proofSelectionError } from '../organizer/proof'
+import { proofContentError, proofSelectionError } from '../organizer/proof'
 import AlreadyHaveAccount from '../components/AlreadyHaveAccount'
 import {
   OrganizationFields,
@@ -29,6 +29,8 @@ export default function OrganizerRegistration({
   const [acceptedPolicies, setAcceptedPolicies] = useState(false)
   const [organization, setOrganization] = useState<OrganizationDetails>({ ...emptyOrganizationDetails })
   const [proof, setProof] = useState<File | null>(null)
+  const [proofError, setProofError] = useState('')
+  const selection = useRef<File | null>(null)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [organizationErrors, setOrganizationErrors] = useState<
     Partial<Record<keyof OrganizationDetails, string>>
@@ -57,6 +59,12 @@ export default function OrganizerRegistration({
       return
     }
     if (proofSelectionError(proof)) return
+    if (proof) {
+      const invalid = await proofContentError(proof)
+      if (selection.current !== proof) return
+      setProofError(invalid)
+      if (invalid) return
+    }
     const payload = mapOrganizerPayload(account, organization)
     const failure = await submit((signal) => registerOrganizer(payload, signal, undefined, proof ?? undefined), { email: payload.email })
     if (failure) {
@@ -104,15 +112,19 @@ export default function OrganizerRegistration({
                 }}
               />
             </OrganizationFields>
-            <OrganizerSection number={3} title="Proof of affiliation & authorization">
+            <OrganizerSection number={3} title="Proof document (optional)">
               <OrganizerProofField
                 file={proof}
+                contentError={proofError}
                 disabled={isSubmitting || accountCreated}
                 onChange={(file) => {
                   clearError()
+                  setProofError('')
+                  selection.current = file
                   setProof(file)
                 }}
               />
+              {proof && isSubmitting && <progress aria-label="Proof document upload progress" />}
             </OrganizerSection>
             <div
               className="organizer-consent organizer-proof-consent"

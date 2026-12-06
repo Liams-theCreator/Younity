@@ -19,6 +19,7 @@ import {
   MailService,
   type EventUpdateChange,
 } from '../auth/mail/mail.service.js';
+import { EventImagesService } from '../event-images/event-images.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateOrganizerEventDto } from './dto/create-organizer-event.dto.js';
 import { UpdateOrganizerEventDto } from './dto/update-organizer-event.dto.js';
@@ -36,26 +37,19 @@ export class OrganizerEventsService {
     private readonly mail: MailService,
     private readonly notifications: NotificationsService,
     private readonly delivery: NotificationDeliveryService,
-  ) {}
+    private readonly images: EventImagesService,
+  ) { }
 
   async listDrafts(userId: string) {
-    return {
-      drafts: await this.listEvents(userId, { status: EventStatus.DRAFT }),
-    };
+    return { drafts: await this.listEvents(userId, { status: EventStatus.DRAFT }) };
   }
 
   async listPublished(userId: string, view: 'published' | 'past') {
     const now = new Date();
     const status = { in: [EventStatus.PUBLISHED, EventStatus.FULL] };
-    const filter: Prisma.EventWhereInput =
-      view === 'published'
-        ? { status, endDate: { gt: now } }
-        : {
-            OR: [
-              { status: EventStatus.COMPLETED },
-              { status, endDate: { lte: now } },
-            ],
-          };
+    const filter: Prisma.EventWhereInput = view === 'published'
+      ? { status, endDate: { gt: now } }
+      : { OR: [{ status: EventStatus.COMPLETED }, { status, endDate: { lte: now } }] };
     return { events: await this.listEvents(userId, filter, true) };
   }
 
@@ -108,39 +102,42 @@ export class OrganizerEventsService {
       registrationDeadline: event.registrationDeadline?.toISOString() ?? null,
     });
 
-    const { saved, notification } = await this.prisma.$transaction(
-      async (tx) => {
-        const saved = await this.saveEvent(
+    const { saved, notification } = await this.prisma.$transaction(async (tx) => {
+      const saved = await this.saveEvent(
+        userId,
+        event,
+        { status: EventStatus.PUBLISHED },
+        tx,
+      );
+      const notification = await this.notifications.create(
+        {
           userId,
-          event,
-          { status: EventStatus.PUBLISHED },
-          tx,
-        );
-
-        const notification = await this.notifications.create(
-          {
-            userId,
-            type: NotificationType.EVENT_PUBLISHED,
-            title: 'Event published',
-            message: `Your event "${saved.title}" is now published.`,
-            eventId: saved.id,
-            organizationId: saved.organizationId,
-          },
-          tx,
-        );
-
-        return { saved, notification };
-      },
-    );
-
+          type: NotificationType.EVENT_PUBLISHED,
+          title: 'Event published',
+          message: `Your event "${saved.title}" is now published.`,
+          eventId: saved.id,
+          organizationId: saved.organizationId,
+        },
+        tx,
+      );
+      return { saved, notification };
+    });
     this.delivery.publish([
-      {
-        notificationId: notification.id,
-        userId: notification.userId,
-      },
+      { notificationId: notification.id, userId: notification.userId },
     ]);
-
     return saved;
+  }
+
+  private async withCover<T>(
+    userId: string,
+    url: string | null | undefined,
+    write: (tx: Prisma.TransactionClient) => Promise<T>,
+  ) {
+    if (!this.images.filenameFromUrl(url)) return write(this.prisma);
+    return this.prisma.$transaction(async tx => {
+      await this.images.assertAttachable(tx, userId, url);
+      return write(tx);
+    });
   }
 
   private async createEvent(
@@ -150,7 +147,6 @@ export class OrganizerEventsService {
   ) {
     const organization = await this.approvedOrganization(userId);
     const data = this.eventData(dto);
-
     this.validateDates(
       data.startDate!,
       data.endDate!,
@@ -158,10 +154,10 @@ export class OrganizerEventsService {
     );
 
     const categoryIds = await this.validateCategoryIds(dto.categoryIds);
-
-    const { saved, deliveries } = await this.prisma.$transaction(async (tx) => {
-      const deliveries: NotificationDelivery[] = [];
-
+    const { event, deliveries } = await this.prisma.$transaction(async (tx) => {
+      if (this.images.filenameFromUrl(dto.imageUrl)) {
+        await this.images.assertAttachable(tx, userId, dto.imageUrl);
+      }
       const event = await tx.event.create({
         data: {
           ...data,
@@ -180,11 +176,9 @@ export class OrganizerEventsService {
             })),
           },
         },
-        include: {
-          categories: { select: { categoryId: true } },
-        },
+        include: { categories: { select: { categoryId: true } } },
       });
-
+      const deliveries: NotificationDelivery[] = [];
       if (status === EventStatus.PUBLISHED) {
         const notification = await this.notifications.create(
           {
@@ -197,27 +191,48 @@ export class OrganizerEventsService {
           },
           tx,
         );
-
         deliveries.push({
           notificationId: notification.id,
           userId: notification.userId,
         });
       }
-
-      return {
-        saved: this.withCategoryIds(event),
-        deliveries,
-      };
+      return { event, deliveries };
     });
-
     this.delivery.publish(deliveries);
-
-    return saved;
+    return this.withCategoryIds(event);
   }
 
-  async findOne(userId: string, id: string) {
+  findOne(userId: string, id: string) {
+    return this.findOwnedEvent(userId, id, {});
+  }
+
+  findDraft(userId: string, id: string) {
+    return this.findOwnedEvent(userId, id, { status: EventStatus.DRAFT, removedAt: null });
+  }
+
+  async replaceDraft(userId: string, id: string, dto: CreateOrganizerEventDto) {
+    const draft = await this.findDraft(userId, id);
+    const replacement = await this.updateData(draft, {
+      title: dto.title,
+      description: dto.description,
+      format: dto.format,
+      startDate: dto.startDate,
+      endDate: dto.endDate,
+      registrationMode: dto.registrationMode,
+      categoryIds: dto.categoryIds ?? [],
+      location: dto.location ?? null,
+      onlineUrl: dto.onlineUrl ?? null,
+      imageUrl: dto.imageUrl ?? null,
+      registrationDeadline: dto.registrationDeadline ?? null,
+      capacity: dto.capacity ?? null,
+      externalRegistrationUrl: dto.externalRegistrationUrl ?? null,
+    });
+    return this.saveEvent(userId, draft, replacement);
+  }
+
+  private async findOwnedEvent(userId: string, id: string, filter: Prisma.EventWhereInput) {
     const event = await this.prisma.event.findFirst({
-      where: { id, ...this.ownedEvent(userId) },
+      where: { id, ...this.ownedEvent(userId), ...filter },
       include: { categories: { select: { categoryId: true } } },
     });
 
@@ -230,7 +245,6 @@ export class OrganizerEventsService {
 
   async update(userId: string, id: string, dto: UpdateOrganizerEventDto) {
     const event = await this.findOne(userId, id);
-
     if (event.status === EventStatus.PUBLISHED) {
       return this.updatePublished(userId, id, dto);
     }
@@ -241,27 +255,21 @@ export class OrganizerEventsService {
       );
     }
 
-    return this.saveEvent(userId, event, await this.updateData(event, dto));
+    const data = await this.updateData(event, dto);
+    const saved = await this.withCover(userId, dto.imageUrl, tx => this.saveEvent(userId, event, data, tx));
+    if (event.imageUrl !== saved.imageUrl) await this.images.cleanupReplaced(userId, event.imageUrl, saved.imageUrl);
+    return saved;
   }
 
   async deleteDraft(userId: string, id: string): Promise<void> {
-    const notification = await this.prisma.$transaction(
+    const { imageUrl, notification } = await this.prisma.$transaction(
       async (tx) => {
-        await tx.$queryRaw`SELECT id FROM events WHERE id = ${id}::uuid FOR UPDATE`;
-
+        await tx.$queryRaw`SELECT id FROM events WHERE id = ${id}::uuid AND created_by_id = ${userId}::uuid AND status = 'DRAFT' AND removed_at IS NULL FOR UPDATE`;
         const event = await tx.event.findFirst({
-          where: { id, ...this.ownedEvent(userId) },
-          select: {
-            status: true,
-            title: true,
-            organizationId: true,
-          },
+          where: { id, ...this.ownedEvent(userId), removedAt: null },
+          select: { status: true, imageUrl: true, title: true, organizationId: true },
         });
-
-        if (!event) {
-          throw new NotFoundException('Event not found');
-        }
-
+        if (!event) throw new NotFoundException('Event not found');
         if (event.status !== EventStatus.DRAFT) {
           throw new ConflictException('Only draft events can be deleted');
         }
@@ -270,20 +278,11 @@ export class OrganizerEventsService {
           where: { eventId: id },
           data: { eventId: null },
         });
-
-        await tx.eventCategory.deleteMany({
-          where: { eventId: id },
-        });
-
+        await tx.eventCategory.deleteMany({ where: { eventId: id } });
         await tx.event.delete({
-          where: {
-            id,
-            ...this.ownedEvent(userId),
-            status: EventStatus.DRAFT,
-          },
+          where: { id, ...this.ownedEvent(userId), status: EventStatus.DRAFT, removedAt: null },
         });
-
-        return this.notifications.create(
+        const notification = await this.notifications.create(
           {
             userId,
             type: NotificationType.EVENT_CANCELLED,
@@ -293,17 +292,13 @@ export class OrganizerEventsService {
           },
           tx,
         );
+        return { imageUrl: event.imageUrl, notification };
       },
-      {
-        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
-      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
-
+    if (imageUrl) await this.images.cleanupReplaced(userId, imageUrl, null);
     this.delivery.publish([
-      {
-        notificationId: notification.id,
-        userId: notification.userId,
-      },
+      { notificationId: notification.id, userId: notification.userId },
     ]);
   }
 
@@ -332,18 +327,18 @@ export class OrganizerEventsService {
       ...(categoryIds === undefined
         ? {}
         : {
-            // Relation-only writes do not advance Prisma's parent @updatedAt.
-            // Always invalidate a competing read, even within one millisecond.
-            updatedAt: new Date(
-              Math.max(Date.now(), event.updatedAt.getTime() + 1),
-            ),
-            categories: {
-              deleteMany: {},
-              create: categoryIds.map((id) => ({
-                category: { connect: { id } },
-              })),
-            },
-          }),
+          // Relation-only writes do not advance Prisma's parent @updatedAt.
+          // Always invalidate a competing read, even within one millisecond.
+          updatedAt: new Date(
+            Math.max(Date.now(), event.updatedAt.getTime() + 1),
+          ),
+          categories: {
+            deleteMany: {},
+            create: categoryIds.map((id) => ({
+              category: { connect: { id } },
+            })),
+          },
+        }),
     };
   }
 
@@ -352,159 +347,128 @@ export class OrganizerEventsService {
     id: string,
     dto: UpdateOrganizerEventDto,
   ) {
-    const { saved, recipients, changes, deliveries } =
-      await this.prisma.$transaction(
-        async (tx) => {
-          const deliveries: NotificationDelivery[] = [];
-
-          // Use the same lock as booking reserve/cancel before reading the event.
-          await tx.$queryRaw`SELECT id FROM events WHERE id = ${id}::uuid FOR UPDATE`;
-
-          const row = await tx.event.findFirst({
-            where: { id, ...this.ownedEvent(userId) },
-            include: { categories: { select: { categoryId: true } } },
+    const { saved, recipients, changes, previousImage, deliveries } = await this.prisma.$transaction(
+      async (tx) => {
+        // Use the same lock as booking reserve/cancel before reading the event.
+        await tx.$queryRaw`SELECT id FROM events WHERE id = ${id}::uuid FOR UPDATE`;
+        const row = await tx.event.findFirst({
+          where: { id, ...this.ownedEvent(userId) },
+          include: { categories: { select: { categoryId: true } } },
+        });
+        if (!row) throw new NotFoundException('Event not found');
+        if (row.status !== EventStatus.PUBLISHED || row.removedAt) {
+          throw new ConflictException(
+            'Event changed; reload it before saving again',
+          );
+        }
+        const before = this.withCategoryIds(row);
+        if (dto.imageUrl !== before.imageUrl) {
+          await this.images.assertAttachable(tx, userId, dto.imageUrl);
+        }
+        const data = await this.updateData(before, dto, tx);
+        // Validate the complete resulting form, retaining omitted saved fields.
+        this.validatePublication({
+          ...before,
+          ...Object.fromEntries(
+            Object.entries(dto).filter(([, value]) => value !== undefined),
+          ),
+          startDate:
+            dto.startDate === undefined
+              ? before.startDate.toISOString()
+              : dto.startDate,
+          endDate:
+            dto.endDate === undefined
+              ? before.endDate.toISOString()
+              : dto.endDate,
+          registrationDeadline:
+            dto.registrationDeadline === undefined
+              ? (before.registrationDeadline?.toISOString() ?? null)
+              : dto.registrationDeadline,
+        });
+        if (
+          dto.capacity !== undefined &&
+          dto.capacity !== row.capacity &&
+          (await tx.eventRegistration.findFirst({
+            where: { eventId: id, status: 'CONFIRMED' },
+            select: { id: true },
+          }))
+        ) {
+          throw new ConflictException({
+            code: 'CAPACITY_LOCKED',
+            message: 'Capacity is locked while the event has confirmed bookings.',
           });
-
-          if (!row) {
-            throw new NotFoundException('Event not found');
-          }
-
-          if (row.status !== EventStatus.PUBLISHED || row.removedAt) {
-            throw new ConflictException(
-              'Event changed; reload it before saving again',
-            );
-          }
-
-          const before = this.withCategoryIds(row);
-          const data = await this.updateData(before, dto, tx);
-
-          // Validate the complete resulting form, retaining omitted saved fields.
-          this.validatePublication({
-            ...before,
-            ...Object.fromEntries(
-              Object.entries(dto).filter(([, value]) => value !== undefined),
-            ),
-            startDate:
-              dto.startDate === undefined
-                ? before.startDate.toISOString()
-                : dto.startDate,
-            endDate:
-              dto.endDate === undefined
-                ? before.endDate.toISOString()
-                : dto.endDate,
-            registrationDeadline:
-              dto.registrationDeadline === undefined
-                ? (before.registrationDeadline?.toISOString() ?? null)
-                : dto.registrationDeadline,
-          });
-
-          if (
-            dto.capacity !== undefined &&
-            dto.capacity !== row.capacity &&
-            (await tx.eventRegistration.findFirst({
-              where: { eventId: id, status: 'CONFIRMED' },
-              select: { id: true },
-            }))
-          ) {
-            throw new ConflictException({
-              code: 'CAPACITY_LOCKED',
-              message:
-                'Capacity is locked while the event has confirmed bookings.',
-            });
-          }
-
-          const saved = await this.saveEvent(userId, before, data, tx);
-          const changes: EventUpdateChange[] = [];
-
-          for (const field of ['startDate', 'endDate'] as const) {
-            if (before[field].getTime() !== saved[field].getTime()) {
-              changes.push({
-                field,
-                before: before[field].toISOString(),
-                after: saved[field].toISOString(),
-              });
-            }
-          }
-
-          if (before.location !== saved.location) {
+        }
+        const saved = await this.saveEvent(userId, before, data, tx);
+        const changes: EventUpdateChange[] = [];
+        for (const field of ['startDate', 'endDate'] as const) {
+          if (before[field].getTime() !== saved[field].getTime()) {
             changes.push({
-              field: 'location',
-              before: before.location,
-              after: saved.location,
+              field,
+              before: before[field].toISOString(),
+              after: saved[field].toISOString(),
             });
           }
+        }
+        if (before.location !== saved.location) {
+          changes.push({
+            field: 'location',
+            before: before.location,
+            after: saved.location,
+          });
+        }
+        const hasNotificationChanges =
+          changes.length > 0 ||
+          before.title !== saved.title ||
+          before.description !== saved.description ||
+          before.format !== saved.format ||
+          before.onlineUrl !== saved.onlineUrl ||
+          before.imageUrl !== saved.imageUrl ||
+          before.capacity !== saved.capacity ||
+          before.registrationMode !== saved.registrationMode ||
+          before.externalRegistrationUrl !== saved.externalRegistrationUrl ||
+          before.registrationDeadline?.getTime() !==
+            saved.registrationDeadline?.getTime() ||
+          JSON.stringify([...before.categoryIds].sort()) !==
+            JSON.stringify([...saved.categoryIds].sort());
+        const eventRecipients = hasNotificationChanges
+          ? await tx.eventRegistration.findMany({
+              where: { eventId: id, status: 'CONFIRMED' },
+              select: {
+                studentId: true,
+                student: { select: { email: true } },
+              },
+            })
+          : [];
+        const deliveries: NotificationDelivery[] = [];
+        for (const recipient of eventRecipients) {
+          const notification = await this.notifications.create(
+            {
+              userId: recipient.studentId,
+              type: NotificationType.EVENT_UPDATED,
+              title: 'Event updated',
+              message: `The event "${saved.title}" has been updated. Please check the event details.`,
+              eventId: saved.id,
+              organizationId: saved.organizationId,
+            },
+            tx,
+          );
+          deliveries.push({
+            notificationId: notification.id,
+            userId: notification.userId,
+          });
+        }
+        return {
+          saved,
+          recipients: changes.length === 0 ? [] : eventRecipients,
+          changes,
+          previousImage: before.imageUrl,
+          deliveries,
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
 
-          const recipients =
-            changes.length === 0
-              ? []
-              : await tx.eventRegistration.findMany({
-                  where: { eventId: id, status: 'CONFIRMED' },
-                  select: {
-                    studentId: true,
-                    student: { select: { email: true } },
-                  },
-                });
-
-          const hasNotificationChanges =
-            changes.length > 0 ||
-            before.title !== saved.title ||
-            before.description !== saved.description ||
-            before.format !== saved.format ||
-            before.onlineUrl !== saved.onlineUrl ||
-            before.imageUrl !== saved.imageUrl ||
-            before.capacity !== saved.capacity ||
-            before.registrationMode !== saved.registrationMode ||
-            before.externalRegistrationUrl !== saved.externalRegistrationUrl ||
-            before.registrationDeadline?.getTime() !==
-              saved.registrationDeadline?.getTime() ||
-            JSON.stringify([...before.categoryIds].sort()) !==
-              JSON.stringify([...saved.categoryIds].sort());
-
-          if (hasNotificationChanges) {
-            const notificationRecipients =
-              changes.length > 0
-                ? recipients
-                : await tx.eventRegistration.findMany({
-                    where: {
-                      eventId: id,
-                      status: 'CONFIRMED',
-                    },
-                    select: {
-                      studentId: true,
-                    },
-                  });
-
-            for (const recipient of notificationRecipients) {
-              const notification = await this.notifications.create(
-                {
-                  userId: recipient.studentId,
-                  type: NotificationType.EVENT_UPDATED,
-                  title: 'Event updated',
-                  message: `The event "${saved.title}" has been updated. Please check the event details.`,
-                  eventId: saved.id,
-                  organizationId: saved.organizationId,
-                },
-                tx,
-              );
-
-              deliveries.push({
-                notificationId: notification.id,
-                userId: notification.userId,
-              });
-            }
-          }
-
-          return {
-            saved,
-            recipients,
-            changes,
-            deliveries,
-          };
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
-      );
-
-    // Publish notifications only after the transaction commits.
+    if (previousImage !== saved.imageUrl) await this.images.cleanupReplaced(userId, previousImage, saved.imageUrl);
     this.delivery.publish(deliveries);
 
     // Delivery is outside the transaction: failures must never undo a saved edit.
@@ -523,7 +487,6 @@ export class OrganizerEventsService {
         );
       }
     }
-
     return saved;
   }
 

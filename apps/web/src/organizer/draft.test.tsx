@@ -76,15 +76,17 @@ beforeEach(() => {
       if (saveGate) await saveGate
       if (saveStatus !== 200) return new Response(null, { status: saveStatus })
       const form = options.body instanceof FormData ? options.body : null
-      const changes = JSON.parse(String(form ? form.get('changes') : options.body)) as Partial<Draft>
+      const changes = JSON.parse(String(form ? form.get('changes') : options.body)) as Partial<Draft> & { removeProof?: boolean }
+      const { removeProof, ...fields } = changes
       const file = form?.get('proof')
       draft = {
         ...(draft ?? empty),
-        ...changes,
+        ...fields,
         ...(file instanceof File && {
           proof: { id: '182cfcf1-3678-41a8-a9f9-6771e216057b', name: file.name, mediaType: file.type },
         }),
       }
+      if (removeProof) { delete draft.proof; draft.proofUrl = null }
       return Response.json({ draft, canEdit })
     }
     if (readGate) await readGate
@@ -121,7 +123,7 @@ describe('organizer draft frontend integration', () => {
   it('saves a replacement proof alongside the draft and restores its filename on reopen', async () => {
     const view = mount()
     const picker = await screen.findByLabelText('Affiliation or authorization document')
-    const file = new File(['replacement'], 'replacement.pdf', { type: 'application/pdf' })
+    const file = new File(['%PDF-1.4 replacement'], 'replacement.pdf', { type: 'application/pdf' })
     await userEvent.upload(picker, file)
     expect(screen.getByRole('button', { name: 'Resubmit application' })).toBeDisabled()
     expect(patches()).toHaveLength(0)
@@ -136,6 +138,27 @@ describe('organizer draft frontend integration', () => {
     view.unmount()
     mount()
     expect(await screen.findByText('Saved proof: replacement.pdf')).toBeVisible()
+  })
+
+  it('removes a saved proof only after saving the draft', async () => {
+    draft = { ...saved, proof: { id: '182cfcf1-3678-41a8-a9f9-6771e216057b', name: 'affiliation.pdf', mediaType: 'application/pdf' } }
+    mount()
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove saved proof' }))
+    expect(patches()).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(await screen.findByText('Draft saved.')).toBeVisible()
+    expect(JSON.parse(String(patches()[0][1]?.body))).toEqual({ removeProof: true })
+    expect(screen.queryByText('Saved proof: affiliation.pdf')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Resubmit application' })).toBeEnabled()
+  })
+
+  it('blocks a renamed non-PDF before saving the draft', async () => {
+    mount()
+    await userEvent.upload(await screen.findByLabelText('Affiliation or authorization document'),
+      new File(['not a PDF'], 'renamed.pdf', { type: 'application/pdf' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(await screen.findByText('The file content must match PDF, PNG, or JPEG.')).toBeVisible()
+    expect(patches()).toHaveLength(0)
   })
 
   it('opens an empty form only after confirmed absence and saves a partial draft only on Save', async () => {
@@ -179,8 +202,9 @@ describe('organizer draft frontend integration', () => {
     expect(button).toBeDisabled()
     expect(name).toBeDisabled()
     release()
-    expect(await screen.findByRole('alert')).toBeVisible()
-    expect(screen.getByRole('alert')).toHaveFocus()
+    const alert = await screen.findByRole('alert')
+    expect(alert).toBeVisible()
+    await waitFor(() => expect(alert).toHaveFocus())
     expect(name).toHaveValue('Updated Club')
     saveGate = null
     saveStatus = 200

@@ -97,15 +97,15 @@ export function OrganizerEventHeader() {
               }
             }}
           >
-            <summary aria-label="Organizer account">
+            <summary aria-label={user?.email ? `${user.email} Organizer account` : 'Organizer account'}>
               <span className={styles.avatar} aria-hidden="true">
-                {user?.email.slice(0, 1).toUpperCase()}
+                <EventIcon name="person" />
               </span>
               <span className={styles.accountInfo}>
                 <span className={styles.accountEmail} title={user?.email}>
                   {user?.email}
                 </span>
-                <span className={styles.accountRole}>Organizer</span>
+                {' '}<span className={styles.accountRole}>Organizer</span>
               </span>
               <EventIcon name="expand_more" />
             </summary>

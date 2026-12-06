@@ -250,7 +250,7 @@
 }
 
 :is(a, button).primaryButton:hover,
-.eventLink:is(:hover, :focus-visible) .primaryButton {
+.eventCard:is(:hover, :focus-within) .primaryButton {
   background: var(--primary);
 }
 
@@ -320,9 +320,8 @@
 }
 
 .eventGrid > li { min-width: 0; }
-.eventCard { height: 100%; }
-
-.eventLink {
+.eventCard {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -337,8 +336,8 @@
   overflow-wrap: anywhere;
 }
 
-.eventLink:hover { box-shadow: 0 10px 24px #181c2018; }
-.eventLink:hover h3 { color: var(--link); }
+.eventCard:hover { box-shadow: 0 10px 24px #181c2018; }
+.eventCard:hover h3 { color: var(--link); }
 
 .eventCover {
   position: relative;
@@ -408,6 +407,7 @@
 .eventMeta > span, .organizerLabel { display: flex; align-items: center; gap: 6px; }
 .cardFooter { justify-content: space-between; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); }
 .availability { color: var(--muted); font-size: .75rem; font-weight: 700; }
+.cardFooter .primaryButton::after { content: ""; position: absolute; inset: 0; }
 .cardFooter .primaryButton { font-size: .8125rem; }
 
 .pagination { justify-content: center; margin-top: 24px; }
