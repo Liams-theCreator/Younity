@@ -5,8 +5,8 @@ import {
   SwaggerModule,
 } from '@nestjs/swagger';
 import type { Environment } from './environment.js';
-import { countRequest } from '../monitoring/metrics.controller.js';
 import { Request, Response, NextFunction } from 'express';
+import { httpRequests, httpRequestDuration } from '../monitoring/http-metrics.js';
 
 export function createValidationPipe(): ValidationPipe {
   return new ValidationPipe({
@@ -23,10 +23,16 @@ export function configureApplication(
   app.setGlobalPrefix('api');
 
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (req.path.startsWith('/api/') &&
-      req.path !== '/api/metrics' &&
-      req.path !== '/api/health') {
-      res.once('finish', countRequest);
+    const path = req.path.toLowerCase().replace(/\/$/, '');
+    if ((path === '/api' || path.startsWith('/api/')) &&
+      path !== '/api/metrics' &&
+      path !== '/api/health') {
+      const stopTimer = httpRequestDuration.startTimer();
+      res.once('finish', () => {
+        const status = { status_code: String(res.statusCode) };
+        httpRequests.inc(status);
+        stopTimer(status);
+      });
     }
 
     next();
