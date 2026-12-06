@@ -167,6 +167,9 @@ def organization_setup(page, admin, org, email, password):
 
 def create_event(page, title):
     go(page, "/organizer/events/new")
+    collapse_sidebar = button(page, "Collapse sidebar")
+    if collapse_sidebar.is_visible():
+        collapse_sidebar.click()
     enter(page.get_by_label("Event Title", exact=False), title)
     enter(page.get_by_label("Description", exact=False), "Browser compatibility workshop.")
     picker = page.get_by_role("checkbox", name="AI and Data", exact=True)
