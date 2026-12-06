@@ -5,6 +5,8 @@ import {
   SwaggerModule,
 } from '@nestjs/swagger';
 import type { Environment } from './environment.js';
+import { countRequest } from '../monitoring/metrics.controller.js';
+import { Request, Response, NextFunction } from 'express';
 
 export function createValidationPipe(): ValidationPipe {
   return new ValidationPipe({
@@ -19,6 +21,16 @@ export function configureApplication(
   environment: Environment,
 ): void {
   app.setGlobalPrefix('api');
+
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path.startsWith('/api/') &&
+      req.path !== '/api/metrics' &&
+      req.path !== '/api/health') {
+      res.once('finish', countRequest);
+    }
+
+    next();
+  });
 
   // Only Caddy is publicly exposed; trust its single proxy hop for client IPs.
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
