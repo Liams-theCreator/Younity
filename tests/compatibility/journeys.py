@@ -316,7 +316,7 @@ def realtime_notifications(student, org, path, title, password):
 
     def observe_unrelated(socket):
         if socket_path.search(socket.url):
-            socket.on("framereceived", unrelated_frames.append)
+            socket.on("framereceived", lambda frame: unrelated_frames.append(frame))
 
     def open_inbox(page):
         go(page, "/events")
@@ -477,6 +477,7 @@ def run(pw, product):
     pages = {}
     stage = "startup"
     diagnostics = []
+    no_content_responses = set()
 
     def record(kind, url, detail):
         path = urlsplit(url).path if url else ""
@@ -491,6 +492,20 @@ def run(pw, product):
         print("PASS", product, name, flush=True)
         return result
 
+    def observe_response(response):
+        if response.status == 204:
+            no_content_responses.add(response.request)
+        if response.status >= 400:
+            record("http", response.url, str(response.status))
+
+    def observe_failure(request):
+        # Some browser builds report an abort after receiving the complete 204 response.
+        if request in no_content_responses and request.failure in (
+            "net::ERR_ABORTED", "NS_BINDING_ABORTED"
+        ):
+            return
+        record("network", request.url, request.method + " " + (request.failure or "failed"))
+
     try:
         for role in ("visitor", "student", "organizer", "admin"):
             context = browser.new_context(ignore_https_errors=True, timezone_id="UTC", locale="en-US")
@@ -499,8 +514,8 @@ def run(pw, product):
             page.on("pageerror", lambda e, p=page: record("javascript", p.url, str(e)))
             page.on("console", lambda msg: record("console", msg.location.get("url"), msg.text)
                     if msg.type in ("warning", "error") else None)
-            page.on("requestfailed", lambda req: record("network", req.url, req.method + " " + (req.failure or "failed")))
-            page.on("response", lambda res: record("http", res.url, str(res.status)) if res.status >= 400 else None)
+            page.on("requestfailed", observe_failure)
+            page.on("response", observe_response)
             pages[role] = page
         visitor, student, org, admin = pages.values()
         step("admin login", login, admin, "admin@younity.test", password)
@@ -509,7 +524,12 @@ def run(pw, product):
         # Use the actual logout menu before re-authenticating.
         go(student, "/events")
         student.locator("button[aria-expanded]").first.click()
-        student.get_by_role("button", name=re.compile("Sign out", re.I)).click()
+        with student.expect_response(
+            lambda response: urlsplit(response.url).path == "/api/auth/logout"
+        ) as logout:
+            student.get_by_role("button", name=re.compile("Sign out", re.I)).click()
+        assert logout.value.status == 204
+        expect(student.get_by_role("link", name="Sign in", exact=True)).to_be_visible()
         step("student sign-in", login, student, email, password)
         step("organizer registration, proof review, corrections and approval",
              organization_setup, org, admin, org_name, prefix.lower() + "-org@example.test", password)
