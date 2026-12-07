@@ -154,15 +154,15 @@ describe('Tickets with PostgreSQL and real JWT guards', () => {
   afterAll(async () => {
     try {
       if (prisma && users.length) {
+        const events = { createdById: { in: users } };
+        await prisma.notification.deleteMany({ where: { event: events } });
         await prisma.attendance.deleteMany({
           where: { checkedInById: { in: users } },
         });
         await prisma.eventRegistration.deleteMany({
           where: { studentId: { in: users } },
         });
-        await prisma.event.deleteMany({
-          where: { createdById: { in: users } },
-        });
+        await prisma.event.deleteMany({ where: events });
         await prisma.organization.deleteMany({
           where: { ownerId: { in: users } },
         });

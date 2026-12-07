@@ -32,7 +32,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   async validate(payload: {
     sub?: unknown;
     exp?: unknown;
-  }): Promise<AuthenticatedUser> {
+  }): Promise<AuthenticatedUser & { sessionExpiresAt: number }> {
     if (
       typeof payload.sub !== 'string' ||
       !isUUID(payload.sub) ||
@@ -76,6 +76,6 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       });
     }
 
-    return user;
+    return { ...user, sessionExpiresAt: payload.exp * 1000 };
   }
 }

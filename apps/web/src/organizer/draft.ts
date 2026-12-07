@@ -63,7 +63,7 @@ export function draftChanges(values: DraftValues, baseline: DraftValues) {
 export async function requestDraft(
   request: typeof fetch,
   signal: AbortSignal,
-  changes?: ReturnType<typeof draftChanges>,
+  changes?: ReturnType<typeof draftChanges> & { removeProof?: boolean },
   proof?: File,
 ): Promise<DraftSnapshot> {
   const form = proof ? new FormData() : undefined
@@ -87,6 +87,7 @@ export async function requestDraft(
   }
   if (response.status === 401) throw new DraftError('Your session expired. Please sign in again.')
   if (response.status === 403) throw new DraftError('You do not have permission to access or edit this draft.')
+  if (response.status === 409) throw new DraftError('This application changed. Reload the draft before saving again.')
   if (response.status === 413) throw new DraftError(proofSizeError)
   if (response.status === 400 || response.status === 422) {
     const error: unknown = proof ? await response.json().catch(() => null) : null
@@ -97,7 +98,7 @@ export async function requestDraft(
   }
   if (response.status !== 200) throw new DraftError('The draft service is unavailable. Please try again.')
   const result = parseDraft(await response.json().catch(() => null))
-  if ((changes || proof) && (!result.exists || (proof && !result.proof))) {
+  if ((changes || proof) && (!result.exists || (proof && !result.proof) || (changes?.removeProof && result.proof))) {
     throw new DraftError('Saving could not be confirmed. Please retry.')
   }
   return result

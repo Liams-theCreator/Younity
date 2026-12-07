@@ -148,6 +148,18 @@ describe('public event drafts over HTTPS', () => {
     try {
       if (db) {
         const events = { createdById: { in: users } };
+        const eventIds = (await db.event.findMany({
+          where: events,
+          select: { id: true },
+        })).map(({ id }) => id);
+        await db.notification.deleteMany({
+          where: {
+            OR: [
+              { userId: { in: users } },
+              { eventId: { in: eventIds } },
+            ],
+          },
+        });
         await db.eventCategory.deleteMany({ where: { event: events } });
         await db.event.deleteMany({ where: events });
         if (categoryId) await db.category.delete({ where: { id: categoryId } });

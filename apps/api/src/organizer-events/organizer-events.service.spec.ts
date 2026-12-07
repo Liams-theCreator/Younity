@@ -8,11 +8,17 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { MailService } from '../auth/mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { EventImagesService } from '../event-images/event-images.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
+import type { NotificationDeliveryService } from '../notifications/notification-delivery.service.js';
+import type { CreateNotificationInput } from '../notifications/notifications.types.js';
 import { OrganizerEventsService } from './organizer-events.service.js';
 
 describe('OrganizerEventsService', () => {
   let service: OrganizerEventsService;
   const mail = { sendEventUpdateEmail: vi.fn() };
+  const notifications = { create: vi.fn() };
+  const delivery = { publish: vi.fn() };
   const prisma = {
     organization: { findFirst: vi.fn() },
     category: { findMany: vi.fn() },
@@ -51,9 +57,18 @@ describe('OrganizerEventsService', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    let notificationSequence = 0;
+    notifications.create.mockImplementation(async (input: CreateNotificationInput) => ({
+      id: `notification-${++notificationSequence}`,
+      userId: input.userId,
+    }));
+    prisma.$transaction.mockImplementation(async (work) => work(prisma));
     service = new OrganizerEventsService(
       prisma as unknown as PrismaService,
       mail as unknown as MailService,
+      notifications as unknown as NotificationsService,
+      delivery as unknown as NotificationDeliveryService,
+      { filenameFromUrl: vi.fn(), assertAttachable: vi.fn(), cleanupReplaced: vi.fn() } as unknown as EventImagesService,
     );
     prisma.organization.findFirst.mockResolvedValue({ id: 'organization' });
     prisma.event.findFirst.mockResolvedValue(eventFixture);
@@ -289,6 +304,7 @@ describe('OrganizerEventsService', () => {
       $queryRaw: vi.fn(),
       event: { findFirst: vi.fn(), delete: vi.fn() },
       eventCategory: { deleteMany: vi.fn() },
+      notification: { updateMany: vi.fn() },
     };
 
     beforeEach(() => {
@@ -317,7 +333,7 @@ describe('OrganizerEventsService', () => {
       };
       expect(tx.event.findFirst).toHaveBeenCalledWith({
         where: { id: 'event', ...ownership, removedAt: null },
-        select: { status: true },
+        select: { status: true, imageUrl: true, title: true, organizationId: true },
       });
       expect(tx.eventCategory.deleteMany).toHaveBeenCalledWith({
         where: { eventId: 'event' },
@@ -482,7 +498,7 @@ describe('OrganizerEventsService', () => {
       { title: 'New title' },
       { imageUrl: 'https://example.test/new.png' },
     ])(
-      'does not notify for an unchanged save or unrelated fields: %j',
+      'notifies only when persisted fields changed: %j',
       async (patch) => {
         // Distinct Date instances with the same timestamps are an unchanged save.
         tx.event.update.mockResolvedValue({
@@ -493,8 +509,18 @@ describe('OrganizerEventsService', () => {
         });
         await service.update('owner', 'event', patch);
         expect(tx.event.update).toHaveBeenCalledOnce();
-        expect(tx.eventRegistration.findMany).not.toHaveBeenCalled();
         expect(mail.sendEventUpdateEmail).not.toHaveBeenCalled();
+        if ('title' in patch || 'imageUrl' in patch) {
+          expect(tx.eventRegistration.findMany).toHaveBeenCalledOnce();
+          expect(notifications.create).toHaveBeenCalledTimes(2);
+          expect(delivery.publish).toHaveBeenCalledWith([
+            { notificationId: 'notification-1', userId: 'student-1' },
+            { notificationId: 'notification-2', userId: 'student-2' },
+          ]);
+        } else {
+          expect(tx.eventRegistration.findMany).not.toHaveBeenCalled();
+          expect(notifications.create).not.toHaveBeenCalled();
+        }
       },
     );
 

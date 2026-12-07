@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import ReferenceIcon from '../components/ReferenceIcon'
 import { useAuth } from '../auth/useAuth'
 import styles from '../pages/StudentProfilePage.module.css'
 
@@ -34,7 +35,7 @@ async function requestName(
   return { firstName: data.firstName, lastName: data.lastName }
 }
 
-export default function StudentNameForm() {
+export default function StudentNameForm({ onNameChange }: { onNameChange: (name: string) => void }) {
   const { requestProtected } = useAuth()
   const [saved, setSaved] = useState<StudentName | null>(null)
   const [draft, setDraft] = useState<StudentName>({ firstName: '', lastName: '' })
@@ -53,6 +54,7 @@ export default function StudentNameForm() {
       if (controller.signal.aborted) return
       setSaved(name)
       setDraft(name)
+      onNameChange([name.firstName, name.lastName].filter(Boolean).join(' '))
     }, (error: Error) => {
       if (!controller.signal.aborted) setAlert(error.message)
     })
@@ -61,7 +63,13 @@ export default function StudentNameForm() {
       controller.abort()
       pendingSave.current?.abort()
     }
-  }, [attempt, requestProtected])
+  }, [attempt, onNameChange, requestProtected])
+
+  useEffect(() => {
+    if (!notice) return
+    const timeout = window.setTimeout(() => setNotice(''), 5000)
+    return () => window.clearTimeout(timeout)
+  }, [notice])
 
   function change(field: keyof StudentName, value: string) {
     setNotice('')
@@ -87,6 +95,7 @@ export default function StudentNameForm() {
       if (controller.signal.aborted) return
       setSaved(name)
       setDraft(name)
+      onNameChange([name.firstName, name.lastName].filter(Boolean).join(' '))
       setNotice('Name saved.')
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -121,11 +130,16 @@ export default function StudentNameForm() {
               <input required maxLength={100} autoComplete="family-name" value={draft.lastName}
                 onChange={(event) => change('lastName', event.target.value)} />
             </label>
-            <button className={styles.save} type="submit" disabled={!changed || saving}>
-              {saving ? 'Saving name…' : 'Save name'}
-            </button>
           </fieldset>
-          <p className={styles.notice} role="status">{notice}</p>
+          <div className={styles.accountFooter}>
+            <p>Your name is visible to event organizers and friends.</p>
+            <button className={styles.save} type="submit" disabled={!changed || saving}>
+              {saving ? 'Saving changes…' : 'Save changes'}
+            </button>
+          </div>
+          <p className={styles.toast} role="status">
+            {notice && <><ReferenceIcon name="check_circle" /> {notice}</>}
+          </p>
         </form>
       )}
     </div>

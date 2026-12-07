@@ -6,6 +6,7 @@ import type {
 
 export type AuthenticatedUser = {
   id: string;
+  sessionExpiresAt?: number;
   email: string;
   role: UserRole;
   status: UserStatus;

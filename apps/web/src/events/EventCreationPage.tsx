@@ -1,3 +1,4 @@
+import { bannerUploadRequest, hasBannerSignature, validBannerSelection } from './bannerUpload'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
@@ -72,8 +73,10 @@ function Editor({
   const [schedulePending, setSchedulePending] = useState(false)
   const [resetNonce, setResetNonce] = useState(0)
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<number>()
   const schedule = useRef<SchedulePickerHandle>(null)
   const uploadRequest = useRef<AbortController | null>(null)
+  const stagedUpload = useRef<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const request = useRef<AbortController | null>(null)
   const title = useRef<HTMLHeadingElement>(null)
@@ -178,6 +181,7 @@ function Editor({
           !Number.isFinite(Date.parse(saved.updatedAt))
         )
           throw new EventUiError('unavailable')
+        if (saved.values.imageUrl === stagedUpload.current) stagedUpload.current = null
         if (guided) {
           void navigate('/organizer/events', { replace: true, state: { draftSaved: true } })
           return
@@ -195,6 +199,7 @@ function Editor({
         const result = await service.publish!(input, context)
         if (controller.signal.aborted) return
         if (!result.message?.trim()) throw new EventUiError('unavailable')
+        stagedUpload.current = null
         setPublication(result)
       }
     } catch (cause) {
@@ -254,26 +259,45 @@ function Editor({
     if (field === 'categoryIds') setCategoriesOpen(true)
     document.getElementById(fieldName(field))?.focus()
   }
+  function replaceStagedUpload(next: string | null) {
+    const previous = stagedUpload.current
+    stagedUpload.current = next
+    if (!previous || previous === next || !service.removeBannerUpload) return
+    void service.removeBannerUpload(previous, {
+      request: requestProtected,
+      signal: new AbortController().signal,
+    }).catch(() => {
+      setNotice({ text: 'The unused upload could not be cleaned up.', error: true })
+    })
+  }
+
   async function upload(file?: File) {
     if (!file || busy || locked || uploadRequest.current || !service.uploadBanner) return
-    if (
-      !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ||
-      file.size > 5 * 1024 * 1024
-    ) {
+    if (!validBannerSelection(file)) {
       setNotice({ text: 'Choose a PNG, JPG or WebP image up to 5 MB.', error: true })
       return
     }
     const controller = new AbortController()
     uploadRequest.current = controller
     setUploading(true)
+    setUploadProgress(undefined)
     try {
+      if (!await hasBannerSignature(file)) {
+        if (!controller.signal.aborted) {
+          setNotice({ text: 'The file content must match PNG, JPG or WebP.', error: true })
+        }
+        return
+      }
+      if (controller.signal.aborted) return
+      const transport = bannerUploadRequest(setUploadProgress)
       const result = await service.uploadBanner(file, {
-        request: requestProtected,
+        request: (input, options) => requestProtected(input, options, transport),
         signal: controller.signal,
       })
       if (controller.signal.aborted) return
       if (!safeImageUrl(result.url)) throw new Error('Invalid image URL')
       update('imageUrl', result.url)
+      replaceStagedUpload(result.url)
     } catch (cause) {
       if (controller.signal.aborted) return
       if (cause instanceof EventUiError && cause.kind === 'forbidden') setDenied(cause)
@@ -293,6 +317,7 @@ function Editor({
   function discard() {
     if (busy || locked) return
     if ((dirty || schedulePending) && !window.confirm('Discard your unsaved changes?')) return
+    replaceStagedUpload(null)
     setValues(
       savedDraft
         ? { ...savedDraft.values, categoryIds: [...savedDraft.values.categoryIds] }
@@ -878,12 +903,18 @@ function Editor({
                           className={styles.remove}
                           disabled={busy || !values.imageUrl}
                           aria-label="Remove banner"
-                          onClick={() => update('imageUrl', '')}
+                          onClick={() => {
+                            update('imageUrl', '')
+                            replaceStagedUpload(null)
+                          }}
                         >
                           <EventIcon name="delete" />
                           Remove
                         </button>
                       </div>
+                      {uploading && (
+                        <progress aria-label="Event cover upload progress" max={100} value={uploadProgress} />
+                      )}
                       {!service.uploadBanner && (
                         <p className={styles.hint}>
                           File upload is currently unavailable.
