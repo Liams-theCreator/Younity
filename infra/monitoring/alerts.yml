@@ -1,0 +1,11 @@
+groups:
+  - name: younity-api
+    rules:
+      - alert: YounityApiDown
+        expr: up{job="younity-api"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: Younity API is down
+          description: "Prometheus has been unable to scrape {{ $labels.instance }} for 30 seconds."

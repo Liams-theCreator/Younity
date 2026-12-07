@@ -1,0 +1,99 @@
+# Local monitoring
+
+Run these commands from the repository root. The monitoring Compose file extends
+the normal Younity stack and uses its PostgreSQL database and Mailpit instance.
+
+## Configure and start
+
+For a fresh checkout, run `cp -n .env.example .env` and fill in the application
+settings described in the [README](../README.md). For an existing checkout, keep
+your current `.env` and add any missing monitoring settings.
+
+| Variable | Purpose |
+| --- | --- |
+| `GRAFANA_ADMIN_PASSWORD` | Initial password for Grafana's `admin` account. |
+| `POSTGRES_MONITOR_PASSWORD` | Dedicated password for the `younity_monitor` PostgreSQL role. |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Existing database administrator credentials and database name used to initialize the monitoring role. |
+| `API_DATABASE_URL`, `JWT_SECRET` | Existing application settings required by the base Compose file. |
+
+Generate distinct passwords with `openssl rand -hex 24` and put them in the local
+`.env`. Grafana uses its stored credentials after the first startup. On an
+existing Grafana volume, sign in with the account's current password.
+
+```sh
+docker compose -f compose.yml -f compose.monitoring.yml config --quiet
+docker compose -f compose.yml -f compose.monitoring.yml up -d --build
+docker compose -f compose.yml -f compose.monitoring.yml ps
+```
+
+If Caddy was already running before you updated this checkout, recreate its
+container to load the current bind-mounted configuration.
+
+```sh
+docker compose -f compose.yml -f compose.monitoring.yml up -d --no-deps --force-recreate caddy
+```
+
+The `postgres-monitor-init` service runs the [role setup SQL](../infra/monitoring/postgres-monitor.sql)
+after PostgreSQL becomes healthy. It creates or updates the dedicated login and
+grants `pg_monitor` and database connect access. It exits successfully before
+the exporter starts. This works with fresh and existing volumes using the
+administrator credentials for the actual database.
+
+To initialize the role explicitly on an existing database or apply a new
+`POSTGRES_MONITOR_PASSWORD`, run these commands after updating `.env`.
+
+```sh
+docker compose -f compose.yml -f compose.monitoring.yml up -d --wait db
+docker compose -f compose.yml -f compose.monitoring.yml run --rm postgres-monitor-init
+docker compose -f compose.yml -f compose.monitoring.yml up -d postgres-exporter
+```
+
+## Dashboard and scrape checks
+
+Sign in at [Grafana](http://localhost:3001/login) and open
+[Younity Operations](http://localhost:3001/d/younity-operations/younity-operations).
+It shows API availability, requests per minute, 5xx responses per minute, p95
+response time, and PostgreSQL connections by database. Allow at least two
+15-second scrapes for rate queries. Generate traffic between scrapes to see
+changes in the request and latency panels.
+
+```sh
+curl -ks -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/categories
+curl -ks -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/monitoring-demo-missing
+curl -ks -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/metrics
+curl -ks -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/metrics/
+```
+
+Expect `200`, `404`, `404`, and `404`, respectively. Prometheus continues
+to scrape `http://api:3000/api/metrics` over Docker. Prometheus, Alertmanager,
+and the PostgreSQL exporter have no published host ports. In Grafana Explore,
+select **Younity Prometheus** and run these queries.
+
+| Query | Expected result |
+| --- | --- |
+| `up{job="younity-api"}` | `1` |
+| `up{job="younity-postgres"}` | `1` |
+| `pg_up{job="younity-postgres"}` | `1`, confirming the database connection |
+| `younity_http_requests_total{job="younity-api"}` | Separate `status_code` series for 200 and 404 after the requests |
+| `younity_http_request_duration_seconds_count{job="younity-api"}` | Observations for both statuses |
+
+## Outage demo
+
+Open [Mailpit](http://localhost:8025). Start with API availability at **Up**,
+then stop only the API service. The rule waits for 30 seconds of scrape failure,
+and Alertmanager delivers to `ops@younity.test` through Mailpit. Allow about a
+minute for firing and watch for a new email with `[FIRING:1]` in the subject.
+
+```sh
+docker compose -f compose.yml -f compose.monitoring.yml stop api
+```
+
+Restore the API even if the email did not arrive.
+
+```sh
+docker compose -f compose.yml -f compose.monitoring.yml start api
+```
+
+Wait for the API availability panel to return to **Up** and for Mailpit to
+receive a new `[RESOLVED]` email. If either notification is missing, inspect
+`docker compose -f compose.yml -f compose.monitoring.yml logs prometheus alertmanager mailpit`.

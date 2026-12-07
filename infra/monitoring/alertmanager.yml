@@ -1,0 +1,17 @@
+global:
+  smtp_smarthost: mailpit:1025
+  smtp_from: monitoring@younity.test
+  smtp_require_tls: false
+
+route:
+  receiver: mailpit
+  group_by: [alertname]
+  group_wait: 5s
+  group_interval: 15s
+  repeat_interval: 1h
+
+receivers:
+  - name: mailpit
+    email_configs:
+      - to: ops@younity.test
+        send_resolved: true

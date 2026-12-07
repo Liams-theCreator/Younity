@@ -19,6 +19,7 @@ import { OrganizerEventsModule } from './organizer-events/organizer-events.modul
 import { PublicApiModule } from './public-api/public-api.module.js';
 import { TicketsModule } from './tickets/tickets.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
+import { MetricsController } from './monitoring/metrics.controller.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 
@@ -49,9 +50,10 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     AppController,
     HealthController,
     CategoriesController,
+    MetricsController,
   ],
   providers: [
     AppService,
   ],
 })
-export class AppModule {}
+export class AppModule { }

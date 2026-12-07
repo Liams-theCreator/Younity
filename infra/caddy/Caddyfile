@@ -1,13 +1,18 @@
 https://localhost {
-    tls internal
+	tls internal
 
-    redir /api /api/ 308
+	redir /api /api/ 308
 
-    handle /api/* {
-        reverse_proxy api:3000
-    }
+	route {
+		@metrics path /api/metrics /api/metrics/
+		respond @metrics 404
 
-    handle {
-        reverse_proxy web:5173
-    }
+		handle /api/* {
+			reverse_proxy api:3000
+		}
+
+		handle {
+			reverse_proxy web:5173
+		}
+	}
 }

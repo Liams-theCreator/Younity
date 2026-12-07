@@ -146,3 +146,7 @@ The application schema and committed migrations in `apps/api/prisma` are the cur
 ## AI assistance
 
 Codex assisted with development setup fixes, the SQL-to-Prisma translation, migration/seed setup, API configuration, CI, tests, and documentation. The team should review the documented diagram assumptions and understand the generated implementation before evaluation.
+
+## Local monitoring
+
+See [the monitoring guide](docs/monitoring.md) for the Prometheus and Grafana stack and the Mailpit outage demo.
