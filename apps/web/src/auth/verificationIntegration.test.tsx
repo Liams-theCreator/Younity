@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useNavigate } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -328,13 +328,15 @@ describe("verification integration with shared authentication", () => {
         ([url]) => url === "/api/organizer-applications/draft",
       ),
     ).toBe(false);
-    expect(request).toHaveBeenCalledWith(
-      "/api/email-verification/recovery-status",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({ recoveryToken }),
-      }),
-    );
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledWith(
+        "/api/email-verification/recovery-status",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ recoveryToken }),
+        }),
+      );
+    });
     expect(
       JSON.parse(sessionStorage.getItem("younity.emailVerification")!),
     ).toEqual({
