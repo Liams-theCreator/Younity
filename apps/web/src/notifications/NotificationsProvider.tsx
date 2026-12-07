@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { io } from "socket.io-client";
 import { useAuth } from "../auth/useAuth";
 import { NotificationsContext } from "./NotificationsContext";
 import { notificationService } from "./service";
@@ -59,7 +60,7 @@ function AuthenticatedNotificationsProvider({
   const pendingRefresh = useRef<AbortController | null>(null);
 
   const refresh = useCallback(
-    async (initial = false) => {
+    async (background = false) => {
       const session = lifetime.current;
 
       if (!session || session.signal.aborted) return;
@@ -69,10 +70,10 @@ function AuthenticatedNotificationsProvider({
       const controller = new AbortController();
       pendingRefresh.current = controller;
 
-      if (!initial) {
+      if (!background) {
         setLoading(true);
-        setError(null);
       }
+      setError(null);
 
       try {
         const context = {
@@ -89,7 +90,7 @@ function AuthenticatedNotificationsProvider({
           return;
         }
 
-        setNotifications(items);
+        setNotifications([...new Map(items.map((item) => [item.id, item])).values()]);
         setUnreadCount(unread.count);
       } catch (cause) {
         if (controller.signal.aborted || session.signal.aborted) {
@@ -144,14 +145,29 @@ function AuthenticatedNotificationsProvider({
     const controller = new AbortController();
     lifetime.current = controller;
 
+    const socket = io({
+      path: "/api/socket.io",
+      transports: ["websocket"],
+      autoConnect: false,
+    });
+    const refreshInbox = () => {
+      void refresh(true);
+    };
+    socket.on("connect", refreshInbox);
+    socket.on("notification.created", refreshInbox);
+
     queueMicrotask(() => {
       if (!controller.signal.aborted) {
-        void refresh(true);
+        refreshInbox();
+        socket.connect();
       }
     });
 
     return () => {
       controller.abort();
+      socket.off("connect", refreshInbox);
+      socket.off("notification.created", refreshInbox);
+      socket.disconnect();
       pendingRefresh.current?.abort();
       lifetime.current = null;
     };

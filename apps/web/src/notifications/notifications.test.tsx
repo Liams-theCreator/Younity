@@ -1,4 +1,4 @@
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import NotificationsProvider from "./NotificationsProvider";
 import NotificationInbox from "./NotificationInbox";
@@ -12,6 +12,21 @@ const auth = vi.hoisted(() => ({
 
 vi.mock("../auth/useAuth", () => ({
   useAuth: () => auth,
+}));
+
+const socket = vi.hoisted(() => ({
+  handlers: new Map<string, () => void>(),
+  connect: vi.fn(),
+  disconnect: vi.fn(),
+}));
+
+vi.mock("socket.io-client", () => ({
+  io: () => ({
+    on: (event: string, handler: () => void) => socket.handlers.set(event, handler),
+    off: (event: string) => socket.handlers.delete(event),
+    connect: socket.connect,
+    disconnect: socket.disconnect,
+  }),
 }));
 
 const fixture: Notification = {
@@ -48,6 +63,9 @@ async function openInbox() {
 }
 
 beforeEach(() => {
+  socket.handlers.clear();
+  socket.connect.mockClear();
+  socket.disconnect.mockClear();
   auth.status = "authenticated";
   auth.user = { id: "student-1" };
   items = [{ ...fixture }];
@@ -104,6 +122,28 @@ describe("Notification inbox", () => {
         cache: "no-store",
       }),
     );
+  });
+
+  it("refreshes on live delivery and shows a missed notification once after reconnect", async () => {
+    render(<TestApp />);
+    await openInbox();
+    expect(socket.connect).toHaveBeenCalledTimes(1);
+
+    const live = { ...fixture, id: "notification-2", title: "Live update" };
+    items = [live, ...items];
+    act(() => socket.handlers.get("notification.created")?.());
+    expect(await screen.findByText(live.title)).toBeInTheDocument();
+
+    const missed = { ...fixture, id: "notification-3", title: "Missed update" };
+    items = [missed, ...items];
+    expect(screen.queryByText(missed.title)).not.toBeInTheDocument();
+    act(() => {
+      socket.handlers.get("connect")?.();
+      socket.handlers.get("notification.created")?.();
+    });
+    expect(await screen.findByText(missed.title)).toBeInTheDocument();
+    expect(screen.getAllByText(missed.title)).toHaveLength(1);
+    expect(screen.getByText("3 unread")).toBeInTheDocument();
   });
 
   it("marks a notification as read and refreshes the count", async () => {
@@ -196,6 +236,8 @@ describe("Notification inbox", () => {
     rerender(<TestApp />);
 
     expect(screen.queryByText(fixture.title)).not.toBeInTheDocument();
+    expect(socket.disconnect).toHaveBeenCalledTimes(1);
+    expect(socket.handlers.size).toBe(0);
 
     expect(
       screen.queryByRole("button", {
