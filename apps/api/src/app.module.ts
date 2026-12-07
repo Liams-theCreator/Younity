@@ -20,6 +20,7 @@ import { PublicApiModule } from './public-api/public-api.module.js';
 import { TicketsModule } from './tickets/tickets.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     BookingsModule,
     TicketsModule,
     NotificationsModule,
+    RealtimeModule,
   ],
   controllers: [
     AppController,
