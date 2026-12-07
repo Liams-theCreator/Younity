@@ -385,8 +385,13 @@ def bookings(page, title):
 
 def ticket(page, title, path):
     row = bookings(page, title)
+    download = button(row, "Download ticket")
+    expect(download).to_be_visible()
+    page.evaluate("""async () => {
+      await document.fonts.load('24px "Material Symbols Outlined"');
+    }""")
     with page.expect_download() as result:
-        button(row, "Download ticket").click()
+        download.click()
     result.value.save_as(path)
     assert path.read_bytes().startswith(b"%PDF-")
     content = subprocess.check_output(["pdftotext", str(path), "-"], text=True)
