@@ -15,6 +15,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { canJoinOnline, ticketDenial } from './booking-eligibility.js';
 import type { ListParticipantsDto } from './list-participants.dto.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { NotificationType } from '../generated/prisma/enums.js';
+import { NotificationDeliveryService } from '../notifications/notification-delivery.service.js';
+import type { NotificationDelivery } from '../notifications/notifications.types.js';
 
 const bookingSelect = { id: true, status: true } as const;
 const publicEvent = {
@@ -27,6 +31,8 @@ export class BookingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auth: AuthService,
+    private readonly notifications: NotificationsService,
+    private readonly delivery: NotificationDeliveryService,
   ) {}
 
   async listOwnBookings(user: AuthenticatedUser) {
@@ -113,8 +119,11 @@ export class BookingsService {
     action: 'reserve' | 'cancel',
   ) {
     await this.requireStudent(user);
+
+    const deliveries: NotificationDelivery[] = [];
+
     try {
-      return await this.prisma.$transaction(
+      const result = await this.prisma.$transaction(
         async (tx) => {
           // Serialize registration mutations and Event updates for this event.
           await tx.$queryRaw`SELECT id FROM events WHERE id = ${eventId}::uuid FOR UPDATE`;
@@ -125,6 +134,13 @@ export class BookingsService {
               registrationMode: true,
               registrationDeadline: true,
               status: true,
+              title: true,
+              organizationId: true,
+              organization: {
+                select: {
+                  ownerId: true,
+                },
+              },
             },
           });
           if (!event) throw new NotFoundException('Event not found');
@@ -145,20 +161,59 @@ export class BookingsService {
           });
           if (action === 'cancel') {
             if (!existing) throw new NotFoundException('Booking not found');
+
             if (existing.status !== 'CONFIRMED') {
               throw new ConflictException(
                 'Only confirmed bookings can be cancelled',
               );
             }
+
             const booking = await tx.eventRegistration.update({
               where,
               data: { status: 'CANCELLED' },
               select: bookingSelect,
             });
+
+            const studentNotification = await this.notifications.create(
+              {
+                userId: user.id,
+                type: NotificationType.REGISTRATION_CANCELLED,
+                title: 'Booking cancelled',
+                message: `Your booking for "${event.title}" was cancelled.`,
+                eventId,
+                organizationId: event.organizationId,
+              },
+              tx,
+            );
+
+            const organizerNotification = await this.notifications.create(
+              {
+                userId: event.organization.ownerId,
+                type: NotificationType.REGISTRATION_CANCELLED,
+                title: 'Booking cancelled',
+                message: `A student cancelled their booking for "${event.title}".`,
+                eventId,
+                organizationId: event.organizationId,
+              },
+              tx,
+            );
+
+            deliveries.push(
+              {
+                notificationId: studentNotification.id,
+                userId: studentNotification.userId,
+              },
+              {
+                notificationId: organizerNotification.id,
+                userId: organizerNotification.userId,
+              },
+            );
+
             return { booking };
           }
 
           if (existing) throw new ConflictException('Booking already exists');
+
           if (
             event.status === 'FULL' ||
             (event.capacity !== null &&
@@ -170,13 +225,57 @@ export class BookingsService {
           }
 
           const booking = await tx.eventRegistration.create({
-            data: { eventId, studentId: user.id, status: 'CONFIRMED' },
+            data: {
+              eventId,
+              studentId: user.id,
+              status: 'CONFIRMED',
+            },
             select: bookingSelect,
           });
+
+          const studentNotification = await this.notifications.create(
+            {
+              userId: user.id,
+              type: NotificationType.REGISTRATION_CONFIRMED,
+              title: 'Booking confirmed',
+              message: `Your booking for "${event.title}" is confirmed.`,
+              eventId,
+              organizationId: event.organizationId,
+            },
+            tx,
+          );
+
+          const organizerNotification = await this.notifications.create(
+            {
+              userId: event.organization.ownerId,
+              type: NotificationType.REGISTRATION_CONFIRMED,
+              title: 'New booking',
+              message: `A student booked "${event.title}".`,
+              eventId,
+              organizationId: event.organizationId,
+            },
+            tx,
+          );
+
+          deliveries.push(
+            {
+              notificationId: studentNotification.id,
+              userId: studentNotification.userId,
+            },
+            {
+              notificationId: organizerNotification.id,
+              userId: organizerNotification.userId,
+            },
+          );
+
           return { booking };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
       );
+
+      this.delivery.publish(deliveries);
+
+      return result;
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2002')

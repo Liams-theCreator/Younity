@@ -19,6 +19,7 @@ import { OrganizerEventsModule } from './organizer-events/organizer-events.modul
 import { PublicApiModule } from './public-api/public-api.module.js';
 import { TicketsModule } from './tickets/tickets.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { BookingsModule } from './bookings/bookings.module.js';
     EventsModule,
     BookingsModule,
     TicketsModule,
+    NotificationsModule,
   ],
   controllers: [
     AppController,

@@ -1,6 +1,9 @@
 import RouteAccessibility from './auth/RouteAccessibility'
-import StudentPresenceProvider from './student/StudentPresenceProvider'
 import AuthProvider from './auth/AuthProvider'
+import NotificationsProvider from './notifications/NotificationsProvider'
+import NotificationInbox from './notifications/NotificationInbox'
+import notificationStyles from './notifications/NotificationInbox.module.css'
+import StudentPresenceProvider from './student/StudentPresenceProvider'
 import AuthRoutes from './auth/AuthRoutes'
 import LogoutButton from './components/LogoutButton'
 import OrganizationStatusPage from './pages/OrganizationStatusPage'
@@ -29,7 +32,11 @@ export default function App({
       <RouteAccessibility />
       <StudentPresenceProvider>
         <LogoutButton />
-
+        <NotificationsProvider>
+          <div className={notificationStyles.globalInbox}>
+            <NotificationInbox />
+          </div>
+        </NotificationsProvider>
         <AuthRoutes
           reviewService={reviewService}
           eventServices={eventServices}

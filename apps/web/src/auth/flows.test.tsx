@@ -102,6 +102,8 @@ beforeEach(() => {
 
       if (input === '/api/student/social/avatar') return Response.json({ avatarUrl: null })
       if (input === '/api/student/social/friends') return Response.json([])
+      if (input === '/api/notifications') return Response.json([])
+      if (input === '/api/notifications/unread-count') return Response.json({ count: 0 })
 
       if (input === '/api/student/profile') return Response.json({ firstName: 'Sara', lastName: 'Student' })
 

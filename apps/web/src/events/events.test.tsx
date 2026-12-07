@@ -114,6 +114,8 @@ beforeEach(() => {
   request.mockReset().mockImplementation(async (input) => {
     if (input === '/api/auth/me')
       return session ? Response.json(session) : new Response(null, { status: 401 })
+    if (input === '/api/notifications') return Response.json([])
+    if (input === '/api/notifications/unread-count') return Response.json({ count: 0 })
     throw new Error(`No production event API is guessed: ${String(input)}`)
   })
 })
@@ -166,7 +168,9 @@ describe('organizer event access and unavailable integration', () => {
     expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument()
     expect(screen.getByText(/Saving and publishing are currently unavailable/)).toBeVisible()
     expect(screen.queryByText('Alex Rivera')).not.toBeInTheDocument()
-    expect(request.mock.calls.every(([url]) => url === '/api/auth/me')).toBe(true)
+    expect(request.mock.calls.every(([url]) =>
+      ['/api/auth/me', '/api/notifications', '/api/notifications/unread-count'].includes(String(url)),
+    )).toBe(true)
   })
   it.each([
     '/organizer/events',
@@ -723,7 +727,9 @@ describe('saved drafts and participant screens', () => {
     expect(
       screen.queryByText(/No drafts in progress|Alex Rivera|Resiliency Patterns/),
     ).not.toBeInTheDocument()
-    expect(request.mock.calls.every(([url]) => url === '/api/auth/me')).toBe(true)
+    expect(request.mock.calls.every(([url]) =>
+      ['/api/auth/me', '/api/notifications', '/api/notifications/unread-count'].includes(String(url)),
+    )).toBe(true)
   })
   it('only displays the genuine empty state after loading completes', async () => {
     const service = services()

@@ -125,6 +125,7 @@ describe('Admin event moderation: real PostgreSQL and JWT HTTP', () => {
   afterAll(async () => {
     if (db) {
       const eventWhere = { eventId: { in: eventIds } };
+      await db.notification.deleteMany({ where: eventWhere });
       await db.attendance.deleteMany({ where: { booking: eventWhere } });
       await db.eventRegistration.deleteMany({ where: eventWhere });
       await db.eventCategory.deleteMany({
