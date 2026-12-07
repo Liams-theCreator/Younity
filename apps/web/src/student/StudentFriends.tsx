@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import ReferenceIcon from '../components/ReferenceIcon'
 import { useAuth } from '../auth/useAuth'
 import { useStudentPresence } from './presenceContext'
@@ -7,15 +7,17 @@ import StudentAvatar from './StudentAvatar'
 import styles from './studentSocial.module.css'
 
 const groups = [
-  { state: 'friend', title: 'Friends', empty: 'No friends yet.' },
-  { state: 'incoming', title: 'Incoming requests', empty: 'No incoming requests.' },
-  { state: 'outgoing', title: 'Sent requests', empty: 'No sent requests.' },
+  { state: 'friend', icon: 'group', title: 'Friends', empty: 'No friends yet.' },
+  { state: 'incoming', icon: 'move_to_inbox', title: 'Incoming requests', empty: 'No incoming requests.' },
+  { state: 'outgoing', icon: 'send', title: 'Sent requests', empty: 'No sent requests.' },
 ] as const
 
 export default function StudentFriends() {
   const { requestProtected } = useAuth()
+  const searchId = useId()
   const presence = useStudentPresence()
   const revision = presence?.revision
+  const [active, setActive] = useState<(typeof groups)[number]>(groups[0])
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<StudentPerson[] | null>(null)
   const [connections, setConnections] = useState<StudentConnection[] | null>(null)
@@ -93,21 +95,36 @@ export default function StudentFriends() {
     }
   }
 
+  const rows = connections?.filter(connection => connection.state === active.state)
   const byPerson = new Map(connections?.map(connection => [connection.person.id, connection.state]))
   return (
-    <section className={styles.social} aria-labelledby="friends-heading">
+    <section className={styles.social} aria-label="Friends and requests">
       <div className={styles.socialHeader}>
-        <h2 id="friends-heading">Friends and requests</h2>
-        <button type="button" onClick={reloadConnections} disabled={pending !== null}><ReferenceIcon name="refresh" /> Refresh</button>
+        <div className={styles.sectionButtons} role="group" aria-label="Friends and requests views">
+          {groups.map(group => (
+            <button key={group.state} type="button" aria-pressed={active === group}
+              aria-controls="friends-list" onClick={() => setActive(group)}>
+              <ReferenceIcon name={group.icon} />
+              {group.title}
+            </button>
+          ))}
+        </div>
+        <button className={styles.refresh} type="button" onClick={reloadConnections} disabled={pending !== null}>
+          <ReferenceIcon name="refresh" /> Refresh
+        </button>
       </div>
       <form className={styles.search} onSubmit={event => {
         event.preventDefault()
         void search()
       }}>
-        <label>Find a student by name
-          <input type="search" placeholder="e.g. Amina" maxLength={100} value={query} onChange={event => setQuery(event.target.value)} />
-        </label>
-        <button type="submit" disabled={searching || query.trim().length < 2}><ReferenceIcon name="search" /> Search</button>
+        <label htmlFor={searchId}>Find a student by name</label>
+        <div className={styles.searchControls}>
+          <input id={searchId} type="search" placeholder="Search by name" maxLength={100}
+            value={query} onChange={event => setQuery(event.target.value)} />
+          <button type="submit" disabled={searching || query.trim().length < 2}>
+            <ReferenceIcon name="search" /> Search
+          </button>
+        </div>
       </form>
       {searching && <p role="status">Searching for students…</p>}
       {searchError && <p role="alert">{searchError}</p>}
@@ -139,45 +156,36 @@ export default function StudentFriends() {
       {error && <p role="alert">{error}</p>}
       {!connections && !listError && <p role="status">Loading friends and requests…</p>}
       {listError && <div><p role="alert">{listError}</p><button type="button" onClick={reloadConnections}>Retry friends</button></div>}
-      {connections && (
-        <div className={styles.groups}>
-          {groups.map(group => {
-            const rows = connections.filter(connection => connection.state === group.state)
-            return (
-              <section className={styles.group} key={group.state} aria-label={group.title}>
-                <h3>{group.title}</h3>
-                {rows.length === 0 ? <p className={styles.secondary}>{group.empty}</p> : (
-                  <ul className={styles.people}>
-                    {rows.map(({ requestId, person }) => {
-                      const online = presence?.entries.get(person.id)
-                      return (
-                        <li key={requestId}>
-                          <div className={styles.identity}>
-                            {group.state === 'friend' && <StudentAvatar url={person.avatarUrl} label={`${person.name} avatar`} />}
-                            <span>{person.name}</span>
-                          </div>
-                          {group.state === 'friend' && (
-                            <span className={styles.presence} data-online={online}>
-                              {online === undefined ? 'Status unavailable' : online ? 'Online' : 'Offline'}
-                            </span>
-                          )}
-                          {group.state === 'incoming' && (
-                            <button type="button" disabled={pending !== null}
-                              aria-label={`Accept friend request from ${person.name}`} onClick={() => void act(person, requestId)}>
-                              {pending === person.id ? 'Accepting…' : 'Accept'}
-                            </button>
-                          )}
-                          {group.state === 'outgoing' && <span className={styles.secondary}>Pending</span>}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </section>
-            )
-          })}
-        </div>
-      )}
+      <section id="friends-list" className={styles.group} aria-label={active.title} hidden={!rows}>
+        <h2>{active.title}</h2>
+        {rows && (rows.length === 0 ? <p className={styles.secondary}>{active.empty}</p> : (
+          <ul className={styles.people}>
+            {rows.map(({ requestId, person }) => {
+              const online = presence?.entries.get(person.id)
+              return (
+                <li key={requestId}>
+                  <div className={styles.identity}>
+                    {active.state === 'friend' && <StudentAvatar url={person.avatarUrl} label={`${person.name} avatar`} />}
+                    <span>{person.name}</span>
+                  </div>
+                  {active.state === 'friend' && (
+                    <span className={styles.presence} data-online={online}>
+                      {online === undefined ? 'Status unavailable' : online ? 'Online' : 'Offline'}
+                    </span>
+                  )}
+                  {active.state === 'incoming' && (
+                    <button type="button" disabled={pending !== null}
+                      aria-label={`Accept friend request from ${person.name}`} onClick={() => void act(person, requestId)}>
+                      {pending === person.id ? 'Accepting…' : 'Accept'}
+                    </button>
+                  )}
+                  {active.state === 'outgoing' && <span className={styles.secondary}>Pending</span>}
+                </li>
+              )
+            })}
+          </ul>
+        ))}
+      </section>
     </section>
   )
 }

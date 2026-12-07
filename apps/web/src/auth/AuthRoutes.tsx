@@ -6,6 +6,7 @@ import {
   Routes,
 } from 'react-router'
 import LoginPage from '../pages/LoginPage'
+import StudentFriendsPage from '../pages/StudentFriendsPage'
 import StudentProfilePage from '../pages/StudentProfilePage'
 import StudentPreferencesPage from '../pages/StudentPreferencesPage'
 import OrganizerDashboardPage from '../pages/OrganizerDashboardPage'
@@ -171,6 +172,17 @@ export default function AuthRoutes({
             renderRedirect={(to) => <Navigate to={to} replace />}
           >
             <StudentProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/friends"
+        element={
+          <ProtectedRoute
+            destination="/student/dashboard"
+            renderRedirect={(to) => <Navigate to={to} replace />}
+          >
+            <StudentFriendsPage />
           </ProtectedRoute>
         }
       />

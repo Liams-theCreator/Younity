@@ -6,7 +6,7 @@ Run `./run.sh` from the repository root, or rebuild both application images with
 
 1. Open Younity in two independent browser profiles and sign in to a different student account in each. Open **Edit profile** from the account menu.
 2. Choose a PNG or JPEG under 2 MB. Check the avatar preview and save confirmation. Try uploading a renamed text file. The saved avatar stays in place. Remove the avatar to restore the default.
-3. Under **Friends and requests**, search for the other student by name, then send a request. The recipient sees it under **Incoming requests**. Accept it. Both users should appear as friends in the other session.
+3. Open **Friends** from the account menu, then search for the other student by name, then send a request. The recipient sees it under **Incoming requests**. Accept it. Both users should appear as friends in the other session.
 4. Open a second tab for one student. Close the first. The friend stays **Online**. Close the last tab and wait about eight seconds. The friend becomes **Offline**. Reopen the profile or sign in again to see **Online** return.
 5. Use **Sign out** to disconnect that tab. Other authenticated connections for the same student can still keep them online.
 

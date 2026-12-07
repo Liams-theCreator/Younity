@@ -97,7 +97,21 @@ describe('student booking actions', () => {
     expect(screen.getByRole('button', { name: cancel })).toBeEnabled()
   })
 
-  it('reserves, refreshes availability, cancels, and does not offer rebooking', async () => {
+  it('keeps the public event visible and offers sign-in if booking detects an expired session', async () => {
+    writeBooking = () => error(401, 'Unauthorized')
+    render(<AuthProvider><MemoryRouter initialEntries={['/events/event-1']}><Routes>
+      <Route path="/events/:eventId" element={<EventDetailPage />} />
+    </Routes></MemoryRouter></AuthProvider>)
+
+    fireEvent.click(await screen.findByRole('button', { name: reserve }))
+
+    expect(await screen.findByText('Your session expired. Please sign in again.')).toBeVisible()
+    expect(screen.getByRole('heading', { name: event.title })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/login')
+    expect(screen.queryByRole('button', { name: reserve })).toBeNull()
+  })
+
+  it('reserves, refreshes availability, cancels, and reserves again when a place is available', async () => {
     const { onEventRefresh } = mount()
     currentEvent = { ...event, availability: 'FULL' }
     fireEvent.click(await screen.findByRole('button', { name: reserve }))
@@ -108,10 +122,14 @@ describe('student booking actions', () => {
     fireEvent.click(screen.getByRole('button', { name: cancel }))
     expect(await screen.findByText('Cancellation successful.')).toHaveAttribute('role', 'status')
     expect(screen.getByText('Your booking is cancelled.')).toBeVisible()
-    expect(screen.queryByRole('button', { name: reserve })).toBeNull()
+    const reserveAgain = await screen.findByRole('button', { name: reserve })
+    await waitFor(() => expect(reserveAgain).toBeEnabled())
+    fireEvent.click(reserveAgain)
+    expect(await screen.findByText('Reservation successful.')).toBeVisible()
     expect(writes().map(([path, options]) => [path, options?.method, options?.body, options?.credentials])).toEqual([
       ['/api/events/event-1/my-booking', 'POST', undefined, 'include'],
       ['/api/events/event-1/my-booking', 'DELETE', undefined, 'include'],
+      ['/api/events/event-1/my-booking', 'POST', undefined, 'include'],
     ])
   })
 
@@ -315,7 +333,7 @@ describe('student booking actions', () => {
     expect(await screen.findByText('Your booking is cancelled.')).toBeVisible()
     expect(screen.getByRole('alert')).toHaveTextContent('could not verify the result')
     expect(screen.queryByText('Cancellation successful.')).toBeNull()
-    expect(screen.queryByRole('button', { name: reserve })).toBeNull()
+    await waitFor(() => expect(screen.getByRole('button', { name: reserve })).toBeEnabled())
     expect(writes()).toHaveLength(1)
   })
 

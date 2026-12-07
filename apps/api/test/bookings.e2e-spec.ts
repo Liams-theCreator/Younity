@@ -514,8 +514,13 @@ describe('Bookings with PostgreSQL and real JWT guards', () => {
     await booking('delete', id, alice.cookie).expect(200, cancelled);
     await booking('get', id, alice.cookie).expect(200, cancelled);
     await booking('delete', id, alice.cookie).expect(409);
+    await booking('post', id, alice.cookie).expect(201, reserved.body);
+    await booking('get', id, alice.cookie).expect(200, reserved.body);
     await booking('post', id, alice.cookie).expect(409);
+    await booking('delete', id, alice.cookie).expect(200, cancelled);
     await booking('post', id, bob.cookie).expect(201);
+    await booking('post', id, alice.cookie).expect(409);
+    await booking('get', id, alice.cookie).expect(200, cancelled);
   });
 
   it('allows unlimited capacity and overlapping times, and allows cancellation on a FULL event', async () => {
@@ -577,12 +582,13 @@ describe('Bookings with PostgreSQL and real JWT guards', () => {
       booking('delete', id, bob.cookie),
       booking('post', id, bob.cookie),
     ]);
-    expect(sameStudent.map(({ status }) => status)).toEqual([200, 409]);
+    expect(sameStudent[0].status).toBe(200);
+    expect([201, 409]).toContain(sameStudent[1].status);
     expect(
       await prisma.eventRegistration.count({
         where: { eventId: id, status: 'CONFIRMED' },
       }),
-    ).toBe(0);
+    ).toBe(sameStudent[1].status === 201 ? 1 : 0);
   });
 
   it('rolls back a failed database write and leaves the place bookable', async () => {

@@ -268,6 +268,34 @@ describe('Saved student preferences', () => {
     expect(await screen.findByRole('heading', { name: 'Campus events' })).toBeVisible()
   })
 
+  it('opens Friends from the student account menu as a separate page', async () => {
+    profile.interests = ['AI_DATA', 'ROBOTICS_IOT']
+    render(<MemoryRouter initialEntries={['/events']}><App /></MemoryRouter>)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Friends' }))
+    expect(await screen.findByRole('heading', { name: 'Friends', level: 1 })).toBeVisible()
+    expect(screen.getByRole('searchbox', { name: 'Find a student by name' }))
+      .toHaveAttribute('placeholder', 'Search by name')
+    expect(screen.queryByRole('heading', { name: 'Student profile' })).not.toBeInTheDocument()
+    expect(await screen.findByText('No friends yet.')).toBeVisible()
+    const incoming = screen.getByRole('button', { name: 'Incoming requests' })
+    await userEvent.click(incoming)
+    expect(incoming).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('No incoming requests.')).toBeVisible()
+    expect(screen.queryByText('No friends yet.')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Sent requests' }))
+    expect(screen.getByText('No sent requests.')).toBeVisible()
+    expect(screen.queryByText('No incoming requests.')).not.toBeInTheDocument()
+  })
+
+  it('redirects old Friends links to the standalone page', async () => {
+    profile.interests = ['AI_DATA', 'ROBOTICS_IOT']
+    render(<MemoryRouter initialEntries={['/student/profile?view=friends']}><App /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: 'Friends', level: 1 })).toBeVisible()
+  })
+
   it('opens the inline editor from a completed student’s old preferences link', async () => {
     profile.interests = ['AI_DATA', 'ROBOTICS_IOT']
     render(<MemoryRouter initialEntries={['/student/preferences']}><App /></MemoryRouter>)

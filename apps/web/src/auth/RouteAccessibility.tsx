@@ -8,6 +8,7 @@ const pageNames: Record<string, string> = {
   '/verify-email': 'Email verification',
   '/student/preferences': 'Discovery preferences',
   '/student/profile': 'Student profile',
+  '/student/friends': 'Friends',
   '/student/bookings': 'My bookings',
   '/events': 'Campus events',
   '/events/:eventId': 'Event details',

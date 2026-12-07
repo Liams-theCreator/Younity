@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/useAuth'
+import ReferenceIcon from '../components/ReferenceIcon'
 import { EventsError, type Booking, type EventDetail } from './discovery.model'
 import { getEvent, getMyBooking } from './discovery.service'
 import { BookingActionError, changeStudentBooking, uncertainBookingMessage, type BookingMethod } from './studentBooking.service'
-import styles from './discovery.module.css'
+import styles from './EventDetailPage.module.css'
 
 type BookingState =
   | { state: 'loading' }
@@ -23,7 +24,7 @@ export default function StudentBooking(props: Props) {
 function BookingPanel({ event, onEventRefresh, request }: Props & { request: typeof fetch }) {
   const [status, setStatus] = useState<BookingState>({ state: 'loading' })
   const [pending, setPending] = useState<BookingMethod | 'refresh' | null>(null)
-  const [success, setSuccess] = useState('')
+  const [success, setSuccess] = useState<BookingMethod | null>(null)
   const [actionError, setActionError] = useState('')
   const [eventError, setEventError] = useState('')
   const [now, setNow] = useState(Date.now)
@@ -109,7 +110,7 @@ function BookingPanel({ event, onEventRefresh, request }: Props & { request: typ
   }
 
   const closed = event.availability === 'CLOSED' || deadline <= now
-  const canReserve = status.state === 'ready' && status.booking === null && event.availability === 'OPEN' && !closed
+  const canReserve = status.state === 'ready' && (status.booking === null || status.booking.status === 'CANCELLED') && event.availability === 'OPEN' && !closed
   const canCancel = status.state === 'ready' && status.booking?.status === 'CONFIRMED' && !closed
 
   async function mutate(method: BookingMethod) {
@@ -121,13 +122,13 @@ function BookingPanel({ event, onEventRefresh, request }: Props & { request: typ
     const controller = new AbortController()
     active.current = controller
     setPending(method)
-    setSuccess('')
+    setSuccess(null)
     setActionError('')
     try {
       const booking = await changeStudentBooking(eventId, method, request, controller.signal)
       if (controller.signal.aborted) return
       setStatus({ state: 'ready', booking })
-      setSuccess(method === 'POST' ? 'Reservation successful.' : 'Cancellation successful.')
+      setSuccess(method)
       setPending('refresh')
       await refreshEvent(controller.signal)
     } catch (error) {
@@ -150,23 +151,31 @@ function BookingPanel({ event, onEventRefresh, request }: Props & { request: typ
     }
   }
 
-  return <section className={styles.card} aria-label="Your booking">
-    <h2>Your booking</h2>
+  return <section className={styles.booking} aria-label="Your booking">
+    <h3>Your booking</h3>
     {status.state === 'loading' && <p role="status">Checking your booking…</p>}
     {status.state === 'error' && <p role="alert">Booking status is unknown. {status.message}</p>}
-    {status.state === 'ready' && <p role="status">{status.booking === null
+    {status.state === 'ready' && success !== 'POST' && <p role="status">{status.booking === null
       ? 'You have no booking for this event.' : status.booking.status === 'CONFIRMED'
         ? 'Your place is confirmed.' : 'Your booking is cancelled.'}</p>}
     {closed && <p>Registration is closed.</p>}
     {!closed && event.availability === 'FULL' && <p>This event is full.</p>}
-    <div role="status">{success}</div>
+    <div className={styles.bookingFeedback} data-reserved={success === 'POST'}>
+      {success === 'POST' && <span className={styles.confirmationIcon}><ReferenceIcon name="check" /></span>}
+      <div>
+        <div className={styles.success} role="status">
+          {success === 'POST' ? 'Reservation successful.' : success === 'DELETE' ? 'Cancellation successful.' : ''}
+        </div>
+        {success === 'POST' && <p>Your place is confirmed.</p>}
+      </div>
+    </div>
     {actionError && <p role="alert">{actionError}</p>}
     {eventError && <p role="alert">{eventError}</p>}
-    {(status.state === 'error' || eventError) && <button type="button" disabled={pending !== null}
+    {(status.state === 'error' || eventError) && <button className={styles.secondary} type="button" disabled={pending !== null}
       onClick={() => void retryStatus()}>Retry booking status</button>}
-    {canReserve && <button type="button" disabled={pending !== null || !!eventError}
+    {canReserve && <button className={styles.primary} type="button" disabled={pending !== null || !!eventError}
       onClick={() => void mutate('POST')}>{pending === 'POST' ? 'Reserving…' : 'Reserve a place'}</button>}
-    {canCancel && <button type="button" disabled={pending !== null || !!eventError}
+    {canCancel && <button className={styles.secondary} type="button" disabled={pending !== null || !!eventError}
       onClick={() => void mutate('DELETE')}>{pending === 'DELETE' ? 'Cancelling…' : 'Cancel booking'}</button>}
   </section>
 }
