@@ -212,7 +212,9 @@ export class BookingsService {
             return { booking };
           }
 
-          if (existing) throw new ConflictException('Booking already exists');
+          if (existing && existing.status !== 'CANCELLED') {
+            throw new ConflictException('Booking already exists');
+          }
 
           if (
             event.status === 'FULL' ||
@@ -224,14 +226,16 @@ export class BookingsService {
             throw new ConflictException('Event is full');
           }
 
-          const booking = await tx.eventRegistration.create({
-            data: {
-              eventId,
-              studentId: user.id,
-              status: 'CONFIRMED',
-            },
-            select: bookingSelect,
-          });
+          const booking = existing
+            ? await tx.eventRegistration.update({
+                where,
+                data: { status: 'CONFIRMED', cancellationReason: null },
+                select: bookingSelect,
+              })
+            : await tx.eventRegistration.create({
+                data: { eventId, studentId: user.id, status: 'CONFIRMED' },
+                select: bookingSelect,
+              });
 
           const studentNotification = await this.notifications.create(
             {

@@ -18,7 +18,7 @@ keeps the row for the organizer's cancelled tab. Neither mutation requires a bod
 
 | Open decision | Behavior in this implementation for review |
 | --- | --- |
-| Rebooking | A cancelled row stays cancelled; reserve returns 409. Rebooking needs agreement on lifecycle and what the organizer's cancelled history should show. |
+| Rebooking | An eligible student can reserve again while registration is open and capacity is available. The same row returns to Confirmed and appears in the organizer’s confirmed list. |
 | Conflicting reservations | Enforce the student/event unique constraint. Overlapping times are allowed while the team confirms the intended conflict rule. |
 | FULL and capacity | A persisted FULL event is readable and cancellable, but closed to new reservations. On PUBLISHED events, compute availability from confirmed registrations. Null capacity is unlimited. Booking writes leave event status unchanged. |
 | Duplicate requests | Reserve with any existing row returns 409. Repeated cancellation of a cancelled row returns 409 while registration is open. |
