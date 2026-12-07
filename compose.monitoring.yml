@@ -2,6 +2,7 @@ services:
   prometheus:
     image: prom/prometheus
     volumes:
+      # The left side is a file in your repo. The middle is where Prometheus sees it inside the container. :ro means the container can read the file.
       - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infra/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
 
