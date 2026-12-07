@@ -564,7 +564,16 @@ def run(pw, product):
             expect(student.get_by_text("Your booking is cancelled.", exact=True)).to_be_visible()
             student.reload()
             expect(student.get_by_text("Your booking is cancelled.", exact=True)).to_be_visible()
-            expect(bookings(student, title).get_by_text("Cancelled", exact=True)).to_be_visible()
+            history = student.context.new_page()
+            try:
+                with history.expect_response(
+                    lambda response: urlsplit(response.url).path == "/api/student/bookings"
+                ) as history_response:
+                    cancelled_booking = bookings(history, title)
+                assert history_response.value.ok, f"Booking history failed ({history_response.value.status})"
+                expect(cancelled_booking.get_by_text("Cancelled", exact=True)).to_be_visible()
+            finally:
+                history.close()
             physical_title = prefix + " fixture 00"
             step("online meeting, cancellation and new physical booking", book, student, "/events/" + physical)
             go(org, "/organizer/")
