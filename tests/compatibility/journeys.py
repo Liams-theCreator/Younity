@@ -234,14 +234,14 @@ def workspace(org, visitor, title, prefix, external):
     go(org, "/organizer/events")
     button(org, "Delete event: " + prefix + " unused draft").click()
     button(org, "Delete draft").click()
-    expect(org.get_by_text("Draft deleted", exact=True)).to_be_visible()
+    expect(org.get_by_role("status").get_by_text("Draft deleted", exact=True)).to_be_visible()
     org.reload()
     expect(org.get_by_role("heading", name="No drafts in progress", exact=False)).to_be_visible()
     go(org, "/organizer/events?view=published")
     org.get_by_role("link", name="Edit " + title, exact=True).click()
     enter(org.get_by_label("Description", exact=False), "Updated campus workshop.")
     button(org, "Save changes from action dock").click()
-    expect(org.get_by_text("Event updated", exact=True)).to_be_visible()
+    expect(org.get_by_role("status").get_by_text("Event updated", exact=True)).to_be_visible()
     go(visitor, "/events/" + external)
     link = visitor.get_by_role("link", name="Open external registration (new tab)")
     with visitor.expect_popup() as popup:
@@ -295,6 +295,82 @@ def book(page, path):
     go(page, path)
     button(page, "Reserve a place").click()
     expect(page.get_by_text("Your place is confirmed.", exact=True)).to_be_visible()
+
+
+def realtime_notifications(student, org, path, title, password):
+    second = student.context.new_page()
+    unrelated_context = student.context.browser.new_context(ignore_https_errors=True)
+    unrelated = unrelated_context.new_page()
+    socket_path = re.compile(r"/api/socket\.io/")
+    online = True
+    transport = None
+    unrelated_frames = []
+
+    def route_second_tab(route):
+        nonlocal transport
+        if online:
+            transport = route
+            route.connect_to_server()
+        else:
+            route.close()
+
+    def observe_unrelated(socket):
+        if socket_path.search(socket.url):
+            socket.on("framereceived", unrelated_frames.append)
+
+    def open_inbox(page):
+        go(page, "/events")
+        page.get_by_role("button", name=re.compile(r"^Notifications,")).click()
+        inbox = page.get_by_role("region", name="Notification inbox")
+        expect(inbox.get_by_role("status")).to_have_count(0)
+        return inbox
+
+    try:
+        second.route_web_socket(socket_path, route_second_tab)
+        unrelated.on("websocket", observe_unrelated)
+        login(unrelated, "student@younity.test", password)
+        stranger_inbox = open_inbox(unrelated)
+        first_inbox = open_inbox(student)
+        second_inbox = open_inbox(second)
+        message = f'The event "{title}" has been updated. Please check the event details.'
+        first_updates = first_inbox.get_by_text(message, exact=True)
+        second_updates = second_inbox.get_by_text(message, exact=True)
+        expect(first_updates).to_have_count(0)
+        expect(second_updates).to_have_count(0)
+
+        api = org.context.request
+        url = BASE + "/api/organizer-events/" + path.rsplit("/", 1)[1]
+        response = api.get(url)
+        assert response.ok
+        event = response.json()
+
+        def reschedule(minutes):
+            dates = {}
+            for field in ("startDate", "endDate"):
+                current = datetime.fromisoformat(event[field].replace("Z", "+00:00"))
+                dates[field] = (current + timedelta(minutes=minutes)).isoformat()
+            saved = api.patch(url, data=dates)
+            assert saved.ok, f"Reschedule failed ({saved.status})"
+
+        reschedule(5)
+        expect(first_updates).to_have_count(1)
+        expect(second_updates).to_have_count(1)
+
+        online = False
+        assert transport is not None
+        transport.close()
+        reschedule(10)
+        expect(first_updates).to_have_count(2)
+        expect(second_updates).to_have_count(1)
+
+        online = True
+        expect(second_updates).to_have_count(2)
+        expect(stranger_inbox.get_by_text(message, exact=True)).to_have_count(0)
+        assert any(frame.startswith("40") for frame in unrelated_frames if isinstance(frame, str))
+        assert not any("notification.created" in frame for frame in unrelated_frames if isinstance(frame, str))
+    finally:
+        second.close()
+        unrelated_context.close()
 
 
 def bookings(page, title):
@@ -445,6 +521,8 @@ def run(pw, product):
                     discovery, visitor, prefix, title)
         expect(visitor.get_by_text("Updated campus workshop.", exact=True)).to_be_visible()
         step("reserve published event", book, student, path)
+        step("HTTPS realtime inbox, recipient isolation and reconnect",
+             realtime_notifications, student, org, path, title, password)
         with tempfile.TemporaryDirectory() as tmp:
             pdf = Path(tmp) / "ticket.pdf"
             step("PDF ticket contents", ticket, student, title, pdf)
@@ -493,7 +571,7 @@ def run(pw, product):
                 (path == "/api/events" and "503" in detail and current.startswith("discovery")))
             cancelled_read = kind == "network" and detail in (
                 "GET net::ERR_ABORTED", "GET NS_BINDING_ABORTED") and re.fullmatch(
-                r"/api/(auth/me|categories|events(?:/[^/]+(?:/my-booking)?)?|student/(preferences|profile|bookings|social/(avatar|friends|presence))|organizer-applications/draft|organizer-events(?:/[^/]+)?|organizer/bookings|organizer/dashboard|admin/(applications|events|users)(?:/[^/]+(?:/review)?)?|email-verification/recovery-status)", path)
+                r"/api/(auth/me|categories|notifications(?:/unread-count)?|events(?:/[^/]+(?:/my-booking)?)?|student/(preferences|profile|bookings|social/(avatar|friends|presence))|organizer-applications/draft|organizer-events(?:/[^/]+)?|organizer/bookings|organizer/dashboard|admin/(applications|events|users)(?:/[^/]+(?:/review)?)?|email-verification/recovery-status)", path)
             cancelled_recovery_read = (
                 kind == "network" and path == "/api/email-verification/recovery-status"
                 and detail in ("POST net::ERR_ABORTED", "POST NS_BINDING_ABORTED")
