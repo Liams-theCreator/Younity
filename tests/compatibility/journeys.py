@@ -314,9 +314,14 @@ def realtime_notifications(student, org, path, title, password):
         else:
             route.close()
 
-    def observe_unrelated(socket):
-        if socket_path.search(socket.url):
-            socket.on("framereceived", lambda frame: unrelated_frames.append(frame))
+    def route_unrelated(route):
+        server = route.connect_to_server()
+
+        def forward(frame):
+            unrelated_frames.append(frame)
+            route.send(frame)
+
+        server.on_message(forward)
 
     def open_inbox(page):
         go(page, "/events")
@@ -327,7 +332,7 @@ def realtime_notifications(student, org, path, title, password):
 
     try:
         second.route_web_socket(socket_path, route_second_tab)
-        unrelated.on("websocket", observe_unrelated)
+        unrelated.route_web_socket(socket_path, route_unrelated)
         login(unrelated, "student@younity.test", password)
         stranger_inbox = open_inbox(unrelated)
         first_inbox = open_inbox(student)
