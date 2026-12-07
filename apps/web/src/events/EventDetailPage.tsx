@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import SessionExpiredNotice from '../auth/SessionExpiredNotice'
 import { useAuth } from '../auth/useAuth'
 import ReferenceIcon from '../components/ReferenceIcon'
 import { getEvent } from './discovery.service'
@@ -30,6 +31,8 @@ export default function EventDetailPage() {
   const [refresh, setRefresh] = useState<{ source: EventDetail; event: EventDetail }>()
   const original = result.state === 'ready' ? result.data : null
   const event = refresh && refresh.source === original ? refresh.event : original
+  const expired = auth.status === 'anonymous' && auth.reason === 'expired'
+  const signInState = { returnTo: `/events/${encodeURIComponent(eventId)}` }
   const eligible = auth.status === 'authenticated' && auth.user.role === 'STUDENT' &&
     auth.user.userStatus === 'ACTIVE' && auth.user.onboarding?.complete === true
 
@@ -39,8 +42,9 @@ export default function EventDetailPage() {
       {result.state === 'loading' && <p className={styles.state} role="status">Loading event…</p>}
       {result.state === 'error' && (
         <section className={styles.state} role="alert">
+          <span className={styles.icon}><ReferenceIcon name={result.error.kind === 'not-found' ? 'event_busy' : 'cloud_off'} /></span>
           <h1>{result.error.kind === 'not-found' ? 'Event unavailable' : 'Could not load event'}</h1>
-          <p>{result.error.message}</p>
+          <p>{result.error.kind === 'unavailable' ? 'Event details are temporarily unavailable. Try loading this page again in a moment.' : result.error.message}</p>
           {result.error.kind !== 'not-found' && <button className={styles.secondary} type="button" onClick={result.retry}>Retry event</button>}
         </section>
       )}
@@ -85,11 +89,26 @@ export default function EventDetailPage() {
                 ) : (
                   <>
                     {auth.status === 'loading' && <p role="status">Checking your account…</p>}
-                    {event.availability !== 'CLOSED' && (auth.status === 'anonymous' || auth.status === 'error') && (
+                    {expired && (
+                      <div className={styles.registrationAction}>
+                        <SessionExpiredNotice><p>Sign in to check or manage your booking.</p></SessionExpiredNotice>
+                        <Link className={styles.primary} to="/login" state={signInState}>Sign in again</Link>
+                      </div>
+                    )}
+                    {!expired && event.availability !== 'CLOSED' && auth.status === 'anonymous' && (
                       <div className={styles.registrationAction}>
                         <p>Sign in with a student account to register through Younity.</p>
-                        <Link className={styles.primary} to="/login">Sign in</Link>
+                        <Link className={styles.primary} to="/login" state={signInState}>Sign in</Link>
                         <Link className={styles.secondary} to="/register/student">Create student account</Link>
+                      </div>
+                    )}
+                    {auth.status === 'error' && (
+                      <div className={styles.registrationAction}>
+                        <p role="alert">{auth.error}</p>
+                        <button className={styles.secondary} type="button" onClick={() => {
+                          if (auth.operation === 'logout') void auth.signOut().catch(() => undefined)
+                          else void auth.refreshSession()
+                        }}>{auth.operation === 'logout' ? 'Retry sign out' : 'Retry session check'}</button>
                       </div>
                     )}
                     {event.availability !== 'CLOSED' && auth.status === 'authenticated' && !eligible && (

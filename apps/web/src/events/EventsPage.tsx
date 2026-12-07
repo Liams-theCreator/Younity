@@ -1,5 +1,6 @@
 import { useCallback, useId, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import SessionExpiredNotice from '../auth/SessionExpiredNotice'
 import { useAuth } from '../auth/useAuth'
 import ReferenceIcon from '../components/ReferenceIcon'
 import scrollStyles from '../components/ScrollHeader.module.css'
@@ -74,6 +75,11 @@ export default function EventsPage() {
           </div>
         </header>
 
+        {auth.status === 'anonymous' && auth.reason === 'expired' && (
+          <div className={`${styles.container} ${styles.sessionNotice}`}>
+            <SessionExpiredNotice><p><Link to="/login">Sign in</Link> to manage your bookings.</p></SessionExpiredNotice>
+          </div>
+        )}
         <div className={`${styles.container} ${styles.filters}`}>
           <EventFilters
             key={appliedSearch}

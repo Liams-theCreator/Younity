@@ -97,6 +97,20 @@ describe('student booking actions', () => {
     expect(screen.getByRole('button', { name: cancel })).toBeEnabled()
   })
 
+  it('keeps the public event visible and offers sign-in if booking detects an expired session', async () => {
+    writeBooking = () => error(401, 'Unauthorized')
+    render(<AuthProvider><MemoryRouter initialEntries={['/events/event-1']}><Routes>
+      <Route path="/events/:eventId" element={<EventDetailPage />} />
+    </Routes></MemoryRouter></AuthProvider>)
+
+    fireEvent.click(await screen.findByRole('button', { name: reserve }))
+
+    expect(await screen.findByText('Your session expired. Please sign in again.')).toBeVisible()
+    expect(screen.getByRole('heading', { name: event.title })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/login')
+    expect(screen.queryByRole('button', { name: reserve })).toBeNull()
+  })
+
   it('reserves, refreshes availability, cancels, and reserves again when a place is available', async () => {
     const { onEventRefresh } = mount()
     currentEvent = { ...event, availability: 'FULL' }

@@ -450,3 +450,5 @@
   .eventGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .eventCover { min-height: 168px; }
 }
+
+.sessionNotice { margin-block: 1rem; }

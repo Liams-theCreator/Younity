@@ -72,7 +72,10 @@
   border-radius: 1rem;
   background: #fff;
 }
-.state h1 { margin-top: 0; }
+.state { max-width: 42rem; margin: .5rem auto 0; }
+.state h1 { margin: .875rem 0 .5rem; font-size: clamp(1.375rem, 4vw, 1.875rem); font-weight: 800; }
+.state p { margin: 0; color: var(--muted); line-height: 1.6; }
+.state button { margin-top: 1rem; }
 .information h2, .registrationCard h2, .booking h3 { margin: 0; font-weight: 800; }
 .information h2, .registrationCard h2 { font-size: 1.1875rem; }
 .description { max-width: 68ch; margin: .75rem 0 0; white-space: pre-wrap; color: var(--muted); line-height: 1.75; }

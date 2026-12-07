@@ -22,7 +22,7 @@ const loadingState: AuthState = {
   error: null,
 }
 
-const anonymousState: AuthState = {
+const anonymousState: Extract<AuthState, { status: 'anonymous' }> = {
   status: 'anonymous',
   user: null,
   error: null,
@@ -36,6 +36,7 @@ export default function AuthProvider({
   const [state, setState] = useState<AuthState>(loadingState)
 
   const requestId = useRef(0)
+  const hadSession = useRef(false)
   const pendingLogin = useRef<Promise<SessionUser> | null>(null)
   const pendingLogout = useRef<Promise<void> | null>(null)
 
@@ -46,9 +47,10 @@ export default function AuthProvider({
       (user) => {
         if (currentRequest !== requestId.current) return
 
+        if (user !== null) hadSession.current = true
         setState(
           user === null
-            ? anonymousState
+            ? hadSession.current ? { ...anonymousState, reason: 'expired' } : anonymousState
             : {
                 status: 'authenticated',
                 user,
@@ -63,6 +65,7 @@ export default function AuthProvider({
           cause instanceof LoginError &&
           (cause.code === 'EMAIL_NOT_VERIFIED' || cause.code === 'ACCOUNT_SUSPENDED')
         ) {
+          hadSession.current = false
           setState({
             status: 'anonymous',
             user: null,
@@ -107,6 +110,7 @@ export default function AuthProvider({
 
       if (currentRequest !== requestId.current) return
 
+      hadSession.current = true
       setState({
         status: 'authenticated',
         user,
@@ -139,6 +143,7 @@ export default function AuthProvider({
         await logout()
 
         if (currentRequest === requestId.current) {
+          hadSession.current = false
           setState(anonymousState)
         }
       } catch (cause) {
@@ -190,6 +195,7 @@ export default function AuthProvider({
         !pendingLogout.current
       ) {
         requestId.current += 1
+        hadSession.current = !suspended
 
         setState({
           status: 'anonymous',

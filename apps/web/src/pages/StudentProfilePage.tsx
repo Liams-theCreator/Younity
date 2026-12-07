@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import ReferenceIcon from '../components/ReferenceIcon'
 import {
@@ -12,7 +12,6 @@ import {
 import { universityOptions } from '../registration/universities'
 import StudentAvatar from '../student/StudentAvatar'
 import StudentAvatarEditor from '../student/StudentAvatarEditor'
-import StudentFriends from '../student/StudentFriends'
 import StudentNameForm from '../student/StudentNameForm'
 import { useStudentPreferences } from '../student/useStudentPreferences'
 import headerStyles from '../events/reference-event.module.css'
@@ -27,15 +26,13 @@ const academicFields = [
 const views = [
   { id: 'profile', label: 'Profile', icon: 'person', to: '/student/profile' },
   { id: 'discovery', label: 'Discovery', icon: 'explore', to: '/student/profile?view=discovery' },
-  { id: 'friends', label: 'Friends', icon: 'group', to: '/student/profile?view=friends' },
 ] as const
 
 export default function StudentProfilePage() {
   const { user, signOut } = useAuth()
   const { search, hash } = useLocation()
   const requestedView = new URLSearchParams(search).get('view')
-  const activeView = views.find(({ id }) => id === requestedView)?.id ??
-    (hash === '#friends-heading' ? 'friends' : 'profile')
+  const activeView = views.find(({ id }) => id === requestedView)?.id ?? 'profile'
   const { draft, setDraft, saved, loading, saving, error, retry, save } = useStudentPreferences()
   const [displayName, setDisplayName] = useState('')
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
@@ -75,6 +72,10 @@ export default function StudentProfilePage() {
     }
   }
 
+  if (requestedView === 'friends' || hash === '#friends-heading') {
+    return <Navigate to="/student/friends" replace />
+  }
+
   return (
     <div className={styles.shell}>
       <header className={styles.topBar}>
@@ -103,7 +104,7 @@ export default function StudentProfilePage() {
         <header className={headerStyles.pageHeader}>
           <div>
             <h1>Student profile</h1>
-            <p className={headerStyles.introduction}>Manage your account, event interests, and campus connections.</p>
+            <p className={headerStyles.introduction}>Manage your account and event interests.</p>
           </div>
           <Link to="/events" className={headerStyles.headerLink}>
             <ReferenceIcon name="arrow_back" /> Back to events
@@ -222,9 +223,6 @@ export default function StudentProfilePage() {
               </form>
             )}
           </section>
-          <div hidden={activeView !== 'friends'}>
-            <StudentFriends />
-          </div>
         </div>
       </main>
     </div>

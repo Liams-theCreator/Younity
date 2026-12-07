@@ -1,0 +1,48 @@
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  min-width: 0;
+  padding: .875rem;
+  border: 1px solid #cbd8f2;
+  border-radius: .75rem;
+  background: #edf3ff;
+  color: #183356;
+  overflow-wrap: anywhere;
+}
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: .625rem;
+  background: #dce8ff;
+  color: #1843a5;
+}
+.icon :global(.reference-icon) { font-size: 1.25rem; }
+.notice .title { margin: 0; color: inherit; font-weight: 800; line-height: 1.45; }
+.notice .title + p { margin: .25rem 0 0; color: #334f73; font-size: .875rem; }
+.state {
+  width: min(calc(100% - 2rem), 32rem);
+  margin: clamp(2rem, 9vw, 6rem) auto;
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border: 1px solid #dce4f0;
+  border-radius: 1rem;
+  background: #fff;
+  color: #15233e;
+}
+.state h1 { margin: .875rem 0 .5rem; font-size: 1.375rem; font-weight: 800; }
+.state p { margin: 0; color: #4b5b76; line-height: 1.6; }
+.state button {
+  min-height: 44px;
+  margin-top: 1rem;
+  padding: .5rem .875rem;
+  border: 1px solid #bbc9e1;
+  border-radius: .625rem;
+  background: #fff;
+  color: #173eae;
+  font-weight: 750;
+  cursor: pointer;
+}
+.state button:hover { background: #edf3ff; }

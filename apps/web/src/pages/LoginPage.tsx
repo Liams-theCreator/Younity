@@ -1,20 +1,24 @@
 import { accountSuspendedMessage } from '../auth/model'
-import { Link, Navigate } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 import AuthPageLayout from '../components/AuthPageLayout'
 import layoutStyles from '../components/AuthPageLayout.module.css'
 import LoginForm from '../components/LoginForm'
 import ReferenceIcon from '../components/ReferenceIcon'
+import SessionExpiredNotice from '../auth/SessionExpiredNotice'
 import { useAuth } from '../auth/useAuth'
 import styles from './LoginPage.module.css'
 
 export default function LoginPage() {
   const auth = useAuth()
+  const { state } = useLocation()
+  const returnTo = typeof state?.returnTo === 'string' ? state.returnTo : ''
+  const eventPath = /^\/events\/[a-zA-Z0-9-]+$/.test(returnTo) ? returnTo : null
 
   if (
     auth.status === 'authenticated' &&
     auth.destination !== null
   ) {
-    return <Navigate to={auth.destination} replace />
+    return <Navigate to={auth.destination === '/student/dashboard' && eventPath ? eventPath : auth.destination} replace />
   }
 
   return (
@@ -57,12 +61,9 @@ export default function LoginPage() {
               <>
                 {auth.status === 'anonymous' &&
                   auth.reason === 'expired' && (
-                    <p
-                      className={styles.notice}
-                      role="status"
-                    >
-                      Your session expired. Please sign in again.
-                    </p>
+                    <div className={styles.sessionNotice}>
+                      <SessionExpiredNotice />
+                    </div>
                   )}
 
                 {auth.status === 'anonymous' &&

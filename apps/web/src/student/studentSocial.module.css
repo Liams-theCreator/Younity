@@ -27,21 +27,18 @@
 .fileChoice:focus-within { outline: 3px solid #699dfa; outline-offset: 2px; }
 .fileChoice:has(input:disabled) { opacity: .55; }
 
-.social {
-  min-width: 0;
-  padding: clamp(1.125rem, 4vw, 2.5rem);
-  border: 1px solid #dce4f0;
-  border-radius: 1.25rem;
-  background: #fff;
-  color: #192a44;
-}
-
-.socialHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .875rem; }
-.social h2 { margin: 0; font-size: clamp(1.375rem, 3vw, 1.75rem); font-weight: 800; letter-spacing: -.025em; }
-.social h3 { margin: 0 0 .75rem; font-size: 1rem; }
-.search, .identity { display: flex; gap: .75rem; }
-.search { align-items: end; gap: .5rem; padding: 1rem; border-radius: .875rem; background: #eef3fb; }
-.search label { display: grid; gap: .375rem; flex: 1; min-width: 0; font-weight: 600; }
+.social { min-width: 0; color: #192a44; }
+.socialHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .625rem; margin-bottom: 1rem; }
+.sectionButtons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; padding: .25rem; border-radius: .75rem; background: #e8edf6; }
+.social .sectionButtons button { justify-content: center; border-color: transparent; background: transparent; color: #354764; text-align: center; }
+.social .sectionButtons button:hover { background: #fff8; }
+.social .sectionButtons button[aria-pressed='true'] { background: #fff; color: #173eae; box-shadow: 0 1px 4px #15233e19; }
+.social .refresh { background: #fff; }
+.identity { display: flex; gap: .75rem; }
+.search { display: grid; gap: .375rem; padding: 1rem; border: 1px solid #dce4f0; border-radius: .875rem; background: #fff; }
+.search label { margin: 0; font-weight: 600; }
+.searchControls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: .5rem; }
+.searchControls :is(input, button) { margin: 0; }
 .search input { min-width: 0; min-height: 44px; padding: .5rem .75rem; border: 1px solid #cdd9ed; border-radius: .625rem; }
 
 .social button, .avatarEditor button, .fileChoice {
@@ -59,8 +56,8 @@
 .social button:disabled, .avatarEditor button:disabled { opacity: .55; }
 
 .results { max-width: 36rem; margin-top: 1rem; }
-.groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; margin-top: 1.25rem; }
-.group { min-width: 0; padding: 1rem; border-radius: .875rem; border: 1px solid #dce4f0; }
+.group { min-width: 0; margin-top: 1rem; padding: clamp(1rem, 3vw, 1.5rem); border-radius: .875rem; border: 1px solid #dce4f0; background: #fff; }
+.group h2 { margin: 0 0 .625rem; font-size: 1.125rem; font-weight: 800; }
 .people { display: grid; padding: 0; margin: 0; list-style: none; }
 .people li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .625rem; overflow-wrap: anywhere; }
 .identity { align-items: center; min-width: 0; }
@@ -81,7 +78,6 @@
 .search input { background: #fff; font-size: 1rem; }
 .search button:not(:disabled) { background: #2854d9; color: #fff; }
 .results { max-width: none; padding: .875rem 1rem; border: 1px solid #dce4f0; border-radius: .75rem; }
-.group h3 { margin-bottom: .5rem; font-weight: 800; }
 .group p { margin: 0; }
 .people li { min-height: 44px; padding-block: .375rem; }
 .people li + li { border-top: 1px solid #e9eef5; }
@@ -89,9 +85,10 @@
 .presence::before { content: ''; width: .4375rem; height: .4375rem; border-radius: 50%; background: currentColor; }
 .presence:not([data-online])::before { background: transparent; border: 1px solid currentColor; }
 
-@media (min-width: 48rem) {
-  .groups { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
-  .group:first-child { grid-row: span 2; }
+@media (max-width: 35.99rem) {
+  .sectionButtons { width: 100%; }
+  .social .sectionButtons button { padding-inline: .25rem; line-height: 1.3; }
+  .sectionButtons button :global(.reference-icon) { display: none; }
 }
 
 .photoIdentity { display: grid; justify-items: center; gap: .875rem; min-width: 0; }
