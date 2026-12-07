@@ -16,6 +16,13 @@ import type { Booking, EventDetail } from './events/discovery.model'
 vi.mock('./api/client', () => ({
   apiRequest: vi.fn(),
 }))
+vi.mock('./notifications/service', () => ({
+  notificationService: {
+    list: vi.fn(async () => []),
+    unreadCount: vi.fn(async () => ({ count: 0 })),
+    markAsRead: vi.fn(async () => ({ success: true })),
+  },
+}))
 
 beforeEach(() => {
   vi.mocked(apiRequest)

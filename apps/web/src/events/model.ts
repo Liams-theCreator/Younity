@@ -113,6 +113,7 @@ export type EventServices = {
   campuses?: CategoryOption[]
   // Owner-supplied upload integration; this does not specify an HTTP endpoint.
   uploadBanner?: (file: File, context: EventContext) => Promise<{ url: string }>
+  removeBannerUpload?: (url: string, context: EventContext) => Promise<void>
   drafts?: (context: EventContext) => Promise<DraftSummary[]>
   listedEvents?: (view: ListedEventView, context: EventContext) => Promise<DraftSummary[]>
   draft?: (id: string, context: EventContext) => Promise<EventDraft>

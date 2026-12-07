@@ -17,6 +17,9 @@ export class OrganizerApplicationsService {
 	constructor(private readonly prisma: PrismaService) {}
 
 	async saveDraft(ownerId: string, dto: SaveOrganizerDraftDto, proof?: ProofData) {
+		if (dto.removeProof && (proof || dto.proofUrl)) {
+			throw new BadRequestException('Remove or replace the proof in a single action.');
+		}
 		const fields: Pick<
 			SaveOrganizerDraftDto,
 			| 'organizationName'
@@ -39,6 +42,8 @@ export class OrganizerApplicationsService {
 			fields.phoneNumber = dto.phoneNumber;
 		if (dto.proofUrl !== undefined)
 			fields.proofUrl = dto.proofUrl;
+		if (dto.removeProof || proof) fields.proofUrl = null;
+		const proofRemoved = dto.removeProof ? true : proof || dto.proofUrl ? false : undefined;
 
 		try {
 			return await this.prisma.$transaction(
@@ -81,6 +86,9 @@ export class OrganizerApplicationsService {
 						});
 
 					const submitted = changesRequested?.organization;
+					if (dto.removeProof) {
+						await tx.organizerProof.deleteMany({ where: { draftOwnerId: ownerId } });
+					}
 					const saved = await tx.organizerApplicationDraft.upsert({
 						where: { ownerId },
 						create: {
@@ -94,16 +102,18 @@ export class OrganizerApplicationsService {
 								proofUrl: submitted.proofUrl,
 							}),
 							...fields,
+							proofRemoved,
 							...(proof && { proof: { create: proof } }),
 						},
 						update: {
 							...fields,
+							proofRemoved,
 							...(proof && { proof: { upsert: { create: proof, update: proof } } }),
 						},
 						include: { proof: { select: proofMetadata } },
 					});
-					const { proof: savedProof, ...savedFields } = saved;
-					const effectiveProof = savedProof ?? submitted?.proof;
+					const { proof: savedProof, proofRemoved: removed, ...savedFields } = saved;
+					const effectiveProof = removed ? null : savedProof ?? submitted?.proof;
 					return { ...savedFields, ...(effectiveProof && { proof: effectiveProof }) };
 				},
 				{ isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
@@ -133,6 +143,7 @@ export class OrganizerApplicationsService {
 						academicPosition: true,
 						phoneNumber: true,
 						proofUrl: true,
+						proofRemoved: true,
 						proof: { select: proofMetadata },
 					},
 				}),
@@ -170,9 +181,18 @@ export class OrganizerApplicationsService {
 		const canEdit = !application || application.status === 'NEEDS_CHANGES';
 		const snapshot = canEdit ? savedDraft ?? submitted : submitted;
 		if (!snapshot) return { draft: null, canEdit };
+		const proofRemoved = canEdit && savedDraft?.proofRemoved;
 		const { proof, ...fields } = snapshot;
-		const effectiveProof = proof ?? submitted?.proof;
-		return { draft: { ...fields, ...(effectiveProof && { proof: effectiveProof }) }, canEdit };
+		const visibleFields = {
+			organizationName: fields.organizationName,
+			type: fields.type,
+			representativeFullName: fields.representativeFullName,
+			academicPosition: fields.academicPosition,
+			phoneNumber: fields.phoneNumber,
+			proofUrl: fields.proofUrl,
+		};
+		const effectiveProof = proofRemoved ? null : proof ?? submitted?.proof;
+		return { draft: { ...visibleFields, ...(effectiveProof && { proof: effectiveProof }) }, canEdit };
 	}
 
 	private getMissingSubmissionFields(
@@ -289,8 +309,10 @@ export class OrganizerApplicationsService {
 						},
 					});
 
-					if (draft.proof) {
+					if (draft.proof || draft.proofRemoved) {
 						await tx.organizerProof.deleteMany({ where: { organizationId: organization.id } });
+					}
+					if (draft.proof) {
 						await tx.organizerProof.update({
 							where: { id: draft.proof.id },
 							data: { organizationId: organization.id, draftOwnerId: null },
