@@ -174,11 +174,8 @@ select { display: block; width: 100%; height: 48px; padding: 0 12px; border: 1px
 
 .registration-student-preferences .registration-frame { max-width: 896px; }
 .student-progress { margin-bottom: 24px; color: var(--link); }
-.student-progress p { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; font-weight: 700; }
+.student-progress p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
 .student-progress p > span { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; color: white; background: var(--primary); font-size: 12px; }
-.student-progress ol { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.student-progress li { height: 6px; border-radius: 999px; background: #eceef3; }
-.student-progress li.filled { background: var(--primary); }
 .student-preferences { display: grid; gap: 28px; margin-top: 32px; }
 .student-preferences > .helper { margin: 0; font-size: 12px; }
 .student-preferences legend { font-size: 20px; font-weight: 650; margin-bottom: 12px; }

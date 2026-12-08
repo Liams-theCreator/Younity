@@ -581,12 +581,6 @@
   font-size: 12px;
   line-height: 16px;
 }
-.registration-student .student-progress li {
-  background: #eceef3;
-}
-.registration-student .student-progress li.filled {
-  background: #2854d9;
-}
 .registration-student .fields {
   margin: 0 0 24px;
   gap: 24px;

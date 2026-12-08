@@ -54,20 +54,6 @@ export function StudentProgress({ step }: { step: 1 | 2 }) {
           : 'Personalize Your Discovery Experience'}
       </p>
 
-      <ol>
-        <li
-          aria-current={step === 1 ? 'step' : undefined}
-          className="filled"
-        >
-          <span className="sr-only">Account information</span>
-        </li>
-        <li
-          aria-current={step === 2 ? 'step' : undefined}
-          className={step === 2 ? 'filled' : ''}
-        >
-          <span className="sr-only">Discovery preferences</span>
-        </li>
-      </ol>
     </div>
   )
 }
