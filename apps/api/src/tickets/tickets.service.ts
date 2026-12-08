@@ -126,7 +126,6 @@ export class TicketsService {
             status: true,
             registrationMode: true,
             format: true,
-            startDate: true,
             endDate: true,
             removedAt: true,
           },
@@ -158,12 +157,6 @@ export class TicketsService {
             result: 'ALREADY_CHECKED_IN' as const,
             attendance: { ...existing, eventId: event.id },
           };
-        }
-        if (now < event.startDate.getTime() - 60 * 60 * 1000) {
-          throw new ConflictException({
-            code: 'CHECK_IN_NOT_OPEN',
-            message: 'Check-in opens 60 minutes before the event starts.',
-          });
         }
         if (now >= event.endDate.getTime()) {
           throw new ConflictException({
