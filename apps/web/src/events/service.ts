@@ -173,6 +173,7 @@ function bookingPage(value: unknown, status: 'CONFIRMED' | 'CANCELLED', requeste
     return {
       id: uuid(item.id), eventTitle: text(item.eventTitle), participantName: text(item.participantName),
       email: text(item.email), registeredAt: isoDate(item.registeredAt), status,
+      checkedInAt: item.checkedInAt == null ? item.checkedInAt : isoDate(item.checkedInAt),
       cancellationReason: item.cancellationReason === null ? null : text(item.cancellationReason),
     }
   })

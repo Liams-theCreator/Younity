@@ -32,7 +32,7 @@ export default function OrganizerBookingsPage({ service }: { service: EventServi
   const term = query.trim().toLocaleLowerCase()
   const items =
     matchingStatus?.filter((item) =>
-      [item.eventTitle, item.participantName, item.email, item.ticketCode ?? ''].some((text) =>
+      [item.eventTitle, item.participantName, item.email].some((text) =>
         text.toLocaleLowerCase().includes(term),
       ),
     ) ?? []
@@ -109,7 +109,7 @@ export default function OrganizerBookingsPage({ service }: { service: EventServi
             <EventIcon name="search" />
             <input
               type="search"
-              placeholder="Search name, email, event or ticket…"
+              placeholder="Search name, email or event…"
               value={query}
               disabled={!resource.data}
               onChange={(event) => setQuery(event.target.value)}
@@ -145,7 +145,7 @@ export default function OrganizerBookingsPage({ service }: { service: EventServi
                   <h2>{term ? 'No matching bookings' : `No ${status.toLowerCase()} bookings.`}</h2>
                   <p>
                     {term
-                      ? 'Try a different name, email, event or ticket.'
+                      ? 'Try a different name, email or event.'
                       : status === 'CONFIRMED'
                         ? 'Confirmed attendees will appear here when bookings arrive.'
                         : 'Cancelled bookings will appear here with any available cancellation details.'}
@@ -172,7 +172,7 @@ export default function OrganizerBookingsPage({ service }: { service: EventServi
                         <th scope="col">Attendee</th>
                         <th scope="col">Email</th>
                         <th scope="col">Event</th>
-                        <th scope="col">Ticket</th>
+                        <th scope="col">Check-in</th>
                         <th scope="col">Booked</th>
                         {status === 'CANCELLED' && <th scope="col">Cancelled</th>}
                         <th scope="col">Status</th>
@@ -191,8 +191,10 @@ export default function OrganizerBookingsPage({ service }: { service: EventServi
                           </th>
                           <td data-label="Email">{item.email}</td>
                           <td data-label="Event">{item.eventTitle}</td>
-                          <td data-label="Ticket">
-                            <code>{item.ticketCode || '—'}</code>
+                          <td data-label="Check-in">
+                            {item.checkedInAt ? (
+                              <>Checked in · <time dateTime={item.checkedInAt}>{dateText(item.checkedInAt)}</time></>
+                            ) : item.checkedInAt === null ? 'Not checked in' : 'Check-in unavailable'}
                           </td>
                           <td data-label="Booked">
                             {Number.isFinite(Date.parse(item.registeredAt)) ? (

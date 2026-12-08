@@ -19,8 +19,8 @@ pageSize 20, the protected cookie transport, no-store and the caller's AbortSign
 
 Each item maps `id`, `eventTitle`, `participantName`, `email`, `registeredAt`,
 `status` and nullable `cancellationReason`. `eventId` is validated but unused by
-the current table. Ticket codes and cancellation timestamps are absent, so their
-existing dash fallbacks remain. No value is inferred from another timestamp.
+the current table. The Check-in column uses the nullable attendance timestamp
+`checkedInAt`. No value is inferred from another timestamp.
 
 The adapter validates page metadata, item counts, identities and selected status.
 Malformed successes and failed requests show the existing error/retry state.

@@ -81,7 +81,7 @@ export type Booking = {
   status: 'CONFIRMED' | 'CANCELLED'
   cancellationReason: string | null
   // Optional display values from the owner's adapter, not a new HTTP contract.
-  ticketCode?: string | null
+  checkedInAt?: string | null
   cancelledAt?: string | null
 }
 export type BookingPage = {

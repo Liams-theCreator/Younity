@@ -257,7 +257,16 @@ describe('Tickets with PostgreSQL and real JWT guards', () => {
     const dayBefore = event.startDate.getTime() - 24 * 60 * 60 * 1000;
     const clock = vi.spyOn(Date, 'now').mockReturnValue(dayBefore);
     try {
+      const guestList = () => request(app.getHttpServer())
+        .get('/api/organizer/bookings')
+        .query({ status: 'CONFIRMED', eventId: event.id })
+        .set('Cookie', boundaryCookie)
+        .expect(200);
+      expect((await guestList()).body.items).toMatchObject([{ id: booking.id, checkedInAt: null }]);
       const first = await scan(event.id, token, boundaryCookie).expect(200);
+      expect((await guestList()).body.items).toMatchObject([{
+        id: booking.id, status: 'CONFIRMED', checkedInAt: first.body.attendance.checkedInAt,
+      }]);
       expect(first.body.result).toBe('CHECKED_IN');
       const original = await attendance(booking.id);
       expect(original).toEqual([{

@@ -115,9 +115,8 @@ Home/End navigation. Each selection resets pagination/search and ignores aborted
 or stale responses. Loading, API error/retry, no-data and no-search-match states
 appear separately; a failed refresh removes stale participant rows.
 
-The table shows attendee, email, event, ticket, booking time, cancellation time
-and status, plus cancellation reasons when supplied. `ticketCode`/`cancelledAt`
-are optional presentation fields; absent values show a dash. No ticket is generated
+The table shows attendee, email, event, check-in, booking time, cancellation time
+and status, plus cancellation reasons when supplied. Check-in shows the recorded attendance time. A missing cancellation time shows a dash. No ticket is generated
 and no booking mutation action is included. Counts/search describe the loaded
 page, not all registrations. Pagination metadata comes from the adapter. The table
 scrolls on mobile and has a named focusable region, header scopes and caption.

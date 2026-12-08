@@ -121,7 +121,8 @@ beforeEach(() => {
 })
 
 describe('organizer event access and unavailable integration', () => {
-  it('connects the default adapter to the confirmed/cancelled HTTP contract and retains dash fallbacks', async () => {
+  it('connects the default adapter to the confirmed/cancelled HTTP contract and shows recorded attendance on refresh', async () => {
+    let checkedInAt: string | null = null
     request.mockImplementation(async input => {
       if (input === '/api/auth/me') return Response.json(session)
       const url = new URL(String(input), 'https://example.test')
@@ -130,21 +131,24 @@ describe('organizer event access and unavailable integration', () => {
       return Response.json({
         items: [{ id: '11111111-1111-4111-8111-111111111111', eventId: '22222222-2222-4222-8222-222222222222',
           eventTitle: 'Live contract workshop', participantName: 'Sara Contract', email: 'sara@example.test',
-          registeredAt: '2027-01-10T10:00:00Z', status, cancellationReason: null }],
+          registeredAt: '2027-01-10T10:00:00Z', checkedInAt, status, cancellationReason: null }],
         page: 1, pageSize: 20, total: 1,
       })
     })
     mount(organizerEventService, '/organizer/bookings')
-    expect(await screen.findByText('Sara Contract')).toBeVisible()
+    expect(await screen.findByText('Not checked in')).toBeVisible()
+    checkedInAt = '2027-01-11T12:00:00Z'
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh bookings' }))
+    expect((await screen.findByText(/Checked in ·/)).querySelector('time')).toHaveAttribute('datetime', checkedInAt)
     expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
     await userEvent.click(screen.getByRole('tab', { name: 'Cancelled' }))
     await screen.findByRole('columnheader', { name: 'Cancelled' })
     expect(await screen.findByText('Sara Contract')).toBeVisible()
     const row = screen.getByText('Sara Contract').closest('tr')!
-    expect(within(row).getAllByText('—')).toHaveLength(2)
+    expect(within(row).getByText('—')).toBeVisible()
     const bookingCalls = request.mock.calls.filter(([path]) => String(path).startsWith('/api/organizer/bookings?'))
-    expect(bookingCalls).toHaveLength(2)
-    expect(new URL(String(bookingCalls[1][0]), 'https://example.test').searchParams.get('status')).toBe('CANCELLED')
+    expect(bookingCalls).toHaveLength(3)
+    expect(new URL(String(bookingCalls[2][0]), 'https://example.test').searchParams.get('status')).toBe('CANCELLED')
   })
   it('reports an unavailable publish callback without claiming draft saving is unavailable', async () => {
     const service = services()
@@ -842,7 +846,7 @@ describe('saved drafts and participant screens', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('do not have permission')
     expect(screen.queryByText('Sara Example')).not.toBeInTheDocument()
   })
-  it('supports keyboard booking tabs and shows optional ticket/cancellation data only when supplied', async () => {
+  it('supports keyboard booking tabs and shows attendance/cancellation data only when supplied', async () => {
     const service = services()
     service.bookings.mockImplementation(async (selection) => ({
       items: [
@@ -854,7 +858,7 @@ describe('saved drafts and participant screens', () => {
           registeredAt: '2026-11-20T10:00:00Z',
           status: selection.status,
           cancellationReason: selection.status === 'CANCELLED' ? 'Unable to attend.' : null,
-          ticketCode: 'YN-TEST',
+          checkedInAt: '2026-11-20T12:00:00Z',
           cancelledAt: selection.status === 'CANCELLED' ? '2026-11-21T10:00:00Z' : null,
         },
       ],
@@ -863,8 +867,8 @@ describe('saved drafts and participant screens', () => {
       label: 'Page 1',
     }))
     mount(service, '/organizer/bookings')
-    expect(await screen.findByText('YN-TEST')).toBeVisible()
-    expect(screen.getByRole('columnheader', { name: 'Ticket' })).toBeVisible()
+    expect(await screen.findByText(/Checked in ·/)).toBeVisible()
+    expect(screen.getByRole('columnheader', { name: 'Check-in' })).toBeVisible()
     expect(screen.getByRole('columnheader', { name: 'Email' })).toBeVisible()
     const confirmed = screen.getByRole('tab', { name: /Confirmed/ })
     confirmed.focus()
@@ -881,7 +885,7 @@ describe('saved drafts and participant screens', () => {
     )
     await userEvent.keyboard('{Home}')
     expect(confirmed).toHaveFocus()
-    await screen.findByText('YN-TEST')
+    await screen.findByText(/Checked in ·/)
     expect(screen.queryByRole('columnheader', { name: 'Cancelled' })).not.toBeInTheDocument()
   })
 })
