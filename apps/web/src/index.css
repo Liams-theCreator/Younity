@@ -121,10 +121,6 @@ label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
 .sign-in-unavailable { color: #64748b; font-weight: 600; }
 .sign-in-footer .sign-in-note { margin-top: 4px; font-size: 11px; }
 
-.organizer-review-notice { display: flex; gap: 14px; padding: 20px; margin-bottom: 24px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
-.review-shield { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: var(--primary); color: white; }
-.review-notice-heading { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--link); font-size: 13px; }
-.organizer-review-notice p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 .organizer-section { margin: 28px 0; }
 .organizer-section > h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid #eceef3; font-size: 13px; color: #3c4863; text-transform: uppercase; letter-spacing: .04em; }
 .organizer-section > h2 > span { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; background: #dce1ff; color: var(--link); border-radius: 50%; }
@@ -173,9 +169,6 @@ select { display: block; width: 100%; height: 48px; padding: 0 12px; border: 1px
 @media (max-width: 639px) { .organizer-field-row { grid-template-columns: 1fr; } .application-status-banner { align-items: flex-start; } .timeline-card { padding: 14px; } .organizer-section > h2 { font-size: 12px; } }
 
 .registration-student-preferences .registration-frame { max-width: 896px; }
-.student-progress { margin-bottom: 24px; color: var(--link); }
-.student-progress p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
-.student-progress p > span { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; color: white; background: var(--primary); font-size: 12px; }
 .student-preferences { display: grid; gap: 28px; margin-top: 32px; }
 .student-preferences > .helper { margin: 0; font-size: 12px; }
 .student-preferences legend { font-size: 20px; font-weight: 650; margin-bottom: 12px; }
@@ -221,9 +214,6 @@ select { display: block; width: 100%; height: 48px; padding: 0 12px; border: 1px
 .organizer-progress-heading p { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; font-weight: 700; }
 .organizer-progress-heading p > span { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; color: white; background: var(--primary); font-size: 12px; }
 .organizer-progress-heading a { font-size: 12px; flex-shrink: 0; }
-.review-shield svg { width: 22px; height: 22px; }
-.registration-organizer .organizer-review-notice { padding: 18px 16px; gap: 14px; }
-.registration-organizer .organizer-review-notice p { font-size: 13px; line-height: 1.5; }
 .registration-organizer .pending-badge { padding: 2px 8px; font-size: 11px; font-weight: 500; }
 .registration-organizer .registration-card > .introduction { padding-bottom: 12px; border-bottom: 1px solid #eceef3; margin-bottom: 20px; }
 .registration-organizer .registration-card > .helper { font-size: 12px; }

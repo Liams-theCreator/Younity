@@ -23,7 +23,6 @@ import type {
 } from '../registration/model'
 import RegistrationSelect from '../components/RegistrationSelect'
 import ReferenceIcon from '../components/ReferenceIcon'
-import { StudentProgress } from '../components/StudentPreferencesForm'
 import { emptyPreferences } from '../registration/studentPreferences'
 import { universityOptions } from '../registration/universities'
 
@@ -92,7 +91,6 @@ export default function StudentRegisterPage({
     <RegistrationLayout
       variant="student"
       backToSignIn={signInPath}
-      headerContent={<StudentProgress step={1} />}
       title="Create Student Account"
       introduction="Create your student account using your email address. Academic information is optional."
     >

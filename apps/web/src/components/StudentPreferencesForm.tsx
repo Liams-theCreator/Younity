@@ -40,24 +40,6 @@ function PreferenceIcon({ kind }: { kind: string }) {
   )
 }
 
-export function StudentProgress({ step }: { step: 1 | 2 }) {
-  return (
-    <div
-      className="student-progress"
-      aria-label="Student experience progress"
-    >
-      <p>
-        <span aria-hidden="true">{step}</span>
-        Step {step} of 2:{' '}
-        {step === 1
-          ? 'Create Student Account'
-          : 'Personalize Your Discovery Experience'}
-      </p>
-
-    </div>
-  )
-}
-
 export default function StudentPreferencesForm({
   preferences,
   onChange,
