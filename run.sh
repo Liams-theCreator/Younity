@@ -5,29 +5,53 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 usage() {
   cat <<'HELP'
-Usage: ./run.sh [--watch] [-d|--detach] [-h|--help]
+Usage: ./run.sh [--watch] [--monitoring] [-d|--detach]
+       ./run.sh --down
+       ./run.sh [-h|--help]
 
   (default)       Start services detached and return to your shell when ready.
   -d, --detach    Same as the default (kept for compatibility).
   --watch         Watch source changes in the foreground; Ctrl+C stops services.
+  --monitoring    Start Grafana, Prometheus, and the monitoring services.
+  --down          Stop and remove all Younity containers, including monitoring.
   -h, --help      Show this help.
 
 Logs: docker compose logs -f
-Stop: docker compose stop
+Logs with monitoring: docker compose -f compose.yml -f compose.monitoring.yml logs -f
 Reset: ./clean --help
 HELP
 }
+
 detach=true
+monitoring=false
+down=false
+
 for argument in "$@"; do
   case "$argument" in
     -d|--detach) detach=true ;;
     --watch) detach=false ;;
+    --monitoring) monitoring=true ;;
+    --down) down=true ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $argument" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+if [[ "$down" == true ]]; then
+  exec docker compose down --remove-orphans
+fi
+
+compose_cmd=(docker compose)
+if [[ "$monitoring" == true ]]; then
+  compose_cmd+=(-f compose.yml -f compose.monitoring.yml)
+fi
+
+compose() {
+  "${compose_cmd[@]}" "$@"
+}
+
 if [[ "$detach" == false ]]; then
-  echo "Foreground mode (source watching). Use ./run.sh --detach for background mode."
+  echo "Foreground mode (source watching). Use --detach for background mode."
 fi
 
 if ! command -v docker >/dev/null 2>&1; then
@@ -63,21 +87,37 @@ if [[ ! -f .env ]]; then
     echo "Install OpenSSL, or copy .env.example to .env and configure matching database credentials." >&2
     exit 1
   fi
+
   database_password=$(openssl rand -hex 24)
   jwt_secret=$(openssl rand -hex 48)
-  (umask 077; sed -e "s/REPLACE_WITH_LOCAL_PASSWORD/$database_password/g" -e "s/REPLACE_WITH_GENERATED_JWT_SECRET/$jwt_secret/g" .env.example > .env)
-  unset database_password jwt_secret
-  echo "Created .env with generated local database and JWT credentials."
+  grafana_password=$(openssl rand -hex 24)
+  postgres_monitor_password=$(openssl rand -hex 24)
+
+  (
+    umask 077
+    sed \
+      -e "s/REPLACE_WITH_LOCAL_PASSWORD/$database_password/g" \
+      -e "s/REPLACE_WITH_GENERATED_JWT_SECRET/$jwt_secret/g" \
+      -e "s/REPLACE_WITH_LOCAL_GRAFANA_PASSWORD/$grafana_password/g" \
+      -e "s/REPLACE_WITH_LOCAL_MONITOR_PASSWORD/$postgres_monitor_password/g" \
+      .env.example > .env
+  )
+
+  unset database_password jwt_secret grafana_password postgres_monitor_password
+  echo "Created .env with generated local database, JWT, and monitoring credentials."
 fi
+
 if ! grep -q '^JWT_SECRET=' .env; then
   jwt_secret=$(openssl rand -hex 48)
   (umask 077; printf '\nJWT_SECRET=%s\nJWT_TTL_SECONDS=900\n' "$jwt_secret" >> .env)
   unset jwt_secret
 fi
 
-docker compose config --quiet
-# Stop services on failure or exit; retain database and certificate volumes.
+compose config --quiet
+
+# Stop services on failure or exit and retain database and certificate volumes.
 watch_pid=""
+
 stop_watcher() {
   if [[ -n "$watch_pid" ]]; then
     kill "$watch_pid" 2>/dev/null || true
@@ -85,52 +125,62 @@ stop_watcher() {
     watch_pid=""
   fi
 }
+
 cleanup() {
   stop_watcher
-  docker compose stop || true
+  compose stop || true
 }
+
 detach_services() {
   stop_watcher
   trap - EXIT INT TERM
   echo "Services are running in the background (source watching is disabled)."
-  echo "Logs: docker compose logs -f | Stop: docker compose stop"
+  echo "Logs: ${compose_cmd[*]} logs -f"
+  echo "Stop and remove: ./run.sh --down"
   exit 0
 }
+
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-if ! docker compose up --build --wait --wait-timeout 180; then
+if ! compose up --build --wait --wait-timeout 180; then
   echo "Startup failed. Service status and recent logs:" >&2
-  docker compose ps -a >&2 || true
-  docker compose logs --no-color --tail 60 >&2 || true
+  compose ps -a >&2 || true
+  compose logs --no-color --tail 60 >&2 || true
   exit 1
 fi
 
 mkdir -p .local/certs
-if docker compose exec -T caddy sh -c '
+if compose exec -T caddy sh -c '
   for attempt in $(seq 1 30); do
     test -f /data/caddy/pki/authorities/local/root.crt && exit 0
     sleep 1
   done
   exit 1
-' && docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt .local/certs/root.crt; then
+' && compose cp caddy:/data/caddy/pki/authorities/local/root.crt .local/certs/root.crt; then
   echo "Local HTTPS certificate: $PWD/.local/certs/root.crt"
   echo "First run on Ubuntu/Debian:"
   echo "  sudo install -m 0644 '$PWD/.local/certs/root.crt' /usr/local/share/ca-certificates/younity-caddy.crt"
   echo "  sudo update-ca-certificates"
   echo "Restart your browser; import the certificate there if it uses a separate trust store."
 else
-  echo "Could not export Caddy's certificate. Check: docker compose logs caddy" >&2
+  echo "Could not export Caddy's certificate. Check: ${compose_cmd[*]} logs caddy" >&2
   exit 1
 fi
 
 echo "Frontend: https://localhost:8443"
 echo "Backend:  https://localhost:8443/api/"
+if [[ "$monitoring" == true ]]; then
+  echo "Grafana:  http://localhost:3001"
+fi
+
 if [[ "$detach" == true ]]; then
   detach_services
 fi
-echo "Watching source changes. Press Ctrl+C to stop. Logs: docker compose logs -f"
-docker compose watch --no-up </dev/null &
+
+echo "Watching source changes. Press Ctrl+C to stop."
+echo "Logs: ${compose_cmd[*]} logs -f"
+"${compose_cmd[@]}" watch --no-up </dev/null &
 watch_pid=$!
 wait "$watch_pid"
