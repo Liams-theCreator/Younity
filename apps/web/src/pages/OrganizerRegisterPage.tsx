@@ -12,9 +12,7 @@ import { proofContentError, proofSelectionError } from '../organizer/proof'
 import AlreadyHaveAccount from '../components/AlreadyHaveAccount'
 import {
   OrganizationFields,
-  OrganizerReviewNotice,
   OrganizerSection,
-  OrganizerHeader,
 } from '../components/OrganizerSections'
 import type { OrganizationDetails } from '../registration/organizationDraft'
 import { registerOrganizer } from '../registration/service'
@@ -80,8 +78,6 @@ export default function OrganizerRegistration({
       <RegistrationLayout
         variant="organizer"
         backToSignIn={signInPath}
-        headerContent={<OrganizerHeader />}
-        beforeCard={<OrganizerReviewNotice />}
         title="Institutional Organizer Registration"
         introduction="Establish your official university or academic entity profile to publish certified campus initiatives, symposiums, and accredited programs on Younity."
       >

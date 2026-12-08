@@ -1,6 +1,5 @@
 import RegistrationSelect from './RegistrationSelect'
 import MoroccanPhoneInput from './MoroccanPhoneInput'
-import ReferenceIcon from './ReferenceIcon'
 import type { ReactNode } from 'react'
 
 import { organizationTypes, organizationTypeLabels } from '../registration/organizationDraft'
@@ -124,47 +123,5 @@ export function OrganizationFields({
         {children}
       </OrganizerSection>
     </>
-  )
-}
-
-export function OrganizerReviewNotice() {
-  return (
-    <aside className="organizer-review-notice mt-6!" aria-label="Organizer verification notice">
-      <span className="review-shield">
-        <ReferenceIcon name="verified_user" />
-      </span>
-      <div>
-        <div className="review-notice-heading">
-          <strong>Mandatory Institutional Review</strong>
-          <span className="pending-badge">Pending Review Upon Submission</span>
-        </div>
-        <p>
-          Organizer applications require administrator review before event publishing privileges are
-          unlocked. Updates regarding your verification status will be delivered directly to your institutional email address.
-        </p>
-      </div>
-    </aside>
-  )
-}
-
-export function OrganizerHeader() {
-  return (
-    <div className="w-full flex flex-col gap-1">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span
-            className={`inline-flex items-center justify-center w-6 h-6 rounded-full
-bg-primary-container text-pure-white font-label-sm text-caption
-font-bold`}
-          >
-            1
-          </span>
-          <span className="font-label-md text-label-md text-primary font-bold tracking-tight">
-            Institutional &amp; Organizer Dossier
-          </span>
-        </div>
-      </div>
-
-    </div>
   )
 }

@@ -191,35 +191,6 @@
   .reference-icon {
   font-size: 14px;
 }
-.registration-organizer .organizer-review-notice {
-  padding: 16px;
-  gap: 14px;
-  border-radius: 12px;
-  background: #f1f4f9;
-  border: 1px solid rgb(196 197 215 / 30%);
-  margin: 0 0 24px;
-}
-.registration-organizer .review-shield {
-  width: 32px;
-  height: 32px;
-  margin-top: 2px;
-  border-radius: 8px;
-  color: #fff;
-  background: #2854d9;
-}
-.registration-organizer .review-shield .reference-icon {
-  font-size: 18px;
-}
-.registration-organizer .review-notice-heading {
-  gap: 8px;
-}
-.registration-organizer .review-notice-heading strong {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: #003bba;
-}
 .registration-organizer .pending-badge {
   padding: 2px 8px;
   font-size: 11px;
@@ -229,12 +200,6 @@
   color: #c2410c;
   background: #fff7ed;
   border-color: #fed7aa;
-}
-.registration-organizer .organizer-review-notice p {
-  margin: 4px 0 0;
-  font-size: 14px;
-  line-height: 22.75px;
-  color: #434654;
 }
 .registration-organizer .organizer-section {
   margin: 0 0 32px;
@@ -490,10 +455,6 @@
     font-size: 14px;
     line-height: 22.75px;
   }
-  .registration-organizer .organizer-review-notice p {
-    font-size: 11px;
-    line-height: 17.875px;
-  }
   .registration-organizer .organizer-progress-heading {
     gap: 8px;
   }
@@ -570,22 +531,6 @@
 .registration-shell.registration-student .registration-title-block .introduction {
   font-size: 14px;
   line-height: 20px;
-}
-.registration-student .student-progress p {
-  margin-bottom: 16px;
-  font-size: 14px;
-  line-height: 20px;
-  letter-spacing: -0.025em;
-}
-.registration-student .student-progress p > span {
-  font-size: 12px;
-  line-height: 16px;
-}
-.registration-student .student-progress li {
-  background: #eceef3;
-}
-.registration-student .student-progress li.filled {
-  background: #2854d9;
 }
 .registration-student .fields {
   margin: 0 0 24px;

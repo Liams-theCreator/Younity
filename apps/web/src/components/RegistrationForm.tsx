@@ -37,22 +37,16 @@ export function RegistrationLayout({
           Back to Sign In
         </Link>
       )}
-      {headerContent ?? (
+      {headerContent ?? (!campusLayout && (
         <header className="registration-header">
           <Link className="brand" to="/login">
             Younity<span aria-hidden="true">.</span>
           </Link>
           <span className="registration-context">
-            {variant === 'student'
-              ? 'Student registration'
-              : variant === 'organizer'
-                ? 'Organizer registration'
-                : variant === 'pending'
-                  ? 'Organizer verification'
-                  : 'Create an account'}
+            {variant === 'pending' ? 'Organizer verification' : 'Create an account'}
           </span>
         </header>
-      )}
+      ))}
       {beforeCard}
       <section className={`registration-card ${campusLayout ? styles.card : ''}`} aria-labelledby="page-title">
         <div className="registration-title-block">
