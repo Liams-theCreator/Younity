@@ -2,16 +2,16 @@
 
 ## Ready-to-send update for Said
 
-> I added `20261130000000_add_ticket_attendance` and registered `TicketsModule` in `AppModule`. Attendance has one row per booking, with `checkedInById` and `checkedInAt`. For the S4-03 moderation API that S4-05 consumes, set the nullable `Event.removedAt` (`events.removed_at`) inside the same transaction that locks the event row with `SELECT … FOR UPDATE`. Lock before reading mutable state or writing. Downloads and scans reject the marker with `EVENT_REMOVED`. Under your delegation I chose an inclusive opening 60 minutes before start and an exclusive cutoff at end for first check-ins. Eligible repeats return the original attendance after close. The S4-03 removal writer and discovery filtering are pending with you. I own the student bookings list API, and S4-05 tracks the frontend adapters. The ticket tests use a database writer with this lock protocol. We'll need endpoint acceptance once your writer is available.
+> I added `20261130000000_add_ticket_attendance` and registered `TicketsModule` in `AppModule`. Attendance has one row per booking, with `checkedInById` and `checkedInAt`. For the S4-03 moderation API that S4-05 consumes, set the nullable `Event.removedAt` (`events.removed_at`) inside the same transaction that locks the event row with `SELECT … FOR UPDATE`. Lock before reading mutable state or writing. Downloads and scans reject the marker with `EVENT_REMOVED`. First check-ins close at event end. Eligible repeats return the original attendance after close. The S4-03 removal writer and discovery filtering are pending with you. I own the student bookings list API, and S4-05 tracks the frontend adapters. The ticket tests use a database writer with this lock protocol. We'll need endpoint acceptance once your writer is available.
 
 ## Eligibility and timing
 
-These are **Aadel’s initial product decisions under Said’s delegation**. The earlier S4-02 proposal had no check-in time window. The rule below supersedes that proposal. The existing public discovery visibility window and booking mutation deadline retain their own behavior.
+For manual camera testing (#68), eligible organizers can scan as soon as a confirmed ticket exists. The existing public discovery visibility window and booking mutation deadline retain their own behavior.
 
 | Operation | Requirements |
 | --- | --- |
 | Download | Existing verified, active student session and completed student onboarding. The student owns the current CONFIRMED booking. The AUTOMATIC event is PUBLISHED or FULL and has no removal timestamp. IN_PERSON, HYBRID and ONLINE are supported. Registration closure and elapsed event time have no effect. |
-| First scan | Existing eligible organizer session. The caller created the event and owns its approved organization. The signed ticket matches the requested event and its current CONFIRMED booking. The AUTOMATIC event is PUBLISHED or FULL, has no removal timestamp and is IN_PERSON or HYBRID. Server time sampled after acquiring the event lock must satisfy `startDate - 60 minutes <= now < endDate`. |
+| First scan | Existing eligible organizer session. The caller created the event and owns its approved organization. The signed ticket matches the requested event and its current CONFIRMED booking. The AUTOMATIC event is PUBLISHED or FULL, has no removal timestamp and is IN_PERSON or HYBRID. Server time sampled after acquiring the event lock must satisfy `now < endDate`. |
 | Repeat scan | The same organizer, ticket, booking and event eligibility checks run. If attendance exists, return its original ID and time with `ALREADY_CHECKED_IN`, including after the window closes. The original actor remains stored. Cancellation or removal still rejects the scan. |
 
 The QR is an opaque versioned HMAC-authenticated booking/event credential. It carries no name, email, joining URL, or session cookie. The signing key is derived from `JWT_SECRET` with a ticket-specific HKDF purpose. Use the same secret across API replicas. After secret rotation, eligible students can download replacement tickets.
@@ -65,12 +65,12 @@ A valid repeat returns HTTP 200 with `result: "ALREADY_CHECKED_IN"` and the same
 | 409 | `BOOKING_CANCELLED` / `BOOKING_NOT_CONFIRMED` | Current booking is cancelled, pending or rejected |
 | 409 | `EVENT_REMOVED` / `EVENT_INELIGIBLE` | Moderation marker, external registration or event status prevents admission or download |
 | 409 | `CHECK_IN_UNAVAILABLE` | ONLINE does not support check-in |
-| 409 | `CHECK_IN_NOT_OPEN` / `CHECK_IN_CLOSED` | First scan fell outside the admission window |
+| 409 | `CHECK_IN_CLOSED` | First scan at or after event end |
 | 500 | `TICKET_RENDER_FAILED` | Renderer failed or encountered unsupported text |
 | 503 | `TICKET_RENDER_BUSY` | All render slots are in use. A retry can succeed. |
 
 ```json
-{"code":"CHECK_IN_NOT_OPEN","message":"Check-in opens 60 minutes before the event starts."}
+{"code":"CHECK_IN_CLOSED","message":"Check-in closed when the event ended."}
 ```
 
 ```json
@@ -149,5 +149,5 @@ Acceptance through the real moderation endpoint is pending. Removal tests use a 
 
 - Serve authenticated PDFs for eligible confirmed bookings. Only physical formats include an admission QR. Pango/Cairo renders mixed Arabic and French with bundled Noto fonts.
 - Add an additive attendance/removal migration and register the ticket module. Lock the event before evaluating a scan, record at most one attendance per booking, and preserve the original record on eligible repeats.
-- First check-ins open 60 minutes before the event and close at its end. Cancellation and moderation removal prevent further scans, including repeats.
+- First check-ins are available until event end. Cancellation and moderation removal prevent further scans, including repeats.
 - Verify the schema, PDF output and ticket flows against isolated PostgreSQL. Acceptance through Said’s S4-03 moderation endpoint, Said’s discovery filtering, Aadel’s student list API and the S4-05 frontend adapters remain pending. See this handoff for the writer contract and test evidence.

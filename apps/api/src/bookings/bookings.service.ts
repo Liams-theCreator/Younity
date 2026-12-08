@@ -326,13 +326,15 @@ export class BookingsService {
             registeredAt: true,
             status: true,
             cancellationReason: true,
+            attendance: { select: { checkedInAt: true } },
             event: { select: { title: true } },
             student: {
               select: { firstName: true, lastName: true, email: true },
             },
           },
         });
-        const items = rows.map(({ event, student, ...row }) => ({
+        const items = rows.map(({ event, student, attendance, ...row }) => ({
+          checkedInAt: attendance?.checkedInAt ?? null,
           ...row,
           eventTitle: event.title,
           participantName: [student.firstName, student.lastName]

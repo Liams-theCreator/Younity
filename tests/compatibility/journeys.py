@@ -426,6 +426,9 @@ def check_in(org, title, pdf):
     button(org, "Scan another ticket").click()
     expect(org.get_by_text("Already checked in.", exact=True)).to_be_visible()
     button(org, "Close scanner").click()
+    go(org, "/organizer/bookings")
+    guest = org.get_by_role("row").filter(has=org.get_by_role("cell", name=title, exact=True))
+    expect(guest.get_by_role("cell", name=re.compile(r"^Checked in ·"))).to_be_visible()
 
 
 def moderation(admin, visitor, student, title):

@@ -117,7 +117,7 @@ Empty
 {"items":[],"page":1,"pageSize":20,"total":0}
 ```
 
-`registeredAt` is the original booking time in ISO 8601 UTC. The attendee
+`registeredAt` is the original booking time in ISO 8601 UTC. `checkedInAt` is the stored attendance timestamp or null before a scan. The attendee
 name is the current first and last name, and the email is the current account
 email. `cancellationReason` is a nullable stored string. This cancellation
 route leaves it unset. The API omits `ticketCode`, `cancelledAt`, and

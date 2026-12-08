@@ -251,24 +251,29 @@ describe('Tickets with PostgreSQL and real JWT guards', () => {
     return `access_token=${jwt}`;
   }
 
-  it('opens check-in exactly 60 minutes before start and preserves a repeat after end', async () => {
+  it('records an early scan for tomorrow and preserves the original attendance after end', async () => {
     const { event, booking, token } = await fixture();
     const boundaryCookie = await organizerSessionForBoundaryTests();
-    const opening = event.startDate.getTime() - 3_600_000;
-    const clock = vi.spyOn(Date, 'now');
+    const dayBefore = event.startDate.getTime() - 24 * 60 * 60 * 1000;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(dayBefore);
     try {
-      clock.mockReturnValue(opening - 1);
-      await scan(event.id, token, boundaryCookie)
-        .expect(409)
-        .expect(({ body }) => {
-          expect(body.code).toBe('CHECK_IN_NOT_OPEN');
-        });
-      expect(await attendance(booking.id)).toEqual([]);
-
-      clock.mockReturnValue(opening);
+      const guestList = () => request(app.getHttpServer())
+        .get('/api/organizer/bookings')
+        .query({ status: 'CONFIRMED', eventId: event.id })
+        .set('Cookie', boundaryCookie)
+        .expect(200);
+      expect((await guestList()).body.items).toMatchObject([{ id: booking.id, checkedInAt: null }]);
       const first = await scan(event.id, token, boundaryCookie).expect(200);
+      expect((await guestList()).body.items).toMatchObject([{
+        id: booking.id, status: 'CONFIRMED', checkedInAt: first.body.attendance.checkedInAt,
+      }]);
       expect(first.body.result).toBe('CHECKED_IN');
       const original = await attendance(booking.id);
+      expect(original).toEqual([{
+        id: first.body.attendance.id,
+        checkedInById: owner.id,
+        checkedInAt: new Date(first.body.attendance.checkedInAt),
+      }]);
 
       clock.mockReturnValue(event.endDate.getTime() + 1);
       await scan(event.id, token, boundaryCookie).expect(200, {
