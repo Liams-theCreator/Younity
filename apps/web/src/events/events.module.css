@@ -660,6 +660,37 @@
   font-size: 0.875rem;
 }
 
+.scanResult {
+  width: 100%;
+  max-width: none;
+  margin: .875rem 0 0;
+  border-color: var(--scan-border);
+  background: var(--scan-surface);
+  color: var(--scan-ink);
+  box-shadow: none;
+}
+.scanResult[data-tone="accepted"] {
+  --scan-border: #a9d9be;
+  --scan-surface: #effaf3;
+  --scan-icon: #d3efdf;
+  --scan-ink: #155638;
+}
+.scanResult[data-tone="duplicate"] {
+  --scan-border: #e8cf99;
+  --scan-surface: #fff8e9;
+  --scan-icon: #f9e8c3;
+  --scan-ink: #694510;
+}
+.scanResult[data-tone="error"] {
+  --scan-border: #edbec4;
+  --scan-surface: #fff3f4;
+  --scan-icon: #f9dbe0;
+  --scan-ink: #862638;
+}
+.scanResult .successIcon { background: var(--scan-icon); color: inherit; }
+.scanResult .successIcon :global(.reference-icon) { font-size: 1.25rem; }
+.scanResult .successMessage p { color: inherit; }
+
 .dismissSuccess {
   display: grid;
   flex: 0 0 2.75rem;
