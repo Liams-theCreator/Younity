@@ -11,6 +11,15 @@ import { NotificationsContext } from "./NotificationsContext";
 import { notificationService } from "./service";
 import type { Notification } from "./model";
 
+function readSeenIds(key: string): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function NotificationsProvider({
   children,
 }: {
@@ -26,6 +35,8 @@ export default function NotificationsProvider({
         value={{
           notifications: [],
           unreadCount: 0,
+          unseenCount: 0,
+          markSeen: () => {},
           loading: false,
           error: null,
           refresh: async () => {},
@@ -38,7 +49,7 @@ export default function NotificationsProvider({
   }
 
   return (
-    <AuthenticatedNotificationsProvider key={userId} request={requestProtected}>
+    <AuthenticatedNotificationsProvider key={userId} userId={userId} request={requestProtected}>
       {children}
     </AuthenticatedNotificationsProvider>
   );
@@ -47,14 +58,42 @@ export default function NotificationsProvider({
 function AuthenticatedNotificationsProvider({
   children,
   request,
+  userId,
 }: {
   children: ReactNode;
   request: typeof fetch;
+  userId: string | number;
 }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const seenKey = `younity.notifications.seen.${userId}`;
+  const [seenIds, setSeenIds] = useState(() => new Set(readSeenIds(seenKey)));
+  const unseenCount = notifications.filter((item) => !item.isRead && !seenIds.has(item.id)).length;
+
+  const markSeen = useCallback(() => {
+    const ids = notifications.filter((item) => !item.isRead && !seenIds.has(item.id));
+    if (!ids.length) return;
+
+    const next = new Set([...seenIds, ...readSeenIds(seenKey), ...ids.map((item) => item.id)]);
+    setSeenIds(next);
+    try {
+      localStorage.setItem(seenKey, JSON.stringify([...next]));
+    } catch {
+      // Keep the badge cleared for this session when storage is unavailable.
+    }
+  }, [notifications, seenIds, seenKey]);
+
+  useEffect(() => {
+    function syncSeen(event: StorageEvent) {
+      if (event.key === seenKey) setSeenIds(new Set(readSeenIds(seenKey)));
+    }
+
+    window.addEventListener("storage", syncSeen);
+    return () => window.removeEventListener("storage", syncSeen);
+  }, [seenKey]);
 
   const lifetime = useRef<AbortController | null>(null);
   const pendingRefresh = useRef<AbortController | null>(null);
@@ -178,6 +217,8 @@ function AuthenticatedNotificationsProvider({
       value={{
         notifications,
         unreadCount,
+        unseenCount,
+        markSeen,
         loading,
         error,
         refresh,

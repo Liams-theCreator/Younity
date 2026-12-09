@@ -6,7 +6,7 @@ import styles from "./NotificationInbox.module.css";
 export default function NotificationInbox() {
   const { status } = useAuth();
 
-  const { notifications, unreadCount, loading, error, refresh, markAsRead } =
+  const { notifications, unreadCount, unseenCount, markSeen, loading, error, refresh, markAsRead } =
     useNotifications();
 
   const [open, setOpen] = useState(false);
@@ -42,6 +42,10 @@ export default function NotificationInbox() {
     };
   }, [open]);
 
+  useEffect(() => {
+    if (open && container.current?.checkVisibility?.() !== false) markSeen();
+  }, [open, markSeen]);
+
   if (status !== "authenticated") return null;
 
   return (
@@ -50,7 +54,7 @@ export default function NotificationInbox() {
         ref={trigger}
         type="button"
         className={styles.trigger}
-        aria-label={`Notifications, ${unreadCount} unread`}
+        aria-label={`Notifications, ${unseenCount} new`}
         aria-expanded={open}
         aria-controls={inboxId}
         onClick={() => {
@@ -73,9 +77,9 @@ export default function NotificationInbox() {
           <path d="M10 21h4" />
         </svg>
 
-        {unreadCount > 0 && (
+        {unseenCount > 0 && (
           <span className={styles.badge} aria-hidden="true">
-            {unreadCount > 99 ? "99+" : unreadCount}
+            {unseenCount > 99 ? "99+" : unseenCount}
           </span>
         )}
       </button>

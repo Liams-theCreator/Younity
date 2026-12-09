@@ -54,7 +54,7 @@ function TestApp() {
 
 async function openInbox() {
   const bell = await screen.findByRole("button", {
-    name: "Notifications, 1 unread",
+    name: "Notifications, 1 new",
   });
 
   fireEvent.click(bell);
@@ -63,6 +63,7 @@ async function openInbox() {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   socket.handlers.clear();
   socket.connect.mockClear();
   socket.disconnect.mockClear();
@@ -124,6 +125,25 @@ describe("Notification inbox", () => {
     );
   });
 
+  it("clears the badge when opened and only counts newly arrived notifications", async () => {
+    const { unmount } = render(<TestApp />);
+    await openInbox();
+
+    const bell = screen.getByRole("button", { name: "Notifications, 0 new" });
+    expect(screen.getByText("1 unread")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mark as read" })).toBeInTheDocument();
+    fireEvent.click(bell);
+    unmount();
+
+    render(<TestApp />);
+    await waitFor(() => expect(socket.connect).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("button", { name: "Notifications, 0 new" })).toBeInTheDocument();
+
+    items = [{ ...fixture, id: "notification-2" }, ...items];
+    act(() => socket.handlers.get("notification.created")?.());
+    await screen.findByRole("button", { name: "Notifications, 1 new" });
+  });
+
   it("refreshes on live delivery and shows a missed notification once after reconnect", async () => {
     render(<TestApp />);
     await openInbox();
@@ -159,9 +179,7 @@ describe("Notification inbox", () => {
 
     fireEvent.click(button);
 
-    await screen.findByRole("button", {
-      name: "Notifications, 0 unread",
-    });
+    await screen.findByText("0 unread");
 
     expect(auth.requestProtected).toHaveBeenCalledWith(
       `/api/notifications/${fixture.id}/read`,
@@ -185,7 +203,7 @@ describe("Notification inbox", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Notifications, 0 unread",
+        name: "Notifications, 0 new",
       }),
     );
 
@@ -203,7 +221,7 @@ describe("Notification inbox", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Notifications, 0 unread",
+        name: "Notifications, 0 new",
       }),
     );
 
@@ -260,7 +278,7 @@ describe("Notification inbox", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Notifications, 0 unread",
+        name: "Notifications, 0 new",
       }),
     );
 
@@ -284,7 +302,7 @@ describe("Notification inbox", () => {
 
     expect(
       screen.getByRole("button", {
-        name: "Notifications, 1 unread",
+        name: "Notifications, 0 new",
       }),
     ).toHaveFocus();
   });
