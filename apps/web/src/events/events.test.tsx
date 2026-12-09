@@ -1173,6 +1173,9 @@ describe('organizer event controls', () => {
       })
       await userEvent.click(within(dialog).getByRole('button', { name: 'Start camera' }))
       expect(await within(dialog).findByText(label)).toBeInTheDocument()
+      const tone = result === 'CHECKED_IN' ? 'accepted' : result === 'ALREADY_CHECKED_IN' ? 'duplicate' : 'error'
+      const feedback = within(dialog).getByRole(valid ? 'status' : 'alert')
+      expect(feedback.closest('[data-tone]') ?? feedback.querySelector('[data-tone]')).toHaveAttribute('data-tone', tone)
       expect(checkIn).toHaveBeenCalledWith(draft.id, 'mock-ticket', expect.anything())
       expect(stop).toHaveBeenCalled()
       if (result === 'unavailable') {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/useAuth'
+import ReferenceIcon from '../components/ReferenceIcon'
 import { EventUiError, type CheckInResult, type DraftSummary, type EventServices } from './model'
 import styles from './events.module.css'
 
@@ -13,6 +14,16 @@ type Props = {
 
 type ScanState = 'idle' | 'starting' | 'scanning' | 'submitting' | 'permission' | 'camera' |
   'invalid' | 'restricted' | 'failed' | CheckInResult['result']
+
+const scanResults = {
+  CHECKED_IN: { title: 'Ticket accepted.', icon: 'check_circle', tone: 'accepted' },
+  ALREADY_CHECKED_IN: { title: 'Already checked in.', icon: 'history', tone: 'duplicate' },
+  invalid: { title: 'Invalid ticket.', icon: 'cancel', tone: 'error' },
+  restricted: { title: 'Ticket could not be checked in.', icon: 'lock', tone: 'error' },
+  failed: { title: 'Check-in not confirmed.', icon: 'cloud_off', tone: 'error' },
+  permission: { title: 'Camera access needed.', icon: 'videocam_off', tone: 'error' },
+  camera: { title: 'Camera unavailable.', icon: 'videocam_off', tone: 'error' },
+} as const
 
 export default function OrganizerEventDialog({ event, action, service, onClose, onDeleted }: Props) {
   const { requestProtected } = useAuth()
@@ -167,6 +178,19 @@ export default function OrganizerEventDialog({ event, action, service, onClose, 
     }
   }
 
+  const scanResult = scan in scanResults ? scanResults[scan as keyof typeof scanResults] : null
+  const resultDetail = scan === 'CHECKED_IN' ? `Checked in at ${message}.`
+    : scan === 'ALREADY_CHECKED_IN' ? `First checked in at ${message}.` : message
+  const resultCard = scanResult && (
+    <div className={`${styles.successCard} ${styles.scanResult}`} data-tone={scanResult.tone}
+      role={scanResult.tone === 'error' ? 'alert' : undefined}>
+      <span className={styles.successIcon}><ReferenceIcon name={scanResult.icon} /></span>
+      <div className={styles.successMessage}>
+        <strong>{scanResult.title}</strong>
+        <p>{resultDetail}</p>
+      </div>
+    </div>
+  )
   const cameraActive = scan === 'starting' || scan === 'scanning'
   return (
     <dialog
@@ -199,12 +223,9 @@ export default function OrganizerEventDialog({ event, action, service, onClose, 
             {scan === 'starting' && 'Starting camera…'}
             {scan === 'scanning' && 'Position the QR code inside the camera preview.'}
             {scan === 'submitting' && 'Checking ticket…'}
-            {scan === 'CHECKED_IN' && <p><strong>Ticket accepted.</strong> Checked in at {message}.</p>}
-            {scan === 'ALREADY_CHECKED_IN' && <p><strong>Already checked in.</strong> First checked in at {message}.</p>}
+            {scanResult?.tone !== 'error' && resultCard}
           </div>
-          {['permission', 'camera', 'invalid', 'restricted', 'failed'].includes(scan) && (
-            <p role="alert">{scan === 'invalid' && <strong>Invalid ticket. </strong>}{message}</p>
-          )}
+          {scanResult?.tone === 'error' && resultCard}
           <div className={styles.eventActions}>
             <button type="button" onClick={close}>Close scanner</button>
             {!cameraActive && scan !== 'submitting' && (
