@@ -15,7 +15,7 @@ const database = new URL(settings.API_DATABASE_URL);
 database.hostname = '127.0.0.1';
 database.port = '5432';
 database.pathname = `/${name}`;
-const env = { ...process.env, NODE_ENV: 'test', DATABASE_URL: database.href, TEST_DATABASE_URL: database.href, JWT_SECRET: settings.JWT_SECRET, JWT_TTL_SECONDS: '900', FRONTEND_ORIGIN: 'https://localhost:8443', EMAIL_VERIFICATION_SMTP_TEST: '1', SMTP_HOST: '127.0.0.1', SMTP_PORT: '1025', MAIL_FROM: 'Younity <no-reply@younity.test>' };
+const env = { ...process.env, NODE_ENV: 'test', DATABASE_URL: database.href, TEST_DATABASE_URL: database.href, JWT_SECRET: settings.JWT_SECRET, JWT_TTL_SECONDS: '900', FRONTEND_ORIGIN: 'https://localhost:8443', SMTP_PASSWORD: '', ADMIN_DECISION_EMAIL_ENABLED: 'false' };
 
 function run(command, args, cwd = root, commandEnv = process.env) {
   const result = spawnSync(command, args, { cwd, env: commandEnv, stdio: 'inherit' });
