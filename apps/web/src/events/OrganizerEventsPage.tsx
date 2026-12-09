@@ -6,6 +6,7 @@ import { EventUiError, formatLabels, type DraftSummary, type EventServices, type
 import { safeImageUrl } from './validation'
 import { useEventResource } from './useEventResource'
 import { EventIcon } from './EventUi'
+import EventCardArtwork from './EventCardArtwork'
 import EventSuccessCard from './EventSuccessCard'
 import styles from './events.module.css'
 import headerStyles from './reference-event.module.css'
@@ -85,24 +86,6 @@ function DraftsError({ error, retry, isDraft }: { error: EventUiError; retry: ()
   )
 }
 
-function DraftArtwork({ url }: { url: string | null }) {
-  const [failed, setFailed] = useState(false)
-  return url && !failed ? (
-    <img
-      src={url}
-      alt=""
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-    />
-  ) : (
-    <div className={styles.draftPlaceholder}>
-      <EventIcon name="image" />
-      <span>{failed ? 'Artwork unavailable' : 'No artwork'}</span>
-    </div>
-  )
-}
-
 type EventAction = 'delete' | 'scan'
 
 function EventCard({ draft, view, service, open }: {
@@ -122,9 +105,7 @@ function EventCard({ draft, view, service, open }: {
     (draft.status === undefined || draft.status === 'PUBLISHED') && start !== null && start > loadedAt
   return (
     <li className={styles.draftCard}>
-      <div className={styles.draftArtwork}>
-        <DraftArtwork key={image} url={image} />
-      </div>
+      <EventCardArtwork key={image} url={image} />
       <div className={styles.draftContent}>
         <div className={styles.draftMeta}>
           <span className={styles.draftBadge}>

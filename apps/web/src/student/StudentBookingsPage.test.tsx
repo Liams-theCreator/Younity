@@ -143,6 +143,20 @@ describe('My bookings', () => {
     expect(bookingRow('Removed workshop').getByText(/event removed/i)).toBeVisible()
   })
 
+  it('shows event covers, with fallback artwork for older bookings and no cover for removed events', async () => {
+    const imageUrl = 'https://example.test/workshop.jpg'
+    mount(createService([
+      { ...hybrid, imageUrl },
+      { ...hybrid, id: 'legacy', title: 'Another workshop' },
+      { ...hybrid, id: 'removed', title: 'Removed workshop', eventRemoved: true, imageUrl },
+    ]))
+    await screen.findByRole('heading', { name: hybrid.title })
+
+    expect(bookingRow(hybrid.title).getByAltText('')).toHaveAttribute('src', imageUrl)
+    expect(bookingRow('Another workshop').getByAltText('')).toHaveAttribute('src', '/images/campus-gathering.webp')
+    expect(bookingRow('Removed workshop').queryByAltText('')).not.toBeInTheDocument()
+  })
+
   it('prevents duplicate downloads and stays on the list after saving the ticket', async () => {
     const pending = deferred<typeof ticket>()
     const service = createService()

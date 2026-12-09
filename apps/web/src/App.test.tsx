@@ -74,7 +74,11 @@ describe('S4-05 protected pages', () => {
       organization: null,
     }))
 
-    if (role === 'STUDENT') vi.mocked(apiRequest).mockResolvedValueOnce(Response.json({ items: [] }))
+    if (role === 'STUDENT') vi.mocked(apiRequest).mockImplementation(async input =>
+      input === '/api/student/social/avatar'
+        ? Response.json({ avatarUrl: null })
+        : Response.json({ items: [] }),
+    )
     render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
 
     const title = await screen.findByRole('heading', { name: heading, level: 1 })
@@ -84,7 +88,7 @@ describe('S4-05 protected pages', () => {
     await userEvent.keyboard('{Enter}')
     expect(title).toHaveFocus()
     if (role === 'STUDENT') expect(await screen.findByText('No bookings yet.')).toBeVisible()
-    expect(apiRequest).toHaveBeenCalledTimes(role === 'STUDENT' ? 2 : 1)
+    expect(apiRequest).toHaveBeenCalledTimes(role === 'STUDENT' ? 3 : 1)
     expect(apiRequest).toHaveBeenCalledWith('/api/auth/me', expect.anything())
   })
 
@@ -175,7 +179,23 @@ describe('S4-05 protected pages', () => {
 })
 
 describe('merged registration and login routes', () => {
-  it.each(['/', '/register', '/register/'])(
+  it('opens the public events portal from the root URL', async () => {
+    vi.mocked(apiRequest).mockImplementation(async input => {
+      if (input === '/api/categories') return Response.json({ categories: [] })
+      if (String(input).startsWith('/api/events?')) {
+        return Response.json({ items: [], categories: [], page: 1, pageSize: 12, total: 0 })
+      }
+      return new Response(null, { status: 401 })
+    })
+    render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
+
+    expect(await screen.findByRole('main', { name: 'Event discovery' })).toBeVisible()
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: 'Join as a student' })).toHaveAttribute('href', '/register/student')
+    expect(screen.queryByRole('form', { name: 'Sign in to Younity' })).not.toBeInTheDocument()
+  })
+
+  it.each(['/register', '/register/'])(
     'opens login from %s',
     async (path) => {
       render(

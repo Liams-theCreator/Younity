@@ -161,6 +161,7 @@ export class EventDraftsController {
   @Post()
   @ApiOperation({
     summary: 'Create a draft for review in the organizer dashboard',
+    description: 'Online and external registration links may be omitted or left blank. Add applicable links before publishing from the organizer dashboard.',
   })
   @ApiBody(draftBody)
   @ApiCreatedResponse({ description: 'Persisted draft.', example: draft })

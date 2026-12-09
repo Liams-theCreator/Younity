@@ -1,53 +1,121 @@
 .footer {
-  margin-block-start: clamp(24px, 5vw, 48px);
+  margin-block-start: clamp(1.5rem, 5vw, 3rem);
   border-top: 1px solid var(--border);
-  background: var(--panel);
+  background: var(--card);
   color: var(--text);
 }
 
 .inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px 32px;
-  width: min(100%, 1280px);
+  width: min(100%, 72rem);
   margin-inline: auto;
-  padding: clamp(24px, 4vw, 40px) clamp(16px, 4vw, 48px);
+  padding: clamp(1.5rem, 4vw, 2rem) clamp(1rem, 4vw, 2rem);
 }
+
+.upper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.75rem clamp(2rem, 5vw, 3rem);
+}
+
+.identity { flex: 0 1 24rem; min-width: 0; }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  color: var(--link);
-  font-size: 1.2rem;
+  gap: .5rem;
+  min-height: 44px;
+  color: var(--primary);
+  font-size: 1.375rem;
   font-weight: 800;
+  letter-spacing: -.025em;
   text-decoration: none;
 }
 
 .footer p {
-  margin: 6px 0 0;
+  margin: 0;
   color: var(--muted);
   font-size: .875rem;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
-.footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
+.subscription {
+  min-width: 0;
+  margin: .875rem 0 0;
+  padding: 0;
+  border: 0;
+}
+.subscriptionControls { display: flex; flex-wrap: wrap; gap: .5rem; }
+.subscription input, .subscription button {
+  min-width: 0;
+  min-height: 44px;
+  padding: .5rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  font: inherit;
+  font-size: .875rem;
+}
+.subscription input { flex: 1 1 12rem; background: var(--page); color: var(--muted); }
+.subscription button { background: var(--primary); color: #fff; font-weight: 750; cursor: pointer; }
+.subscription button:hover { background: var(--link); }
+.subscription input::placeholder { color: var(--muted); }
+
+.columns {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem clamp(1.25rem, 6vw, 4.5rem);
+}
+.columns::after {
+  content: '';
+  position: absolute;
+  inset-block: 2.125rem .875rem;
+  inset-inline-start: 50%;
+  border-inline-start: 1px solid var(--border);
+  pointer-events: none;
 }
 
-.footer nav a {
+.column { min-width: 0; }
+.column h2 {
+  margin: .375rem 0 .25rem;
+  font-size: .875rem;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.column nav { display: grid; }
+.column nav a, .resources button {
   display: inline-flex;
   align-items: center;
+  width: fit-content;
   min-height: 44px;
-  color: var(--link);
-  font-size: .875rem;
-  font-weight: 700;
-  text-underline-offset: 3px;
+  color: var(--muted);
+  font-size: .8125rem;
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
-
-.footer a:hover { text-decoration: underline; }
-.footer a:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+.footer a:hover { color: var(--link); text-decoration: underline; text-underline-offset: .2em; }
+.footer a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.bottom p { font-size: .75rem; }
+.resources { display: grid; list-style: none; padding: 0; margin: 0; }
+.resources button { padding: 0; border: 0; background: transparent; text-align: start; cursor: pointer; }
+.resources button:hover { color: var(--link); text-decoration: underline; text-underline-offset: .2em; }
+.resources button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.social { display: flex; align-items: center; gap: .875rem; color: #64748b; }
+.social svg { width: 1rem; height: 1rem; }
+.social button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.social button:hover { color: var(--link); background: var(--page); }
+.social button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

@@ -353,7 +353,7 @@
 .categoryOption {
   position: relative;
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
+  grid-template-columns: 28px minmax(0, 1fr);
   align-items: center;
   gap: 9px;
   min-height: 46px;
@@ -385,6 +385,7 @@
 }
 
 .categoryOption:has(input:checked) {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
   border-color: #7897ec;
   background: #eaf0ff;
   color: #173d9b;
@@ -400,34 +401,32 @@
   cursor: not-allowed;
 }
 
-.categoryCheck {
+.categoryIcon {
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 1px solid #a4b1ca;
-  border-radius: 5px;
-  background: #fff;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #eef2fd;
+  color: var(--editor-blue);
 }
 
-.categoryCheck > span {
-  visibility: hidden;
-  font-size: 15px;
+.categoryIcon svg {
+  width: 17px;
+  height: 17px;
 }
 
-.categoryOption input:checked + .categoryCheck {
-  border-color: var(--editor-blue);
-  background: var(--editor-blue);
-  color: #fff;
+.categorySelection {
+  display: flex;
+  color: var(--editor-blue);
 }
 
-.categoryOption input:checked + .categoryCheck > span {
-  visibility: visible;
+.categorySelection > span {
+  font-size: 16px;
 }
 
 @media (forced-colors: active) {
-  .categoryOption:has(input:checked),
-  .categoryOption input:checked + .categoryCheck {
+  .categoryOption:has(input:checked) {
     border-color: Highlight;
   }
 }

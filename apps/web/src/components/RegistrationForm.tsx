@@ -85,8 +85,8 @@ const autocomplete = {
 }
 const placeholders = {
   firstName: 'e.g. Yassine',
-  lastName: 'e.g. Amrani',
-  email: 'student@university.ac.ma',
+  lastName: 'e.g. Benzima',
+  email: 'Student@example.com',
   password: 'Choose a strong password',
   confirmPassword: 'Repeat your password',
 }

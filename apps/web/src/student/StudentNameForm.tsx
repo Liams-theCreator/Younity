@@ -132,7 +132,6 @@ export default function StudentNameForm({ onNameChange }: { onNameChange: (name:
             </label>
           </fieldset>
           <div className={styles.accountFooter}>
-            <p>Your name is visible to event organizers and friends.</p>
             <button className={styles.save} type="submit" disabled={!changed || saving}>
               {saving ? 'Saving changes…' : 'Save changes'}
             </button>

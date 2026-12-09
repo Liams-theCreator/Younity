@@ -196,7 +196,7 @@
 .draftMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 9px; color: var(--muted); font-size: 12px; }
 .draftBadge { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 4px 8px; color: #556175; background: #e5e8ee; border-radius: 5px; font-size: 11px; font-weight: 650; text-transform: uppercase; }
 .draftBadge .icon { font-size: 15px; }
-.draftList h3 { margin: 0 0 10px; font-size: 18px; line-height: 1.5; font-weight: 700; letter-spacing: -.3px; }
+.draftList :is(h2, h3) { margin: 0 0 10px; font-size: 18px; line-height: 1.5; font-weight: 700; letter-spacing: -.3px; }
 .draftList h3 a { text-decoration: none; color: var(--text); }
 .draftList h3 a:hover { color: var(--link); text-decoration: underline; }
 .draftDetails { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 12px; }
@@ -301,7 +301,7 @@
   .draftPlaceholder { font-size: 9px; }
   .draftPlaceholder .icon { font-size: 24px; }
   .draftMeta { gap: 7px; font-size: 10px; }
-  .draftList h3 { font-size: 15px; }
+  .draftList :is(h2, h3) { font-size: 15px; }
   .draftDetails { font-size: 11px; }
   .draftCard > .eventActions { grid-column: 1 / -1; }
   .draftEmpty { padding-block: 36px; }
@@ -368,8 +368,8 @@
 .navLinks a { min-height: 48px; gap: 12px; padding: 12px 14px; font-size: 14px; border-radius: 8px; }
 .navLinks a .icon { font-size: 24px; }
 .navLinks a[aria-current=page] { color: #003bba; background: #dce1ff; }
-.accountTools { width: 100%; margin: 0; padding-top: 20px; border-top: 1px solid #dce1eb; }
-.account { width: 100%; }
+.accountTools { width: 100%; flex-direction: column; align-items: flex-start; gap: 12px; margin: 0; }
+.account { width: 100%; padding-top: 12px; border-top: 1px solid #dce1eb; }
 .account > summary { width: 100%; padding: 0; }
 .accountEmail { max-width: 142px; }
 .accountMenu { top: auto; bottom: calc(100% + 12px); right: 0; }
@@ -384,7 +384,28 @@
 .draftBadge { color: #434654; background: #e4e8f0; border: 1px solid #dce1eb; border-radius: 6px; }
 .mobileBar { display: none; }
 .mobileActions { display: flex; align-items: center; gap: 8px; }
-.sidebarInbox { --inbox-panel-left: 0; --inbox-panel-right: auto; }
+.sidebarInbox {
+  --inbox-panel-left: 0;
+  --inbox-panel-right: auto;
+  --inbox-panel-top: auto;
+  --inbox-panel-bottom: calc(100% + 10px);
+}
+.drawerFooter {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+  --inbox-panel-width: min(288px, calc(88vw - 34px));
+}
+.navLinks .portalLink,
+.mobileDialog nav .portalLink {
+  margin-top: 8px;
+  border: 1px solid #c9d7fb;
+  background: #eef3ff;
+  color: #163b9b;
+  font-weight: 750;
+}
+.navLinks .portalLink:hover,
+.mobileDialog nav .portalLink:hover { background: #dce7ff; color: #103288; }
 .mobileDialog {
   inset: 0 auto 0 0;
   width: min(320px, 88vw);
@@ -472,11 +493,7 @@
   cursor: pointer;
 }
 .mobileDialog :is(a, button):focus-visible { outline: 2px solid #2854d9; outline-offset: 2px; }
-.drawerAccount {
-  margin-top: auto;
-  padding: 14px 0 0 4px;
-  border-top: 1px solid #e2e8f0;
-}
+.drawerAccount { padding: 12px 0 0 4px; border-top: 1px solid #e2e8f0; }
 .mobileDialog nav { margin-bottom: 22px; }
 .drawerAvatar { width: 32px; height: 32px; border-radius: 50%; font-size: 12px; font-weight: 700; }
 .drawerAccount > div { flex: 1; font-size: 12px; }
@@ -495,7 +512,7 @@
   .navLinks { padding: 0; width: 100%; }
   .navLinks a { position: relative; justify-content: center; padding: 12px; }
   .navLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
-  .accountTools { display: flex; justify-content: center; }
+  .accountTools { align-items: center; }
   .account { width: auto; }
   .accountMenu { left: calc(100% + 16px); right: auto; bottom: 0; }
   .page { padding: 24px; }
@@ -564,7 +581,7 @@
     clip: rect(0,0,0,0);
   }
   .navbar[data-organizer-sidebar='collapsed'] :is(.brandText, .workspacePill, .accountInfo, .account summary > .icon) { display: none; }
-  .navbar[data-organizer-sidebar='collapsed'] .accountTools { display: flex; justify-content: center; }
+  .navbar[data-organizer-sidebar='collapsed'] .accountTools { align-items: center; }
   .navbar[data-organizer-sidebar='collapsed'] .account { width: auto; }
   .navbar[data-organizer-sidebar='collapsed'] .accountMenu { left: calc(100% + 16px); right: auto; bottom: 0; }
 }
@@ -621,7 +638,17 @@
   color: #fff;
 }
 
-.draftCard > .eventActions { min-width: 0; }
+.draftCard > .eventActions {
+  align-self: center;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+  min-width: 0;
+}
+
+.draftCard > .eventActions > button {
+  font-size: 13px;
+  font-weight: 600;
+}
 
 .successCard {
   box-sizing: border-box;

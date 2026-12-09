@@ -65,6 +65,7 @@ export class CreateOrganizerEventDto {
   location?: string | null;
 
   @ApiPropertyOptional({ type: 'string', maxLength: 500, nullable: true })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() || null : value))
   @IsOptional()
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   @MaxLength(500)
@@ -90,6 +91,7 @@ export class CreateOrganizerEventDto {
   capacity?: number | null;
 
   @ApiPropertyOptional({ type: 'string', maxLength: 500, nullable: true })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() || null : value))
   @IsOptional()
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   @MaxLength(500)

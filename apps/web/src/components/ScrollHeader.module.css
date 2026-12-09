@@ -53,6 +53,14 @@
   text-decoration: none;
 }
 
+.notifications {
+  display: flex;
+  margin-inline-end: 3px;
+  --notification-trigger-border: 0;
+  --notification-trigger-background: transparent;
+  --notification-trigger-hover: transparent;
+}
+
 .controls { position: relative; }
 
 .trigger {
@@ -72,7 +80,10 @@
 }
 
 .avatar {
+  position: relative;
   display: grid;
+  flex: none;
+  overflow: hidden;
   place-items: center;
   width: 36px;
   height: 36px;
@@ -80,6 +91,8 @@
   background: linear-gradient(145deg, var(--primary), var(--link));
   color: white;
 }
+
+.avatar img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 
 .avatar :global(.reference-icon),
 .chevron :global(.reference-icon),
@@ -121,3 +134,26 @@
 .accountItem :global(.reference-icon) { color: var(--link); }
 .accountItem:hover,
 .accountItem:focus-visible { background: var(--panel); }
+
+.guestActions { display: flex; align-items: center; gap: clamp(2px, 1vw, 8px); }
+.guestActions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: clamp(7px, 2vw, 13px);
+  border-radius: 999px;
+  color: var(--link);
+  font-size: .8125rem;
+  font-weight: 750;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.guestActions a:hover { background: #e8eeff; }
+.guestActions .join { background: var(--primary); color: #fff; }
+.guestActions .join:hover { background: var(--link); }
+@media (max-width: 380px) {
+  .floating { gap: 5px; padding-inline: 9px; }
+  .floating .brand { gap: 4px; font-size: 1rem; }
+  .guestActions a { font-size: .75rem; }
+}

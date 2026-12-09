@@ -122,18 +122,12 @@ export default function OrganizerRegistration({
               />
               {proof && isSubmitting && <progress aria-label="Proof document upload progress" />}
             </OrganizerSection>
-            <div
-              className="organizer-consent organizer-proof-consent"
-              role="group"
-              aria-label="Terms & privacy acceptance"
-            >
-              <PolicyAcceptance
-                checked={acceptedPolicies}
-                error={errors.acceptedPolicies}
-                policies={policies}
-                onChange={changePolicies}
-              />
-            </div>
+            <PolicyAcceptance
+              checked={acceptedPolicies}
+              error={errors.acceptedPolicies}
+              policies={policies}
+              onChange={changePolicies}
+            />
             <div className="actions">
               <button className="primary" type="submit" disabled={isSubmitting || accountCreated}>
                 <span>{isSubmitting ? 'Submitting...' : 'Submit Organization for Verification'}</span>

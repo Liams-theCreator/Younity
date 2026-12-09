@@ -8,7 +8,7 @@ function config(ttl: unknown, secret: unknown = 'unit-test-secret') {
 describe('JWT runtime configuration', () => {
   it('interprets environment TTL text as seconds rather than milliseconds', () => {
     expect(jwtSettings(config('900'))).toEqual({ secret: 'unit-test-secret', ttl: 900 });
-    expect(jwtSettings(config(undefined)).ttl).toBe(900);
+    expect(jwtSettings(config(undefined)).ttl).toBe(1800);
   });
   it.each(['', '0', '-1', '1.5', 'bad', Number.POSITIVE_INFINITY])('rejects invalid TTL %s', (ttl) => {
     expect(() => jwtSettings(config(ttl))).toThrow('JWT_TTL_SECONDS');

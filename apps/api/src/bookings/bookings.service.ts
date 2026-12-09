@@ -47,6 +47,7 @@ export class BookingsService {
           select: {
             title: true,
             organization: { select: { orgName: true } },
+            imageUrl: true,
             startDate: true,
             format: true,
             removedAt: true,
@@ -64,6 +65,7 @@ export class BookingsService {
         status,
         title: event.title,
         organizerName: event.organization.orgName,
+        imageUrl: event.removedAt ? null : event.imageUrl,
         startDate: event.startDate,
         format: event.format,
         eventRemoved: Boolean(event.removedAt),

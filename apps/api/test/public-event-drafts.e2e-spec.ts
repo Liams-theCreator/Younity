@@ -227,6 +227,20 @@ describe('public event drafts over HTTPS', () => {
     ).toBe(0);
   });
 
+  it('accepts drafts without online or external registration links but rejects malformed links', async () => {
+    const { secret } = await keyFor(owner);
+    const onlineDraft = { ...input, format: 'ONLINE' };
+    const created = await call('post', drafts, secret).send(onlineDraft).expect(201);
+    expect(created.body).toMatchObject({ status: 'DRAFT', onlineUrl: null, externalRegistrationUrl: null });
+    await call('put', drafts + '/' + created.body.id, secret)
+      .send({ ...onlineDraft, onlineUrl: '', externalRegistrationUrl: '  ' })
+      .expect(200)
+      .expect(({ body }) => expect(body).toMatchObject({ id: created.body.id, onlineUrl: null, externalRegistrationUrl: null }));
+    await call('post', drafts, secret)
+      .send({ ...onlineDraft, externalRegistrationUrl: 'not-a-url' })
+      .expect(400);
+  });
+
   it('issues, lists and revokes keys through the organizer session and creates a dashboard draft', async () => {
     const keys = '/api/organizer-api-keys';
     const otherCookie =

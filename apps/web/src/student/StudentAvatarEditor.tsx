@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useAuth } from '../auth/useAuth'
 import ReferenceIcon from '../components/ReferenceIcon'
 import StudentAvatar from './StudentAvatar'
-import { avatarSelectionError, socialRequest } from './social'
+import { avatarSelectionError, socialRequest, studentAvatarChanged } from './social'
 import styles from './studentSocial.module.css'
 
 export default function StudentAvatarEditor({ displayName }: { displayName: string }) {
@@ -54,6 +54,7 @@ export default function StudentAvatarEditor({ displayName }: { displayName: stri
       const result = await socialRequest<{ avatarUrl: string | null }>(requestProtected, '/avatar', options)
       if (!controller.signal.aborted) {
         setUrl(result.avatarUrl)
+        window.dispatchEvent(new Event(studentAvatarChanged))
         setNotice(action === 'upload' ? 'Avatar saved.' : 'Avatar removed.')
       }
     } catch (cause) {
@@ -79,7 +80,6 @@ export default function StudentAvatarEditor({ displayName }: { displayName: stri
         </div>
         <div>
           <h2>{displayName || 'Your profile'}</h2>
-          <span className={styles.studentBadge}><ReferenceIcon name="verified" /> Verified campus student</span>
         </div>
       </div>
       <div className={styles.avatarActions}>
@@ -93,7 +93,6 @@ export default function StudentAvatarEditor({ displayName }: { displayName: stri
         </label>
         {url && <button type="button" disabled={pending || loading} onClick={() => void change('remove')}>Remove photo</button>}
       </div>
-      <p className={styles.photoHint}>PNG or JPG, up to 2 MB.</p>
       {pending && <p role="status">{preview ? 'Uploading avatar…' : 'Updating avatar…'}</p>}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}

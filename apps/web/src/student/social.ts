@@ -1,3 +1,5 @@
+export const studentAvatarChanged = 'younity:student-avatar-changed'
+
 export const socialPath = '/api/student/social'
 
 export type StudentPerson = { id: string; name: string }
