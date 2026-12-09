@@ -192,7 +192,7 @@ function EventCard({ draft, view, service, open }: {
             Delete event
           </button>
         )}
-        {service.checkIn && view !== 'drafts' && draft.format !== 'ONLINE' && (
+        {service.checkIn && view === 'published' && draft.format !== 'ONLINE' && (
           <button type="button" aria-label={`Scan tickets for ${name}`} onClick={() => open('scan', draft)}>
             Scan tickets
           </button>
@@ -302,6 +302,7 @@ export default function OrganizerEventsPage({ service }: { service: EventService
                 aria-pressed={view === option}
                 onClick={() => {
                   if (view === option) return
+                  setSelected(null)
                   setParams((current) => {
                     const next = new URLSearchParams(current)
                     if (option === 'drafts') next.delete('view')
@@ -402,7 +403,7 @@ export default function OrganizerEventsPage({ service }: { service: EventService
           )}
         </div>
       </section>
-      {selected && (
+      {selected && (selected.action === 'scan' ? view === 'published' : isDraft) && (
         <Suspense fallback={<p role="status">Loading event controls…</p>}>
           <OrganizerEventDialog
             event={selected.event}
