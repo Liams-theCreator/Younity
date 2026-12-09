@@ -3,6 +3,9 @@ import { Link, NavLink, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { EventUiError } from './model'
 import styles from './events.module.css'
+
+const myEventsHref = '/organizer/events?view=published'
+
 export function EventIcon({ name }: { name: string }) {
   return (
     <span className={styles.icon} aria-hidden="true">
@@ -26,7 +29,6 @@ export function OrganizerEventHeader({ notifications }: { notifications?: ReactN
           <button type="button" aria-label="Open organizer navigation" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
             <EventIcon name="menu" />
           </button>
-          {notifications}
         </div>
       </header>
       <dialog ref={menu} className={styles.mobileDialog} aria-label="Organizer navigation" onClick={(event) => {
@@ -47,19 +49,25 @@ export function OrganizerEventHeader({ notifications }: { notifications?: ReactN
           </div>
           <nav aria-label="Mobile organizer workspace">
             <NavLink to="/organizer/" end onClick={() => menu.current?.close()}><EventIcon name="dashboard" />Dashboard</NavLink>
-            <Link to="/organizer/events" aria-current={eventsCurrent ? 'page' : undefined} onClick={() => menu.current?.close()}><EventIcon name="calendar_month" />My events</Link>
+            <Link to={myEventsHref} aria-current={eventsCurrent ? 'page' : undefined} onClick={() => menu.current?.close()}><EventIcon name="calendar_month" />My events</Link>
             <NavLink to="/organizer/events/new" onClick={() => menu.current?.close()}><EventIcon name="add_circle" />Create event</NavLink>
             <NavLink to="/organizer/bookings" onClick={() => menu.current?.close()}><EventIcon name="confirmation_number" />Bookings</NavLink>
+            <Link className={styles.portalLink} to="/events" onClick={() => menu.current?.close()}>
+              <EventIcon name="explore" />Events portal
+            </Link>
           </nav>
-          <div className={styles.drawerAccount}>
-            <span className={styles.drawerAvatar} aria-hidden="true">{user?.email.slice(0, 1).toUpperCase()}</span>
-            <div>
-              <strong>Organizer account</strong>
-              {user?.email && <span title={user.email}>{user.email}</span>}
+          <div className={styles.drawerFooter}>
+            {notifications && <div className={styles.sidebarInbox}>{notifications}</div>}
+            <div className={styles.drawerAccount}>
+              <span className={styles.drawerAvatar} aria-hidden="true">{user?.email.slice(0, 1).toUpperCase()}</span>
+              <div>
+                <strong>Organizer account</strong>
+                {user?.email && <span title={user.email}>{user.email}</span>}
+              </div>
+              <button type="button" aria-label="Sign out" onClick={() => { void signOut().catch(() => undefined) }}>
+                <EventIcon name="logout" />
+              </button>
             </div>
-            <button type="button" aria-label="Sign out" onClick={() => { void signOut().catch(() => undefined) }}>
-              <EventIcon name="logout" />
-            </button>
           </div>
         </div>
       </dialog>
@@ -80,18 +88,17 @@ export function OrganizerEventHeader({ notifications }: { notifications?: ReactN
             <EventIcon name={collapsed ? 'menu' : 'menu_open'} />
           </button>
         </div>
-        {notifications && <div className={styles.sidebarInbox}>{notifications}</div>}
-        <span className={styles.workspacePill}>
-          <EventIcon name="account_balance" />
-          Organizer workspace
-        </span>
         <div className={styles.navLinks}>
           <NavLink to="/organizer/" end title="Dashboard"><EventIcon name="dashboard" /><span className={styles.navLabel}>Dashboard</span></NavLink>
-          <Link to="/organizer/events" aria-current={eventsCurrent ? 'page' : undefined} title="My events"><EventIcon name="calendar_month" /><span className={styles.navLabel}>My events</span></Link>
+          <Link to={myEventsHref} aria-current={eventsCurrent ? 'page' : undefined} title="My events"><EventIcon name="calendar_month" /><span className={styles.navLabel}>My events</span></Link>
           <NavLink to="/organizer/events/new" title="Create event"><EventIcon name="add_circle" /><span className={styles.navLabel}>Create event</span></NavLink>
           <NavLink to="/organizer/bookings" title="Bookings"><EventIcon name="confirmation_number" /><span className={styles.navLabel}>Bookings</span></NavLink>
+          <Link className={styles.portalLink} to="/events" title="Events portal">
+            <EventIcon name="explore" /><span className={styles.navLabel}>Events portal</span>
+          </Link>
         </div>
         <div className={styles.accountTools}>
+          {notifications && <div className={styles.sidebarInbox}>{notifications}</div>}
           <details
             className={styles.account}
             onKeyDown={(event) => {

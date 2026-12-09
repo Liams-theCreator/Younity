@@ -352,7 +352,7 @@ describe('creation reference design and write handoff', () => {
       }),
     ).toBeVisible()
     await userEvent.click(screen.getByRole('radio', { name: 'Online' }))
-    expect(screen.getByRole('textbox', { name: /Online event link/ })).toBeRequired()
+    expect(screen.getByRole('textbox', { name: /Online event link/ })).not.toBeRequired()
     expect(screen.queryByRole('textbox', { name: /Venue/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: 'Hybrid' }))
     expect(screen.getByRole('textbox', { name: /Venue/ })).toBeRequired()

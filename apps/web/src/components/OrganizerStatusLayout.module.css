@@ -278,6 +278,16 @@
   box-shadow: 0 0 0 .25rem var(--review-ring, transparent);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .pending .reviewStep .stepMarker :global(.reference-icon) {
+    animation: review-icon-turn 1.5s linear 3;
+  }
+}
+
+@keyframes review-icon-turn {
+  to { transform: rotate(1turn); }
+}
+
 .activeStep .stepMarker {
   background: var(--link);
   color: white;
@@ -329,8 +339,7 @@
   font-size: .75rem;
 }
 
-.email :global(.reference-icon),
-.updateNote :global(.reference-icon) {
+.email :global(.reference-icon) {
   flex: none;
   color: #246780;
   font-size: 1rem;
@@ -357,17 +366,6 @@
   font-size: .8125rem;
   font-weight: 700;
   cursor: pointer;
-}
-
-.updateNote {
-  display: flex;
-  align-items: baseline;
-  gap: .5rem;
-  margin: 0;
-  padding-top: 1rem;
-  border-top: 1px solid #e8ecf3;
-  color: var(--muted);
-  font-size: .8125rem;
 }
 
 .footer {

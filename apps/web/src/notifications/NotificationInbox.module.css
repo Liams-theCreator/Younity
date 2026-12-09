@@ -10,15 +10,15 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--border, #e2e8f0);
+  border: var(--notification-trigger-border, 1px solid var(--border, #e2e8f0));
   border-radius: 12px;
-  background: var(--card, #fff);
+  background: var(--notification-trigger-background, var(--card, #fff));
   color: var(--text, #172033);
   cursor: pointer;
 }
 
 .trigger:hover {
-  background: var(--panel, #f8fafc);
+  background: var(--notification-trigger-hover, var(--panel, #f8fafc));
 }
 
 .badge {
@@ -40,11 +40,12 @@
 
 .panel {
   position: absolute;
-  top: calc(100% + 12px);
+  top: var(--inbox-panel-top, calc(100% + 12px));
+  bottom: var(--inbox-panel-bottom, auto);
   right: var(--inbox-panel-right, 0);
   left: var(--inbox-panel-left, auto);
   z-index: 100;
-  width: min(380px, calc(100vw - 64px));
+  width: var(--inbox-panel-width, min(380px, calc(100vw - 64px)));
   max-height: 70vh;
   overflow-y: auto;
   border: 1px solid var(--border, #e2e8f0);

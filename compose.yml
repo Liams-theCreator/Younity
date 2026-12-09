@@ -30,7 +30,7 @@ services:
     init: true
     environment:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
-      JWT_TTL_SECONDS: ${JWT_TTL_SECONDS:-900}
+      JWT_TTL_SECONDS: ${JWT_TTL_SECONDS:-1800}
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-https://localhost:8443}
       NODE_ENV: development
       PORT: "3000"

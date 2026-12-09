@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { apiRequest } from '../api/client'
 import { AuthContext } from '../auth/AuthContext'
 import { maskEmail, resolveVerification, rememberVerification, VERIFICATION_TTL_MINUTES, type VerificationContext } from '../auth/emailVerification'
+import ReferenceIcon from '../components/ReferenceIcon'
 import styles from './EmailVerificationPage.module.css'
 
 const genericNotice = 'If this address belongs to an account awaiting verification, check your inbox. Check your spam folder too.'
@@ -22,10 +23,18 @@ function Frame({ title, children, verified = false }: { title: string; children:
   return <main className={styles.shell}>
     <section className={styles.card} aria-labelledby="verification-title">
       <Link className={styles.brand} to="/login">Younity<span>.</span></Link>
-      <div className={styles.icon} aria-hidden="true">{verified ? '✓' : '✉'}</div>
-      <h1 id="verification-title">{title}</h1>
-      {children}
-      <Link className={styles.signIn} to="/login">{verified ? 'Go to sign in' : 'Back to sign in'}</Link>
+      <div className={styles.body}>
+        <header className={styles.heading}>
+          <span className={styles.icon} data-verified={verified}><ReferenceIcon name={verified ? 'check' : 'mail'} /></span>
+          <h1 id="verification-title">{title}</h1>
+        </header>
+        {children}
+      </div>
+      <footer className={styles.footer}>
+        <Link className={styles.signIn} to="/login">
+          <ReferenceIcon name="arrow_back" /> {verified ? 'Go to sign in' : 'Back to sign in'}
+        </Link>
+      </footer>
     </section>
   </main>
 }
@@ -126,7 +135,10 @@ function VerificationLink({ token, email }: { token: string; email: string }) {
   if (sessionCreated && auth?.destination) return <Navigate to={auth.destination} replace />
 
   return <Frame title={verified ? 'Email verified' : 'Verify email'} verified={verified}>
-    <p className={styles.intro}>{verified ? 'Your email is verified. You can now sign in to Younity.' : `Confirm your email address to finish setting up your account. Verification links expire after ${VERIFICATION_TTL_MINUTES} minutes.`}</p>
+    <p className={styles.intro}>{verified ? 'Your email is verified. You can now sign in to Younity.' : 'Confirm your email address to finish setting up your account.'}</p>
+    {!verified && !invalid && (
+      <p className={styles.expiry}><ReferenceIcon name="schedule" /> Verification links expire after {VERIFICATION_TTL_MINUTES} minutes.</p>
+    )}
     {error && <p className={styles.error} role="alert">{error}</p>}
     {!verified && (invalid ? <>
       <p className={styles.error} role="alert">This link is no longer valid</p>

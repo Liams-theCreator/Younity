@@ -143,7 +143,7 @@ describe('onboarding routing and approval acknowledgment', () => {
     ).toBeVisible()
 
     expect(screen.getByText(/Your application hasn’t entered review yet/)).toBeVisible()
-    expect(screen.getByRole('checkbox', { name: 'Check automatically for status updates' })).toBeChecked()
+    expect(screen.queryByRole('checkbox', { name: 'Check automatically for status updates' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Check status again' })).toBeVisible()
     expect(request.mock.calls.some(([url]) => url === '/api/organizer-applications/draft')).toBe(false)
     await userEvent.click(screen.getByRole('link', { name: 'Complete organizer application' }))
@@ -289,13 +289,11 @@ describe('onboarding routing and approval acknowledgment', () => {
     expect(screen.getByText('Status: Queued')).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Update application' })).not.toBeInTheDocument()
 
-    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
-    const automatic = screen.getByRole('checkbox', { name: 'Check automatically for status updates' })
-    await userEvent.click(automatic)
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
     const calls = request.mock.calls.length
     fireEvent(document, new Event('visibilitychange'))
     expect(request).toHaveBeenCalledTimes(calls)
-    await userEvent.click(automatic)
+    hidden.mockReturnValue(false)
     status = 'APPROVED'
 
     await act(async () => {

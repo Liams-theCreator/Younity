@@ -9,7 +9,6 @@ export default function PasswordFeedback({ password }: { password: string }) {
   return (
     <section className="password-feedback" aria-label="Password guidance">
       <div className="password-feedback-header">
-        <span>Security strength</span>
         <span className="password-feedback-value" role="status" aria-live="polite">
           {feedback}
         </span>
@@ -21,8 +20,7 @@ export default function PasswordFeedback({ password }: { password: string }) {
         aria-valuemin={0}
         aria-valuemax={checks.length}
         aria-valuenow={score}
-        aria-valuetext={`${score} of ${checks.length} required checks met`}
-      >
+        aria-valuetext={`${score} of ${checks.length} required checks met`}>
         {checks.map((check, index) => (
           <span key={check.label} className={index < score ? 'is-filled' : ''} />
         ))}
@@ -36,9 +34,6 @@ export default function PasswordFeedback({ password }: { password: string }) {
           </li>
         ))}
       </ul>
-      <p className="password-guidance-note" id="password-guidance-note">
-        All 5 checks are required to continue.
-      </p>
     </section>
   )
 }

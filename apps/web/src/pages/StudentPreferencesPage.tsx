@@ -34,7 +34,6 @@ function StudentPreferencesSetup() {
     <RegistrationLayout
       variant="student-preferences"
       title="Your discovery preferences"
-      headerContent={<p className="helper">Student preferences</p>}
       introduction="Choose at least two different interests. Academic information is optional."
     >
       {loading && <p role="status">Loading your saved preferences…</p>}

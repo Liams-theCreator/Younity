@@ -244,9 +244,10 @@ describe('Bookings with PostgreSQL and real JWT guards', () => {
 
   it('lists only the signed-in student’s reservations, including cancelled and historical rows', async () => {
     const onlineUrl = 'https://example.test/private-list-meeting';
-    const workshop = await event({ onlineUrl });
+    const imageUrl = 'https://example.test/event-cover.jpg';
+    const workshop = await event({ onlineUrl, imageUrl });
     const past = await event({ format: 'IN_PERSON' });
-    const removed = await event({ onlineUrl });
+    const removed = await event({ onlineUrl, imageUrl });
     await myBookings(alice.cookie).expect(200, { items: [] });
     const reservation = await booking('post', workshop.id, alice.cookie).expect(201);
     await booking('post', past.id, alice.cookie).expect(201);
@@ -259,13 +260,13 @@ describe('Bookings with PostgreSQL and real JWT guards', () => {
     expect(result.body.items).toHaveLength(3);
     expect(result.body.items).toContainEqual({
       id: reservation.body.booking.id, eventId: workshop.id, status: 'CONFIRMED',
-      title: workshop.title, organizerName: owner.ownedOrganizations[0]!.orgName,
+      title: workshop.title, organizerName: owner.ownedOrganizations[0]!.orgName, imageUrl,
       startDate: workshop.startDate.toISOString(), format: 'ONLINE',
       eventRemoved: false, canDownloadTicket: true, canJoinOnline: true,
     });
     for (const row of [past, removed]) {
       expect(result.body.items).toContainEqual(expect.objectContaining({
-        eventId: row.id, eventRemoved: row.id === removed.id, canDownloadTicket: false, canJoinOnline: false,
+        eventId: row.id, eventRemoved: row.id === removed.id, imageUrl: null, canDownloadTicket: false, canJoinOnline: false,
       }));
     }
     expect(result.text).not.toContain(onlineUrl);

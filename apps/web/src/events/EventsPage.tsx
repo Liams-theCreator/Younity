@@ -48,24 +48,8 @@ export default function EventsPage() {
   }
 
   return (
-    <div className={signedIn ? `${styles.portal} ${scrollStyles.portalBehindPill}` : styles.portal}>
-      {!signedIn && (
-        <header className={`${styles.portalHeader} ${scrollStyles.header}`}>
-          <div className={styles.container}>
-            <Link to="/events" className={styles.wordmark}>
-              <ReferenceIcon name="school" /> Younity
-            </Link>
-            {guest && (
-              <nav className={styles.headerLinks} aria-label="Account">
-                <Link to="/login" className={styles.signIn}>Sign in</Link>
-                <Link to="/register/student" className={styles.primaryButton}>Join as a student</Link>
-              </nav>
-            )}
-          </div>
-        </header>
-      )}
-
-      <main aria-label="Event discovery">
+    <div className={`${styles.portal} ${scrollStyles.portalBehindPill}`}>
+      <main id="discovery" aria-label="Event discovery">
         <header className={styles.hero}>
           <div className={styles.container}>
             <span className={styles.heroLabel}>Campus opportunities in Morocco</span>
@@ -156,8 +140,9 @@ export default function EventsPage() {
 
       <PortalFooter description="Campus opportunities across Morocco.">
         <nav aria-label="Event portal footer">
-          <a href={`#${resultsId}`}>Browse events</a>
-          {organizerLink && <Link to={organizerLink}>For organizers</Link>}
+          <Link to="/events">Events</Link>
+          <a href={`#${resultsId}`}>Discovery</a>
+          <Link to={organizerLink ?? '/organizer/'}>Organizers</Link>
         </nav>
       </PortalFooter>
     </div>

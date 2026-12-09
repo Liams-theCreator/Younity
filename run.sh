@@ -109,7 +109,7 @@ fi
 
 if ! grep -q '^JWT_SECRET=' .env; then
   jwt_secret=$(openssl rand -hex 48)
-  (umask 077; printf '\nJWT_SECRET=%s\nJWT_TTL_SECONDS=900\n' "$jwt_secret" >> .env)
+  (umask 077; printf '\nJWT_SECRET=%s\nJWT_TTL_SECONDS=1800\n' "$jwt_secret" >> .env)
   unset jwt_secret
 fi
 
