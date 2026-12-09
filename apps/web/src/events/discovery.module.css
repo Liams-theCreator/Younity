@@ -15,8 +15,7 @@
   outline-offset: 3px;
 }
 
-.portalHeader .container,
-.portalFooter .container {
+.portalHeader .container {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -26,8 +25,7 @@
 }
 
 .wordmark,
-.headerLinks,
-.footerLinks {
+.headerLinks {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -56,8 +54,7 @@
   font-size: .8125rem;
 }
 
-.signIn,
-.footerLinks a {
+.signIn {
   display: inline-flex;
   align-items: center;
   color: var(--link);
@@ -65,8 +62,7 @@
   text-underline-offset: 3px;
 }
 
-.signIn:hover,
-.footerLinks a:hover {
+.signIn:hover {
   text-decoration: underline;
 }
 
@@ -429,10 +425,6 @@
 .organizerCallout p { margin: 0; color: var(--muted); }
 .organizerCallout .organizerLabel { color: var(--link); font-size: .8125rem; font-weight: 800; }
 
-.portalFooter { border-top: 1px solid var(--border); background: var(--panel); }
-.portalFooter .container { padding-block: 24px; }
-.portalFooter p:not(.wordmark) { margin: 4px 0 0; color: var(--muted); font-size: .875rem; }
-.footerLinks { gap: 12px 18px; font-size: .875rem; }
 
 @media (max-width: 450px) {
   .portalHeader .container { gap: 8px; }

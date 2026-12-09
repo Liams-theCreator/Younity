@@ -100,10 +100,6 @@
 .pagination button { padding: 8px 10px; font-size: 10px; }
 .pagination button .icon { font-size: 15px; }
 .pageNumber { display: grid; place-items: center; min-height: 36px; padding: 8px 12px; border-radius: 7px; background: #eef2fd; color: #2854d9; font-size: 10px; font-weight: 750; white-space: nowrap; }
-.footer { display: flex; align-items: center; gap: 14px; margin-top: 32px; padding: 24px 0; border-top: 1px solid #e0e6f0; color: #55657b; font-size: 10px; }
-.footer strong { color: #53617a; }
-.footer > span:last-child { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; }
-.footer .icon { font-size: 15px; }
 .emptyState, .errorState { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 320px; padding: 44px 24px; text-align: center; }
 .emptyState h2, .errorState h2 { margin: 18px 0 8px; color: #17243d; font-size: 19px; font-weight: 750; }
 .emptyState p, .errorState p { max-width: 440px; margin: 4px 0; color: #526176; font-size: 12px; line-height: 1.8; }
@@ -190,6 +186,7 @@
   .adminPill, .account .avatar { display: none; }
   .account { margin-left: auto; }
   .signOut { margin-left: 0; padding-inline: 9px; font-size: 10px; }
+  .notificationSlot { order: 2; --inbox-panel-left: auto; --inbox-panel-right: 0; }
   .navSections { order: 3; width: 100%; }
   .page { padding: 26px 16px 0; }
   .header { flex-direction: column; align-items: stretch; gap: 18px; margin-bottom: 22px; }
@@ -214,8 +211,6 @@
   .pagination button { padding: 7px; font-size: 10px; }
   .pagination button .icon { font-size: 13px; }
   .pageNumber { padding-inline: 8px; font-size: 9px; }
-  .footer { flex-wrap: wrap; gap: 8px 12px; margin-top: 24px; font-size: 9px; }
-  .footer > span:last-child { width: 100%; margin-left: 0; }
   .detailGrid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .decisionPanel { position: static; }
   .panel { padding: 20px; }
@@ -267,12 +262,14 @@
 
 .navInner {
   display: grid;
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto auto auto 1fr;
   align-items: start;
-  gap: 28px;
+  gap: 20px;
   min-height: 100svh;
   padding: 28px 16px 18px;
 }
+
+.notificationSlot { --inbox-panel-left: 0; --inbox-panel-right: auto; }
 
 .brand { color: inherit; padding-inline: 5px; gap: 10px; }
 .brandMark { background: #315cd7; box-shadow: none; }
@@ -338,6 +335,7 @@
   :global(#root):has(> [data-admin-navigation]) { display: block; }
   .navbar, .navInner { min-height: auto; }
   .navInner { display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px; }
+  .notificationSlot { order: 2; --inbox-panel-left: auto; --inbox-panel-right: 0; }
   .navSections { order: 3; display: flex; flex-wrap: nowrap; overflow-x: auto; }
   .navSection { flex-shrink: 0; padding-inline: 10px; }
   .account { display: flex; width: auto; margin-left: auto; padding: 0; border: 0; }

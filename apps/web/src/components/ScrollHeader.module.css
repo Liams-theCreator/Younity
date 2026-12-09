@@ -40,6 +40,8 @@
   padding-block-start: calc(72px + clamp(44px, 6vw, 76px));
 }
 
+.floating .brand { margin-inline-end: auto; }
+
 .brand {
   display: inline-flex;
   align-items: center;

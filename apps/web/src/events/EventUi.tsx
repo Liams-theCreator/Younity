@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { EventUiError } from './model'
@@ -10,7 +10,7 @@ export function EventIcon({ name }: { name: string }) {
     </span>
   )
 }
-export function OrganizerEventHeader() {
+export function OrganizerEventHeader({ notifications }: { notifications?: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false)
   const { user, signOut } = useAuth()
   const menu = useRef<HTMLDialogElement>(null)
@@ -22,9 +22,12 @@ export function OrganizerEventHeader() {
         <Link className={styles.brand} to="/organizer/events">
           <EventIcon name="hub" />Younity
         </Link>
-        <button type="button" aria-label="Open organizer navigation" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
-          <EventIcon name="menu" />
-        </button>
+        <div className={styles.mobileActions}>
+          <button type="button" aria-label="Open organizer navigation" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
+            <EventIcon name="menu" />
+          </button>
+          {notifications}
+        </div>
       </header>
       <dialog ref={menu} className={styles.mobileDialog} aria-label="Organizer navigation" onClick={(event) => {
         if (event.target === event.currentTarget) menu.current?.close()
@@ -77,6 +80,7 @@ export function OrganizerEventHeader() {
             <EventIcon name={collapsed ? 'menu' : 'menu_open'} />
           </button>
         </div>
+        {notifications && <div className={styles.sidebarInbox}>{notifications}</div>}
         <span className={styles.workspacePill}>
           <EventIcon name="account_balance" />
           Organizer workspace
