@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import AdminIcon from './AdminIcon'
 import styles from './review.module.css'
 
-export default function AdminHeader() {
+export default function AdminHeader({ notifications }: { notifications?: ReactNode }) {
   const { user, signOut } = useAuth()
   return (
     <header data-admin-navigation className={styles.navbar}>
@@ -12,6 +13,7 @@ export default function AdminHeader() {
           <span className={styles.brandMark}><AdminIcon name="verified_user" /></span>
           <span className={styles.brandName}>Younity <small>Admin workspace</small></span>
         </Link>
+        {notifications && <div className={styles.notificationSlot}>{notifications}</div>}
         <div className={styles.navSections}>
           <NavLink to="/admin/applications" className={styles.navSection}><AdminIcon name="fact_check" />Application reviews</NavLink>
           <NavLink to="/admin/events" className={styles.navSection}><AdminIcon name="event" />Events</NavLink>

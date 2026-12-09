@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { AuthDestination } from '../auth/getAuthDestination'
 import ReferenceIcon from './ReferenceIcon'
@@ -17,9 +17,10 @@ const accountLabels: Record<AuthDestination, string> = {
 type Props = {
   destination: AuthDestination | null
   signOut: () => Promise<void>
+  notifications?: ReactNode
 }
 
-export default function DiscoveryAccountNav({ destination, signOut }: Props) {
+export default function DiscoveryAccountNav({ destination, signOut, notifications }: Props) {
   const [open, setOpen] = useState(false)
   const controls = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -102,6 +103,7 @@ export default function DiscoveryAccountNav({ destination, signOut }: Props) {
           </button>
         </div>
       </div>
+      {notifications}
     </nav>
   )
 }

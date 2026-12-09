@@ -1,15 +1,4 @@
-.shell { min-height: 100svh; background: #f7f9ff; color: #181c20; }
-.topBar { position: sticky; top: 0; z-index: 10; background: #fff; box-shadow: 0 1px 3px #181c2012; }
-.topInner { display: grid; grid-template-columns: 1fr auto; align-items: center; max-width: 80rem; min-height: 4rem; padding-inline: clamp(1rem, 4vw, 2rem); margin-inline: auto; }
-.brand { color: #003bba; font-size: 1.375rem; font-weight: 800; letter-spacing: -.035em; text-decoration: none; }
-.accountMenu { position: relative; justify-self: end; }
-.topAvatar { cursor: pointer; list-style: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 50%; text-decoration: none; }
-.topAvatar::-webkit-details-marker { display: none; }
-.accountDropdown { position: absolute; top: calc(100% + .375rem); right: 0; min-width: 9rem; padding: .25rem; border: 1px solid #dce4f0; border-radius: .625rem; background: #fff; box-shadow: 0 6px 18px #15233e20; }
-.accountDropdown button { display: flex; gap: .5rem; align-items: center; width: 100%; min-height: 44px; padding: .5rem .75rem; border-radius: .375rem; font-size: .875rem; font-weight: 650; white-space: nowrap; cursor: pointer; }
-.accountDropdown button:hover { background: #eef3ff; }
-.accountDropdown :global(.reference-icon) { font-size: 1.125rem; }
-.topAvatar > span { width: 2.25rem; height: 2.25rem; }
+.shell { min-height: 100svh; background: var(--page); color: var(--text); }
 
 .page { width: min(100%, 55rem); margin-inline: auto; padding: clamp(1.5rem, 4vw, 2.5rem) clamp(1rem, 4vw, 2rem) 3rem; }
 .navigation {

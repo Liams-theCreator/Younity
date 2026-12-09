@@ -5,7 +5,7 @@ import StudentAvatar from './StudentAvatar'
 import { avatarSelectionError, socialRequest } from './social'
 import styles from './studentSocial.module.css'
 
-export default function StudentAvatarEditor({ displayName, onAvatarChange }: { displayName: string; onAvatarChange: (url: string | null) => void }) {
+export default function StudentAvatarEditor({ displayName }: { displayName: string }) {
   const inputId = useId()
   const { requestProtected } = useAuth()
   const [url, setUrl] = useState<string | null>(null)
@@ -22,7 +22,6 @@ export default function StudentAvatarEditor({ displayName, onAvatarChange }: { d
     void socialRequest<{ avatarUrl: string | null }>(requestProtected, '/avatar', { signal: controller.signal })
       .then(result => { if (!controller.signal.aborted) {
           setUrl(result.avatarUrl)
-          onAvatarChange(result.avatarUrl)
         } })
       .catch(() => { if (!controller.signal.aborted) setError('Could not load your avatar.') })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
@@ -30,7 +29,7 @@ export default function StudentAvatarEditor({ displayName, onAvatarChange }: { d
       controller.abort()
       operation.current?.abort()
     }
-  }, [requestProtected, reload, onAvatarChange])
+  }, [requestProtected, reload])
 
   async function change(action: 'upload' | 'remove', file?: File) {
     if (operation.current) return
@@ -55,7 +54,6 @@ export default function StudentAvatarEditor({ displayName, onAvatarChange }: { d
       const result = await socialRequest<{ avatarUrl: string | null }>(requestProtected, '/avatar', options)
       if (!controller.signal.aborted) {
         setUrl(result.avatarUrl)
-        onAvatarChange(result.avatarUrl)
         setNotice(action === 'upload' ? 'Avatar saved.' : 'Avatar removed.')
       }
     } catch (cause) {

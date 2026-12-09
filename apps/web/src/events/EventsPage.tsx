@@ -2,6 +2,7 @@ import { useCallback, useId, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import SessionExpiredNotice from '../auth/SessionExpiredNotice'
 import { useAuth } from '../auth/useAuth'
+import PortalFooter from '../components/PortalFooter'
 import ReferenceIcon from '../components/ReferenceIcon'
 import scrollStyles from '../components/ScrollHeader.module.css'
 import EventCard from './EventCard'
@@ -153,18 +154,12 @@ export default function EventsPage() {
         )}
       </main>
 
-      <footer className={styles.portalFooter}>
-        <div className={styles.container}>
-          <div>
-            <p className={styles.wordmark}>Younity <span>Morocco</span></p>
-            <p>Campus opportunities across Morocco.</p>
-          </div>
-          <nav aria-label="Event portal footer" className={styles.footerLinks}>
-            <a href={`#${resultsId}`}>Browse events</a>
-            {organizerLink && <Link to={organizerLink}>For organizers</Link>}
-          </nav>
-        </div>
-      </footer>
+      <PortalFooter description="Campus opportunities across Morocco.">
+        <nav aria-label="Event portal footer">
+          <a href={`#${resultsId}`}>Browse events</a>
+          {organizerLink && <Link to={organizerLink}>For organizers</Link>}
+        </nav>
+      </PortalFooter>
     </div>
   )
 }
