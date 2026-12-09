@@ -96,7 +96,7 @@ function BookingCard({
         <div className={eventStyles.draftMeta}>
           <span ref={statusLabel} tabIndex={-1} className={`${eventStyles.draftBadge} ${styles.status}`} data-confirmed={confirmed}>
             <EventIcon name="confirmation_number" />
-            {status}
+            <span>{status}</span>
           </span>
           <span>{booking.organizerName}</span>
         </div>
