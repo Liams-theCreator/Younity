@@ -1035,6 +1035,7 @@ describe('organizer event controls', () => {
       ...services(),
       loadEditableEvent: vi.fn(),
       deleteEvent: vi.fn(),
+      checkIn: vi.fn(),
       listedEvents: vi.fn().mockResolvedValue([
         { id: 'upcoming', title: 'Upcoming workshop', startDate: '2099-01-01T10:00:00Z', format: 'IN_PERSON', status: 'PUBLISHED', updatedAt: draft.updatedAt },
         { id: 'full', title: 'Full workshop', startDate: '2099-01-01T10:00:00Z', format: 'IN_PERSON', status: 'FULL', updatedAt: draft.updatedAt },
@@ -1047,8 +1048,10 @@ describe('organizer event controls', () => {
     expect(screen.queryByRole('link', { name: 'Edit Full workshop' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit Live workshop' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Scan tickets for Upcoming workshop' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /^Past/ }))
     await screen.findByRole('heading', { name: 'Live workshop' })
+    expect(screen.queryByRole('button', { name: /^Scan tickets/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /^Edit/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()
   })
