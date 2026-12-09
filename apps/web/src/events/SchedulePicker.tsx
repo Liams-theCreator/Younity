@@ -13,17 +13,26 @@ import styles from './reference-event.module.css'
 
 export type SchedulePickerHandle = { focus: (field: 'startDate' | 'endDate') => void }
 function source(start: string, end: string) {
-  return { day: start.slice(0, 10), endDay: end.slice(0, 10) }
+  return {
+    day: start.slice(0, 10),
+    endDay: end.slice(0, 10),
+    startTime: start.slice(11, 16) || '00:00',
+    endTime: end.slice(11, 16) || '23:59',
+  }
 }
 
-function formatRange(start: string, end: string) {
+function formatRange({ day, endDay, startTime, endTime }: ReturnType<typeof source>) {
   const format = (value: string) => parseDay(value)?.toLocaleDateString('en-GB', {
     day: 'numeric', month: 'short', year: 'numeric',
   })
-  const first = format(start)
-  const last = format(end)
-  return first && last && start !== end ? `${first} – ${last}` : first
+  const first = format(day)
+  const last = format(endDay)
+  if (!first || !last || !startTime || !endTime) return null
+  return day === endDay
+    ? `${first} · ${startTime} – ${endTime}`
+    : `${first}, ${startTime} – ${last}, ${endTime}`
 }
+
 const SchedulePicker = forwardRef<
   SchedulePickerHandle,
   {
@@ -78,7 +87,7 @@ const SchedulePicker = forwardRef<
   function selectCalendarDay(date: Date) {
     const day = dayKey(date)
     if (day === stage.day && day === stage.endDay) {
-      update({ day: '', endDay: '' })
+      update({ ...stage, day: '', endDay: '' })
       setChoosingEnd(false)
       return
     }
@@ -87,7 +96,7 @@ const SchedulePicker = forwardRef<
       return
     }
 
-    update(choosingEnd ? { ...stage, endDay: day } : { day, endDay: day })
+    update(choosingEnd ? { ...stage, endDay: day } : { ...stage, day, endDay: day })
     setChoosingEnd(!choosingEnd)
   }
   function cancel() {
@@ -117,12 +126,32 @@ const SchedulePicker = forwardRef<
       setError('The end date must be on or after the start date.')
       return
     }
-    const original = source(start, end)
-    if (stage.day === original.day && stage.endDay === original.endDay) {
-      onApply(start, end)
-    } else {
-      onApply(`${stage.day}T00:00`, `${stage.endDay}T23:59:59.999`)
+    if (!stage.startTime || !stage.endTime) {
+      setError('Choose a start time and an end time.')
+      return
     }
+    const original = source(start, end)
+    const startClock = stage.startTime === original.startTime ? start.slice(11) || stage.startTime : stage.startTime
+    const endClock = stage.endTime === original.endTime ? end.slice(11) || '23:59:59.999' : stage.endTime
+    const nextStart = `${stage.day}T${startClock}`
+    const nextEnd = `${stage.endDay}T${endClock}`
+    const startInstant = new Date(nextStart)
+    const endInstant = new Date(nextEnd)
+    if (
+      dayKey(startInstant) !== stage.day || dayKey(endInstant) !== stage.endDay ||
+      [startInstant, endInstant].some((instant, index) => {
+        const clock = `${String(instant.getHours()).padStart(2, '0')}:${String(instant.getMinutes()).padStart(2, '0')}`
+        return clock !== (index === 0 ? stage.startTime : stage.endTime)
+      })
+    ) {
+      setError('Choose times that exist in the displayed time zone.')
+      return
+    }
+    if (endInstant <= startInstant) {
+      setError('The end time must be after the start time.')
+      return
+    }
+    onApply(nextStart, nextEnd)
     onEditingChange(false)
     setOpen(false)
     setChoosingEnd(false)
@@ -163,6 +192,19 @@ const SchedulePicker = forwardRef<
       </div>
     )
   }
+  function timeControl(field: 'startTime' | 'endTime') {
+    const id = `event-${field}`
+    return (
+      <div className={styles.scheduleDateField}>
+        <label htmlFor={id}>{field === 'startTime' ? 'Start time' : 'End time'}</label>
+        <div className={styles.inputShell}>
+          <EventIcon name="schedule" />
+          <input id={id} type="time" value={stage[field]} required disabled={disabled}
+            onChange={event => update({ ...stage, [field]: event.target.value })} />
+        </div>
+      </div>
+    )
+  }
   return (
     <div
       ref={root}
@@ -197,7 +239,7 @@ const SchedulePicker = forwardRef<
         <span>
           <span className={styles.dateSummary}>
             <EventIcon name="calendar_month" />
-            {formatRange(start.slice(0, 10), end.slice(0, 10)) ?? 'Choose start and end dates'}
+            {formatRange(source(start, end)) ?? 'Choose dates and times'}
           </span>
         </span>
         <span className={styles.changeSchedule}>
@@ -222,8 +264,14 @@ const SchedulePicker = forwardRef<
               onSelect={selectCalendarDay}
             />
             <div className={styles.scheduleDateRange}>
-              {dateControl('startDate')}
-              {dateControl('endDate')}
+              <div className={styles.scheduleMoment}>
+                {dateControl('startDate')}
+                {timeControl('startTime')}
+              </div>
+              <div className={styles.scheduleMoment}>
+                {dateControl('endDate')}
+                {timeControl('endTime')}
+              </div>
             </div>
           </div>
           {error && (
@@ -233,7 +281,7 @@ const SchedulePicker = forwardRef<
           )}
           <div className={styles.scheduleFooter}>
             <span>
-              {formatRange(stage.day, stage.endDay) ?? 'Select a date range'}
+              {formatRange(stage) ?? 'Select dates and times'}
             </span>
             <div>
               <button type="button" disabled={disabled} onClick={cancel}>
@@ -247,7 +295,7 @@ const SchedulePicker = forwardRef<
           </div>
         </section>
       )}
-      <p className={styles.hint}>Apply your schedule to confirm the event dates.</p>
+      <p className={styles.hint}>Apply your schedule to confirm the event dates and times.</p>
       {errors?.startDate && (
         <p id="event-startDate-error" className={styles.fieldError}>
           {errors.startDate}

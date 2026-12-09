@@ -676,6 +676,20 @@
   gap: 14px;
   min-width: 0;
 }
+.scheduleMoment {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #dce4f0;
+  border-radius: 10px;
+  background: #f8faff;
+}
+.page .scheduleMoment .inputShell input {
+  min-height: 44px;
+  height: 44px;
+  background: #fff;
+}
 .scheduleDateField label {
   display: flex;
   justify-content: space-between;
@@ -699,6 +713,12 @@
   font-size: 18px;
   color: #003bba;
 }
+.scheduleMoment input[type='date']::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.scheduleMoment .inputShell > span { top: 13px; }
+
 .scheduleFooter {
   display: flex;
   align-items: center;
