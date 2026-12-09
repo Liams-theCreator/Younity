@@ -404,7 +404,8 @@ describe('creation reference design and write handoff', () => {
   })
   it('requires schedule changes to be applied or cancelled before either action can save them', async () => {
     const service = await openDraft()
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-12-11' } })
+    fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '17:00' } })
+    fireEvent.change(screen.getByLabelText('End time'), { target: { value: '19:30' } })
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Publish event from action dock' })).toBeDisabled()
     fireEvent.submit(screen.getByRole('form'))
@@ -418,13 +419,21 @@ describe('creation reference design and write handoff', () => {
       expect(service.saveDraft).toHaveBeenCalledWith(
         expect.objectContaining({
           values: expect.objectContaining({
-            startDate: '2026-12-10T00:00',
-            endDate: '2026-12-11T23:59:59.999',
+            startDate: '2026-12-10T17:00',
+            endDate: '2026-12-10T19:30',
           }),
         }),
         expect.anything(),
       ),
     )
+  })
+  it('shows a validation error for an end time before the start on the same day', async () => {
+    await openDraft()
+    expect(screen.getByLabelText('Start time')).toHaveValue('10:00')
+    expect(screen.getByLabelText('End time')).toHaveValue('12:00')
+    fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '17:00' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Apply Schedule' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('The end time must be after the start time.')
   })
   it('uses only the supplied banner uploader and blocks writes and duplicate uploads while pending', async () => {
     const service = services()
