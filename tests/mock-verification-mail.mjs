@@ -23,6 +23,7 @@ export const createTransport = () => ({
       throw new Error('Invalid verification test message.');
     }
     const name = createHash('sha256').update(message.to).digest('hex');
-    writeFileSync(join(directory, name), code, { mode: 0o600 });
+    // The Docker smoke test shares this private directory with the runner's group.
+    writeFileSync(join(directory, name), code, { mode: 0o640 });
   },
 });
