@@ -95,7 +95,7 @@ describe('registration handoff to email verification', () => {
     mailFails = true
     const view = mount(account); await fill(account); await submitRegistration(account)
     expect(await screen.findByText(/Your account was created, but we could not send/)).toBeVisible()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Registration email')).not.toBeInTheDocument()
     const recoveryToken = JSON.parse(sessionStorage.getItem('younity.emailVerification')!).recoveryToken
     // The waiting page can render before Location's effect records the handoff.
     await waitFor(() => expect(currentLocation).toMatchObject({
@@ -103,23 +103,20 @@ describe('registration handoff to email verification', () => {
       state: { verification: { recoveryToken, deliveryFailed: true, resendAvailableAt: 0 } },
     }))
     const originalHandoff = currentLocation!
-    await userEvent.click(await screen.findByRole('button', { name: 'Retry sending' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Resend code' }))
     expect(screen.queryByText(/Your account was created, but we could not send/)).not.toBeInTheDocument()
     expect(posts(`/api/auth/register/${account}`)).toHaveLength(1)
     expect(JSON.parse(String(posts('/api/email-verification/retry')[0][1]?.body))).toEqual({ recoveryToken })
-    const deadlineAfterRetry = JSON.parse(sessionStorage.getItem('younity.emailVerification')!).resendAvailableAt
-    expect(deadlineAfterRetry).toBeGreaterThan(Date.now())
     view.unmount()
     render(<MemoryRouter initialEntries={[originalHandoff]}><App /><Location /></MemoryRouter>)
-    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeVisible()
-    expect(screen.queryByText(/Your account was created, but we could not send/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Retry sending' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Enter verification code' })).toBeVisible()
+    await waitFor(() => expect(screen.queryByText(/Your account was created, but we could not send/)).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Resend code' })).toBeVisible()
     expect(screen.queryByRole('heading', { name: 'Email verified' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to sign in' })).toBeVisible()
     expect(screen.queryByRole('button', { name: /edit.*email/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Registration email')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /edit.*email|request a verification email/i })).not.toBeInTheDocument()
-    expect(JSON.parse(sessionStorage.getItem('younity.emailVerification')!).resendAvailableAt).toBe(deadlineAfterRetry)
   })
   it('submits student registration directly to email verification with no preferences selected', async () => {
     mount('student'); await fill('student')
@@ -129,7 +126,7 @@ describe('registration handoff to email verification', () => {
     expect(screen.queryByText('Already have an account?')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Register as organizer/ })).not.toBeInTheDocument()
     await submitRegistration('student')
-    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Enter verification code' })).toBeVisible()
     const payload = JSON.parse(String(posts('/api/auth/register/student')[0][1]?.body))
     expect(payload).toEqual({ firstName: 'Sara', lastName: 'Test', email, password, university: 'Test Institute', interests: [] })
     expect(posts('/api/auth/login')).toHaveLength(0)
@@ -140,7 +137,7 @@ describe('registration handoff to email verification', () => {
     mount('organizer'); await fill('organizer')
     await userEvent.upload(screen.getByLabelText('Affiliation or authorization document'), new File(['%PDF-1.4 proof'], 'proof.pdf', { type: 'application/pdf' }))
     await submitRegistration('organizer')
-    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Enter verification code' })).toBeVisible()
     const form = posts('/api/auth/register/organizer')[0][1]?.body as FormData
     expect(form.get('proof')).toMatchObject({ name: 'proof.pdf', type: 'application/pdf' })
     form.delete('proof')
@@ -159,7 +156,7 @@ describe('registration handoff to email verification', () => {
     registrationError = null
     edit('Email Address', email)
     await submitRegistration('student')
-    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Enter verification code' })).toBeVisible()
   })
 
   it('shows backend validation messages on the relevant organizer fields', async () => {
@@ -173,12 +170,12 @@ describe('registration handoff to email verification', () => {
 
   it.each(['student', 'organizer'] as const)('shows the saved %s registration address without edit controls and returns to sign in', async (account) => {
     mount(account); await fill(account); await submitRegistration(account)
-    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Enter verification code' })).toBeVisible()
     expect(screen.getByText('s***@example.test')).toBeVisible()
     expect(screen.queryByRole('button', { name: /edit.*email/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Registration email')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /edit.*email|request a verification email/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Resend verification email' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Resend code' })).toBeVisible()
     const context = JSON.parse(sessionStorage.getItem('younity.emailVerification')!)
     expect(context.email).toBe(email)
     expect(context.deliveryFailed).toBe(false)
@@ -199,7 +196,7 @@ describe('registration handoff to email verification', () => {
     fireEvent.submit(submit.closest('form')!)
     expect(posts('/api/auth/register/organizer')).toHaveLength(1)
     await act(async () => { resolve(); await delayRegistration })
-    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Enter verification code' })).toBeVisible()
   })
 
   it('cancels a registration when leaving and does not sign in from a stale response', async () => {

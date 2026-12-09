@@ -23,7 +23,7 @@ describe('EmailVerificationController', () => {
     expect(controller).toBeDefined();
   });
 
-  it('passes the token to the verification service', async () => {
-    await expect(controller.verifyEmail({ token: 'a'.repeat(64) }, {} as Request, {} as Response)).resolves.toEqual({ message: 'Email verified successfully.' });
+  it('passes the code to the verification service', async () => {
+    await expect(controller.verifyEmail({ email: 'student@example.test', code: '084217' }, {} as Request, {} as Response)).resolves.toEqual({ message: 'Email verified successfully.' });
   });
 });

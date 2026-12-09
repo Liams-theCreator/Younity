@@ -22,7 +22,7 @@ export class EmailVerificationController {
   @Post('recovery-status')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Read verification status and stored link expiry using the registration recovery capability' })
+  @ApiOperation({ summary: 'Read verification status and stored code expiry using the registration recovery capability' })
   recoveryStatus(@Body() dto: VerificationRecoveryDto) {
     return this.emailverificationService.recoveryStatus(dto.recoveryToken);
   }
@@ -31,7 +31,7 @@ export class EmailVerificationController {
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
   @UseGuards(ResendRateLimitGuard)
-  @ApiOperation({ summary: 'Retry delivery for a newly registered account, after link expiry or a known delivery failure' })
+  @ApiOperation({ summary: 'Retry delivery for a newly registered account, subject to the resend cooldown' })
   retryRecovery(@Body() dto: VerificationRecoveryDto) {
     return this.emailverificationService.retryRecovery(dto.recoveryToken);
   }
@@ -45,9 +45,10 @@ export class EmailVerificationController {
     },
   })
   @ApiBadRequestResponse({
-    description: 'Malformed, invalid, expired, or already-used token',
+    description: 'Malformed, invalid, expired, or already-used code',
   })
   @Post('verify-email')
+  @UseGuards(ResendRateLimitGuard)
   @Header('Cache-Control', 'no-store')
   async verifyEmail(
     @Body() dto: VerifyEmailDto,

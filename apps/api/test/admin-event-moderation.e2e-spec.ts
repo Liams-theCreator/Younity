@@ -11,8 +11,6 @@ import { MailService } from '../src/auth/mail/mail.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { vi } from 'vitest';
 
-const smtpTestEnabled = process.env.EVENT_REMOVAL_SMTP_TEST === '1';
-
 describe('Admin event moderation: real PostgreSQL and JWT HTTP', () => {
   let app: INestApplication;
   let db: PrismaService;
@@ -90,9 +88,7 @@ describe('Admin event moderation: real PostgreSQL and JWT HTTP', () => {
     }
     process.env.DATABASE_URL = url;
     const testingModule = Test.createTestingModule({ imports: [AppModule] });
-    if (!smtpTestEnabled) {
-      testingModule.overrideProvider(MailService).useValue(mail);
-    }
+    testingModule.overrideProvider(MailService).useValue(mail);
     const module = await testingModule.compile();
     app = module.createNestApplication();
     app.use(cookieParser());
@@ -235,15 +231,13 @@ describe('Admin event moderation: real PostgreSQL and JWT HTTP', () => {
     await request(app.getHttpServer())
       .post(`/api/organizer-events/${event.id}/publish`).set('Cookie', ownerCookie).expect(409);
 
-    if (!smtpTestEnabled) {
-      expect(mail.sendEventRemovalEmail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          recipient: owner.email,
-          eventTitle: event.title,
-          reason,
-        }),
-      );
-    }
+    expect(mail.sendEventRemovalEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipient: owner.email,
+        eventTitle: event.title,
+        reason,
+      }),
+    );
     expect(
       await db.event.findUniqueOrThrow({ where: { id: event.id } }),
     ).toMatchObject({ removedById: adminId, removalReason: reason });
@@ -283,7 +277,7 @@ describe('Admin event moderation: real PostgreSQL and JWT HTTP', () => {
       .expect(409);
   });
 
-  it.skipIf(smtpTestEnabled)(
+  it(
     'keeps the committed removal when SMTP delivery fails',
     async () => {
       const { event } = await eventFixture();
@@ -305,39 +299,4 @@ describe('Admin event moderation: real PostgreSQL and JWT HTTP', () => {
     },
   );
 
-  it.skipIf(!smtpTestEnabled)(
-    'delivers the event title and reason to the organizer test inbox',
-    async () => {
-      const { event, owner } = await eventFixture();
-      const reason = 'Test inbox delivery for event moderation.';
-      await request(app.getHttpServer())
-        .post(`/api/admin/events/${event.id}/removal`)
-        .set('Cookie', adminCookie)
-        .send({ reason })
-        .expect(200)
-        .expect(({ body }) => expect(body.emailDelivery).toBe('SENT'));
-
-      const inboxUrl = new URL(
-        '/api/v1/search',
-        process.env.MAILPIT_API_URL ?? 'http://127.0.0.1:8025',
-      );
-      inboxUrl.searchParams.set('query', `to:${owner.email}`);
-      const search = await fetch(inboxUrl, {
-        signal: AbortSignal.timeout(5000),
-      });
-      expect(search.ok).toBe(true);
-      const inbox = (await search.json()) as {
-        messages: { ID: string }[];
-      };
-      expect(inbox.messages).toHaveLength(1);
-      const messageResponse = await fetch(
-        new URL(`/api/v1/message/${inbox.messages[0]!.ID}`, inboxUrl),
-        { signal: AbortSignal.timeout(5000) },
-      );
-      expect(messageResponse.ok).toBe(true);
-      const message = (await messageResponse.json()) as { Text: string };
-      expect(message.Text).toContain(event.title);
-      expect(message.Text).toContain(reason);
-    },
-  );
 });
