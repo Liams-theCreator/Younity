@@ -1,5 +1,8 @@
 # S2-07 verification checkpoint
 
+Historical acceptance record. Use the [current email setup and inbox test guide](email-verification-fix.md) to reproduce registration verification.
+
+
 Integration: onboarding branch at 1ae7506 plus Abdellah's 091c1b3.
 This checkpoint supersedes the verification-pending notes in s2-07-integration.md.
 

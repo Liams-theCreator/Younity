@@ -4,14 +4,14 @@ Tested on 3 December 2026. The release baseline was `806060246c4844f024d043d71a9
 
 ## Reproduce the audit
 
-Use an isolated local checkout, a fresh Compose project and an unused database. Run `./run.sh` with the settings in the [project README](../README.md). Open `https://localhost:8443` and the local Mailpit inbox at `http://localhost:8025`. Keep three separate browser profiles for student, organizer and admin. On the disposable stack, the following seeds a verified student, approved organizer and admin. Keep the generated password in the local shell or password manager. Do not include it in evidence.
+Use an isolated local checkout, a fresh Compose project and an unused database. Run `./run.sh` with the settings in the [project README](../README.md). Open `https://localhost:8443` and configure an inbox using the [email setup guide](email-verification-fix.md). Keep three separate browser profiles for student, organizer and admin. On the disposable stack, the following seeds a verified student, approved organizer and admin. Keep the generated password in the local shell or password manager. Do not include it in evidence.
 
 ```sh
 export DEMO_ACCOUNT_PASSWORD="$(openssl rand -hex 24)"
 docker compose exec -T -e DEMO_ACCOUNT_PASSWORD api npm run db:demo-accounts
 ```
 
-Use `student@younity.test`, `organizer@younity.test` and `admin@younity.test` for those roles. For the first journey, register a fresh student and receive its verification link in Mailpit. For admin review, register and verify a fresh organizer with a test proof. For the four different status views, use separate organizer applications and choose the appropriate decision in admin review. Keep one pending and open the newly approved account before acknowledging its approval. For booking, publish an upcoming event with automatic reservations, spare capacity and a future deadline. Keep another event as a draft.
+Use `student@younity.test`, `organizer@younity.test` and `admin@younity.test` for those roles. For the first journey, register a fresh student with your test inbox and enter the code from the email. For admin review, register and verify a fresh organizer with a test proof. For the four different status views, use separate organizer applications and choose the appropriate decision in admin review. Keep one pending and open the newly approved account before acknowledging its approval. For booking, publish an upcoming event with automatic reservations, spare capacity and a future deadline. Keep another event as a draft.
 
 ### Keyboard and screen reader walkthrough
 
