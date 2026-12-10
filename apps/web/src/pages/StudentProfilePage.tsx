@@ -10,7 +10,6 @@ import {
   type StudentPreferences,
 } from '../registration/studentPreferences'
 import { universityOptions } from '../registration/universities'
-import StudentAvatar from '../student/StudentAvatar'
 import StudentAvatarEditor from '../student/StudentAvatarEditor'
 import StudentNameForm from '../student/StudentNameForm'
 import { useStudentPreferences } from '../student/useStudentPreferences'
@@ -29,15 +28,13 @@ const views = [
 ] as const
 
 export default function StudentProfilePage() {
-  const { user, signOut } = useAuth()
+  const { user } = useAuth()
   const { search, hash } = useLocation()
   const requestedView = new URLSearchParams(search).get('view')
   const activeView = views.find(({ id }) => id === requestedView)?.id ?? 'profile'
   const { draft, setDraft, saved, loading, saving, error, retry, save } = useStudentPreferences()
   const [displayName, setDisplayName] = useState('')
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
-  const avatarTrigger = useRef<HTMLElement>(null)
   const alert = useRef<HTMLParagraphElement>(null)
   const { preferences, university } = draft
   const changed = saved !== null && (
@@ -78,28 +75,6 @@ export default function StudentProfilePage() {
 
   return (
     <div className={styles.shell}>
-      <header className={styles.topBar}>
-        <div className={styles.topInner}>
-          <Link to="/events" className={styles.brand}>Younity</Link>
-          <details className={styles.accountMenu} onKeyDown={(event) => {
-            if (event.key === 'Escape' && event.currentTarget.open) {
-              event.currentTarget.open = false
-              avatarTrigger.current?.focus()
-            }
-          }} onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
-          }}>
-            <summary ref={avatarTrigger} className={styles.topAvatar} aria-label="Account menu">
-              <StudentAvatar url={avatarUrl} label="Profile photo" />
-            </summary>
-            <div className={styles.accountDropdown}>
-              <button type="button" onClick={() => void signOut().catch(() => undefined)}>
-                <ReferenceIcon name="logout" /> Log out
-              </button>
-            </div>
-          </details>
-        </div>
-      </header>
       <main className={styles.page}>
         <header className={headerStyles.pageHeader}>
           <div>
@@ -122,7 +97,7 @@ export default function StudentProfilePage() {
         <div className={styles.dashboard}>
           <div className={styles.accountGrid} hidden={activeView !== 'profile'}>
             <section className={`${styles.panel} ${styles.summary}`} aria-label="Profile summary">
-              <StudentAvatarEditor displayName={displayName} onAvatarChange={setAvatarUrl} />
+              <StudentAvatarEditor displayName={displayName} />
             </section>
             <section className={`${styles.panel} ${styles.details}`} aria-labelledby="profile-account-title">
               <div className={styles.accountHeader}>

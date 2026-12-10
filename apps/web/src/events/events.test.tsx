@@ -352,7 +352,7 @@ describe('creation reference design and write handoff', () => {
       }),
     ).toBeVisible()
     await userEvent.click(screen.getByRole('radio', { name: 'Online' }))
-    expect(screen.getByRole('textbox', { name: /Online event link/ })).toBeRequired()
+    expect(screen.getByRole('textbox', { name: /Online event link/ })).not.toBeRequired()
     expect(screen.queryByRole('textbox', { name: /Venue/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: 'Hybrid' }))
     expect(screen.getByRole('textbox', { name: /Venue/ })).toBeRequired()
@@ -404,7 +404,8 @@ describe('creation reference design and write handoff', () => {
   })
   it('requires schedule changes to be applied or cancelled before either action can save them', async () => {
     const service = await openDraft()
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-12-11' } })
+    fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '17:00' } })
+    fireEvent.change(screen.getByLabelText('End time'), { target: { value: '19:30' } })
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Publish event from action dock' })).toBeDisabled()
     fireEvent.submit(screen.getByRole('form'))
@@ -418,13 +419,21 @@ describe('creation reference design and write handoff', () => {
       expect(service.saveDraft).toHaveBeenCalledWith(
         expect.objectContaining({
           values: expect.objectContaining({
-            startDate: '2026-12-10T00:00',
-            endDate: '2026-12-11T23:59:59.999',
+            startDate: '2026-12-10T17:00',
+            endDate: '2026-12-10T19:30',
           }),
         }),
         expect.anything(),
       ),
     )
+  })
+  it('shows a validation error for an end time before the start on the same day', async () => {
+    await openDraft()
+    expect(screen.getByLabelText('Start time')).toHaveValue('10:00')
+    expect(screen.getByLabelText('End time')).toHaveValue('12:00')
+    fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '17:00' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Apply Schedule' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('The end time must be after the start time.')
   })
   it('uses only the supplied banner uploader and blocks writes and duplicate uploads while pending', async () => {
     const service = services()
@@ -1035,6 +1044,7 @@ describe('organizer event controls', () => {
       ...services(),
       loadEditableEvent: vi.fn(),
       deleteEvent: vi.fn(),
+      checkIn: vi.fn(),
       listedEvents: vi.fn().mockResolvedValue([
         { id: 'upcoming', title: 'Upcoming workshop', startDate: '2099-01-01T10:00:00Z', format: 'IN_PERSON', status: 'PUBLISHED', updatedAt: draft.updatedAt },
         { id: 'full', title: 'Full workshop', startDate: '2099-01-01T10:00:00Z', format: 'IN_PERSON', status: 'FULL', updatedAt: draft.updatedAt },
@@ -1047,8 +1057,10 @@ describe('organizer event controls', () => {
     expect(screen.queryByRole('link', { name: 'Edit Full workshop' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit Live workshop' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Scan tickets for Upcoming workshop' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /^Past/ }))
     await screen.findByRole('heading', { name: 'Live workshop' })
+    expect(screen.queryByRole('button', { name: /^Scan tickets/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /^Edit/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()
   })
@@ -1173,6 +1185,9 @@ describe('organizer event controls', () => {
       })
       await userEvent.click(within(dialog).getByRole('button', { name: 'Start camera' }))
       expect(await within(dialog).findByText(label)).toBeInTheDocument()
+      const tone = result === 'CHECKED_IN' ? 'accepted' : result === 'ALREADY_CHECKED_IN' ? 'duplicate' : 'error'
+      const feedback = within(dialog).getByRole(valid ? 'status' : 'alert')
+      expect(feedback.closest('[data-tone]') ?? feedback.querySelector('[data-tone]')).toHaveAttribute('data-tone', tone)
       expect(checkIn).toHaveBeenCalledWith(draft.id, 'mock-ticket', expect.anything())
       expect(stop).toHaveBeenCalled()
       if (result === 'unavailable') {

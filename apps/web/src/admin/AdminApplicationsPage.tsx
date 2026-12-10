@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { ReviewError, statusLabels, type ApplicationReviewService } from './model'
 import type { OrganizationStatus } from '../auth/model'
+import PortalFooter from '../components/PortalFooter'
 import AdminIcon from './AdminIcon'
 import ReviewState from './ReviewState'
 import ReviewLoading from './ReviewLoading'
@@ -162,7 +163,7 @@ export default function AdminApplicationsPage({ service }: { service?: Applicati
           </>
         )}
       </section>
-      <footer className={styles.footer}><strong>Younity</strong><span>Organizer application review</span><span><AdminIcon name="verified_user" />Administrator workspace</span></footer>
+      <PortalFooter home="/admin/applications" description="Organizer application review." />
     </main>
   )
 }

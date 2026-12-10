@@ -49,7 +49,7 @@ describe('event schedule picker', () => {
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('region', { name: 'Schedule picker' })).not.toBeInTheDocument()
   })
-  it('selects the start and then the end from the calendar', async () => {
+  it('selects dates from the calendar without changing existing times', async () => {
     const { onApply } = setup()
     await userEvent.click(screen.getByRole('button', { name: 'Wednesday, 1 March 2028' }))
     expect(screen.getByLabelText('Start date')).toHaveValue('2028-03-01')
@@ -59,7 +59,7 @@ describe('event schedule picker', () => {
     expect(screen.getByLabelText('Start date')).toHaveValue('2028-03-01')
     expect(screen.getByLabelText('End date')).toHaveValue('2028-03-03')
     await userEvent.click(screen.getByRole('button', { name: 'Apply Schedule' }))
-    expect(onApply).toHaveBeenCalledExactlyOnceWith('2028-03-01T00:00', '2028-03-03T23:59:59.999')
+    expect(onApply).toHaveBeenCalledExactlyOnceWith('2028-03-01T10:00', '2028-03-03T12:00')
   })
 
   it('clears both dates and removes the highlight when the same day is selected again', async () => {

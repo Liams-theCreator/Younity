@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
-import ReferenceIcon from '../components/ReferenceIcon'
 import { formatLabels } from '../events/discovery.model'
+import EventCardArtwork from '../events/EventCardArtwork'
+import { defaultEventArtwork } from '../events/eventArtwork'
+import { EventIcon } from '../events/EventUi'
+import eventStyles from '../events/events.module.css'
 import { EventUiError, type EventContext } from '../events/model'
+import headerStyles from '../events/reference-event.module.css'
 import { useEventResource } from '../events/useEventResource'
+import { safeImageUrl } from '../events/validation'
 import {
   StudentBookingsError,
   bookingStatusLabels,
@@ -16,15 +21,14 @@ import {
 import styles from './student-bookings.module.css'
 
 type Action = 'download' | 'join'
-type RowState =
+type BookingActionState =
   | { status: 'idle' | 'downloaded' }
   | { status: 'pending'; action: Action }
   | { status: 'error'; error: StudentBookingsError }
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
-const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
-function BookingRow({
+function BookingCard({
   booking,
   service,
   request,
@@ -33,13 +37,14 @@ function BookingRow({
   service: StudentBookingsService
   request: EventContext['request']
 }) {
-  const [state, setState] = useState<RowState>({ status: 'idle' })
+  const [state, setState] = useState<BookingActionState>({ status: 'idle' })
   const active = useRef<AbortController | null>(null)
   const statusLabel = useRef<HTMLSpanElement>(null)
   useEffect(() => () => active.current?.abort(), [])
 
   const denied = state.status === 'error' ? state.error.kind : undefined
   const removed = booking.eventRemoved || denied === 'removed'
+  const image = removed ? null : safeImageUrl(booking.imageUrl ?? '') ?? defaultEventArtwork
   const cancelled = booking.status === 'CANCELLED' || denied === 'cancelled'
   const confirmed = !removed && !cancelled && booking.status === 'CONFIRMED'
   const canDownload = confirmed && booking.canDownloadTicket
@@ -85,39 +90,50 @@ function BookingRow({
   }
 
   return (
-    <li className={styles.row}>
-      <div className={styles.event}>
+    <li className={eventStyles.draftCard}>
+      <EventCardArtwork key={image} url={image} />
+      <div className={eventStyles.draftContent}>
+        <div className={eventStyles.draftMeta}>
+          <span ref={statusLabel} tabIndex={-1} className={`${eventStyles.draftBadge} ${styles.status}`} data-confirmed={confirmed}>
+            <EventIcon name="confirmation_number" />
+            <span>{status}</span>
+          </span>
+          <span>{booking.organizerName}</span>
+        </div>
         <h2>{booking.title}</h2>
-        <p>{booking.organizerName}</p>
+        <div className={eventStyles.draftDetails}>
+          <span>
+            <EventIcon name="calendar_month" />
+            {startsValid ? (
+              <time dateTime={booking.startDate}>
+                <span className={eventStyles.srOnly}>Starts </span>
+                {dateFormat.format(starts)}
+              </time>
+            ) : 'Start time unavailable'}
+          </span>
+          <span>
+            <EventIcon name={booking.format === 'ONLINE' ? 'videocam' : 'location_on'} />
+            {formatLabels[booking.format]}
+          </span>
+        </div>
+        {state.status === 'error' && <p role="alert" className={styles.feedback}>{state.error.message}</p>}
+        {state.status === 'downloaded' && <p role="status" className={styles.feedback}>Ticket download started.</p>}
       </div>
-      {startsValid ? (
-        <time className={styles.when} dateTime={booking.startDate}>
-          <span className={styles.srOnly}>Starts </span>
-          <strong>{dateFormat.format(starts)}</strong>
-          <span>{timeFormat.format(starts)}</span>
-        </time>
-      ) : <span className={styles.when}>Start time unavailable</span>}
-      <span className={styles.format}><span className={styles.srOnly}>Format </span>{formatLabels[booking.format]}</span>
-      <span ref={statusLabel} tabIndex={-1} className={styles.status} data-confirmed={confirmed}>
-        {status}
-      </span>
-      <div className={styles.actions}>
+      <div className={`${eventStyles.eventActions} ${styles.actions}`}>
         {canDownload && (
           <button type="button" className={styles.primary} onClick={() => void run('download')} aria-disabled={pending}>
-            <ReferenceIcon name="download" />
+            <EventIcon name="download" />
             {pending && state.action === 'download' ? 'Downloading…' : 'Download ticket'}
           </button>
         )}
         {canJoin && (
           <button type="button" onClick={() => void run('join')} aria-disabled={pending}>
-            <ReferenceIcon name="videocam" />
+            <EventIcon name="videocam" />
             {pending && state.action === 'join' ? 'Opening…' : 'Join online'}
           </button>
         )}
         {!canDownload && !canJoin && <span>Ticket unavailable</span>}
       </div>
-      {state.status === 'error' && <p role="alert" className={styles.feedback}>{state.error.message}</p>}
-      {state.status === 'downloaded' && <p role="status" className={styles.feedback}>Ticket download started.</p>}
     </li>
   )
 }
@@ -152,13 +168,10 @@ function BookingsList({ service }: { service: StudentBookingsService }) {
   if (!data?.length) return <p className={styles.notice}>No bookings yet.</p>
 
   return (
-    <section className={styles.list} aria-label="Event bookings">
-      <div className={styles.columns} aria-hidden="true">
-        <span>Event</span><span>Starts</span><span>Format</span><span>Status</span><span>Actions</span>
-      </div>
-      <ul role="list">
+    <section aria-label="Event bookings">
+      <ul className={eventStyles.draftList} role="list">
         {data.map((booking) => (
-          <BookingRow key={booking.id} booking={booking} service={service} request={requestProtected} />
+          <BookingCard key={booking.id} booking={booking} service={service} request={requestProtected} />
         ))}
       </ul>
     </section>
@@ -172,10 +185,12 @@ export default function StudentBookingsPage({ service }: { service?: StudentBook
 
   return (
     <main className={styles.page}>
-      <Link to="/events" className={styles.back}><ReferenceIcon name="arrow_back" /> Back to events</Link>
-      <header>
-        <h1 ref={title} tabIndex={-1}>My bookings</h1>
-        <p>See your reservations, download tickets, and join events online.</p>
+      <header className={headerStyles.pageHeader}>
+        <div>
+          <h1 ref={title} tabIndex={-1}>My bookings</h1>
+          <p className={headerStyles.introduction}>See your reservations, download tickets, and join events online.</p>
+        </div>
+        <Link to="/events" className={headerStyles.headerLink}><EventIcon name="arrow_back" /> Back to events</Link>
       </header>
       {service
         ? <BookingsList key={user?.id} service={service} />

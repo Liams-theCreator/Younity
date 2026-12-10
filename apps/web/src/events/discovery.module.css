@@ -15,59 +15,9 @@
   outline-offset: 3px;
 }
 
-.portalHeader .container,
-.portalFooter .container {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  padding-block: 10px;
-}
-
-.wordmark,
-.headerLinks,
-.footerLinks {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.wordmark {
-  color: var(--text);
-  font-size: 1.125rem;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.wordmark :global(.reference-icon),
-.wordmark span,
 .heroTitle > span,
 .organizerCallout h2 span {
   color: var(--link);
-}
-
-.headerLinks .primaryButton,
-.signIn {
-  min-height: 44px;
-  padding: 8px 13px;
-  border-radius: 999px;
-  font-size: .8125rem;
-}
-
-.signIn,
-.footerLinks a {
-  display: inline-flex;
-  align-items: center;
-  color: var(--link);
-  font-weight: 700;
-  text-underline-offset: 3px;
-}
-
-.signIn:hover,
-.footerLinks a:hover {
-  text-decoration: underline;
 }
 
 .hero {
@@ -429,16 +379,6 @@
 .organizerCallout p { margin: 0; color: var(--muted); }
 .organizerCallout .organizerLabel { color: var(--link); font-size: .8125rem; font-weight: 800; }
 
-.portalFooter { border-top: 1px solid var(--border); background: var(--panel); }
-.portalFooter .container { padding-block: 24px; }
-.portalFooter p:not(.wordmark) { margin: 4px 0 0; color: var(--muted); font-size: .875rem; }
-.footerLinks { gap: 12px 18px; font-size: .875rem; }
-
-@media (max-width: 450px) {
-  .portalHeader .container { gap: 8px; }
-  .headerLinks { gap: 4px; }
-  .headerLinks .primaryButton, .signIn { padding-inline: 8px; font-size: .75rem; }
-}
 
 @media (min-width: 600px) {
   .eventGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

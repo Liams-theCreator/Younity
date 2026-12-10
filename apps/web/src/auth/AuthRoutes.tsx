@@ -120,7 +120,7 @@ export default function AuthRoutes({
       />
       <Route
         path="/"
-        element={<Navigate to="/login" replace />}
+        element={<Navigate to="/events" replace />}
       />
       <Route path="/login" element={<LoginPage />} />
       <Route

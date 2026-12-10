@@ -26,7 +26,7 @@ export default function LoginPage() {
       <div className={styles.frame}>
         <Link className={layoutStyles.back} to="/events">
           <ReferenceIcon name="arrow_back" />
-          Back to Directory
+          Back to Events Portal
         </Link>
 
         <section
@@ -133,14 +133,6 @@ export default function LoginPage() {
             {' · '}
             The Academic &amp; Civic Campus Network
           </p>
-
-          <details>
-            <summary>Privacy, terms &amp; support</summary>
-            <p>
-              Official policies and support details will be
-              published before account registration opens.
-            </p>
-          </details>
         </footer>
       </div>
     </AuthPageLayout>

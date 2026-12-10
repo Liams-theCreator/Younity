@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import AuthPageLayout from '../components/AuthPageLayout'
@@ -10,11 +10,10 @@ import styles from '../components/OrganizerStatusLayout.module.css'
 export default function OrganizationStatusPage() {
   const { user, refreshSession } = useAuth()
   const status = user?.organizationStatus ?? 'PENDING'
-  const [autoRefresh, setAutoRefresh] = useState(true)
   const correcting = status === 'NEEDS_CHANGES'
 
   useEffect(() => {
-    if (status !== 'PENDING' || !autoRefresh) return
+    if (status !== 'PENDING') return
 
     let refreshing = false
 
@@ -43,14 +42,7 @@ export default function OrganizationStatusPage() {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', visible)
     }
-  }, [status, refreshSession, autoRefresh])
-
-  const updateControl = status === 'PENDING' && (
-    <label className={styles.updateNote}>
-      <input type="checkbox" checked={autoRefresh} onChange={event => setAutoRefresh(event.target.checked)} />
-      Check automatically for status updates
-    </label>
-  )
+  }, [status, refreshSession])
 
   if (status === 'PENDING' && user?.onboarding?.complete === false) {
     return (
@@ -58,7 +50,6 @@ export default function OrganizationStatusPage() {
         <section className={layoutStyles.card}>
           <h1 className={layoutStyles.title}>Organizer application status</h1>
           <p className={layoutStyles.subtitle}>Your application hasn’t entered review yet. Complete and submit it to request organizer approval.</p>
-          {updateControl}
           <button className={styles.refresh} type="button" onClick={() => { void refreshSession() }}>
             <ReferenceIcon name="refresh" /> Check status again
           </button>
@@ -79,7 +70,6 @@ export default function OrganizationStatusPage() {
       email={user?.email}
       reviewerNote={user?.application?.reviewerNote}
     >
-      {updateControl}
       <div className={styles.actions}>
         {!correcting && (
           <button type="button" onClick={() => { void refreshSession() }}>

@@ -526,7 +526,7 @@ def run(pw, product):
              student, email, password, org_name)
         # Use the actual logout menu before re-authenticating.
         go(student, "/events")
-        student.locator("button[aria-expanded]").first.click()
+        button(student, "Account menu").click()
         with student.expect_response(
             lambda response: urlsplit(response.url).path == "/api/auth/logout"
         ) as logout:

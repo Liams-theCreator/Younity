@@ -2,10 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useAuth } from '../auth/useAuth'
 import ReferenceIcon from '../components/ReferenceIcon'
 import StudentAvatar from './StudentAvatar'
-import { avatarSelectionError, socialRequest } from './social'
+import { avatarSelectionError, socialRequest, studentAvatarChanged } from './social'
 import styles from './studentSocial.module.css'
 
-export default function StudentAvatarEditor({ displayName, onAvatarChange }: { displayName: string; onAvatarChange: (url: string | null) => void }) {
+export default function StudentAvatarEditor({ displayName }: { displayName: string }) {
   const inputId = useId()
   const { requestProtected } = useAuth()
   const [url, setUrl] = useState<string | null>(null)
@@ -22,7 +22,6 @@ export default function StudentAvatarEditor({ displayName, onAvatarChange }: { d
     void socialRequest<{ avatarUrl: string | null }>(requestProtected, '/avatar', { signal: controller.signal })
       .then(result => { if (!controller.signal.aborted) {
           setUrl(result.avatarUrl)
-          onAvatarChange(result.avatarUrl)
         } })
       .catch(() => { if (!controller.signal.aborted) setError('Could not load your avatar.') })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
@@ -30,7 +29,7 @@ export default function StudentAvatarEditor({ displayName, onAvatarChange }: { d
       controller.abort()
       operation.current?.abort()
     }
-  }, [requestProtected, reload, onAvatarChange])
+  }, [requestProtected, reload])
 
   async function change(action: 'upload' | 'remove', file?: File) {
     if (operation.current) return
@@ -55,7 +54,7 @@ export default function StudentAvatarEditor({ displayName, onAvatarChange }: { d
       const result = await socialRequest<{ avatarUrl: string | null }>(requestProtected, '/avatar', options)
       if (!controller.signal.aborted) {
         setUrl(result.avatarUrl)
-        onAvatarChange(result.avatarUrl)
+        window.dispatchEvent(new Event(studentAvatarChanged))
         setNotice(action === 'upload' ? 'Avatar saved.' : 'Avatar removed.')
       }
     } catch (cause) {
@@ -81,7 +80,6 @@ export default function StudentAvatarEditor({ displayName, onAvatarChange }: { d
         </div>
         <div>
           <h2>{displayName || 'Your profile'}</h2>
-          <span className={styles.studentBadge}><ReferenceIcon name="verified" /> Verified campus student</span>
         </div>
       </div>
       <div className={styles.avatarActions}>
@@ -95,7 +93,6 @@ export default function StudentAvatarEditor({ displayName, onAvatarChange }: { d
         </label>
         {url && <button type="button" disabled={pending || loading} onClick={() => void change('remove')}>Remove photo</button>}
       </div>
-      <p className={styles.photoHint}>PNG or JPG, up to 2 MB.</p>
       {pending && <p role="status">{preview ? 'Uploading avatar…' : 'Updating avatar…'}</p>}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}

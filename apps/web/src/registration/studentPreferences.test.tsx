@@ -62,7 +62,7 @@ function PreferencesHarness() {
 it('labels academic preferences optional and allows submission without selections', async () => {
   const user = userEvent.setup()
   render(<PreferencesHarness />)
-  expect(screen.getAllByText('OPTIONAL')).toHaveLength(2)
+  expect(screen.getAllByText('optional', { exact: true })).toHaveLength(2)
   await user.click(screen.getByRole('button', { name: 'Create student account' }))
   expect(onSubmit).toHaveBeenCalledOnce()
   await user.click(screen.getByRole('button', { name: /Skip for now/ }))

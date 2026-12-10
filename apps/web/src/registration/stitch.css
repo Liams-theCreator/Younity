@@ -306,32 +306,25 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-.registration-organizer .organizer-consent {
+.registration-shell .policies {
+  margin: 0 0 24px;
   padding: 16px;
-  border: 1px solid rgb(196 197 215 / 30%);
+  border: 1px solid #dce4f0;
   border-radius: 12px;
   background: #f1f4f9;
 }
-.registration-organizer .organizer-consent .policies {
+.registration-shell .policies .checkbox-label {
   margin: 0;
-}
-.registration-shell .checkbox-label {
   font-size: 14px;
-  line-height: 22.75px;
+  line-height: 1.6;
 }
-.registration-organizer .checkbox-label {
-  margin: 0;
+.registration-shell .policies input[type='checkbox'] {
+  accent-color: #2854d9;
 }
-.registration-organizer .checkbox-label input {
-  width: 16px;
-  height: 16px;
-  margin-top: 4px;
-  accent-color: #003bba;
-}
-.registration-organizer #policy-note {
+.registration-shell .policies #policy-note {
   margin: 8px 0 0;
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 1.5;
 }
 .registration-shell:is(
     .registration-organizer,
@@ -469,10 +462,6 @@
   }
   .registration-organizer .document-dropzone {
     padding: 24px;
-  }
-  .registration-organizer .checkbox-label {
-    font-size: 11px;
-    line-height: 17.875px;
   }
 }
 
@@ -626,21 +615,6 @@
   line-height: 14px;
   margin: 0;
 }
-.registration-student .policies {
-  margin: 0 0 24px;
-  padding-top: 8px;
-}
-.registration-student .checkbox-label input {
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-  accent-color: #2854d9;
-}
-.registration-student #policy-note {
-  font-size: 11px;
-  line-height: 14px;
-  margin: 8px 0 0;
-}
 .registration-shell.registration-student .primary {
   min-height: 48px;
   padding: 14px 24px;
@@ -680,8 +654,11 @@
   border: 0;
 }
 .student-preferences .format-choice > input[type='checkbox'] {
+  width: .875rem;
+  height: .875rem;
+  flex-shrink: 0;
   padding: 0;
-  margin: 2px 0 0;
+  margin: 0;
   accent-color: #003bba;
 }
 
@@ -721,9 +698,6 @@
 }
 .registration-organizer .document-selection {
   margin-top: 16px;
-}
-.registration-organizer .organizer-proof-consent {
-  margin-bottom: 32px;
 }
 .registration-organizer .actions {
   flex-wrap: wrap;

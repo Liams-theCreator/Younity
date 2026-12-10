@@ -2,6 +2,7 @@ import { bannerUploadRequest, hasBannerSignature, validBannerSelection } from '.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
+import PreferenceIcon from '../components/PreferenceIcon'
 import {
   baselineRules,
   emptyEvent,
@@ -23,6 +24,19 @@ import PublicationConfirmation from './PublicationConfirmation'
 import RegistrationDeadlinePicker from './RegistrationDeadlinePicker'
 import SchedulePicker, { type SchedulePickerHandle } from './SchedulePicker'
 import ReferencePreview, { ReferenceCover } from './ReferencePreview'
+
+const categoryIcons = new Map([
+  ['AI and Data', 'chart'],
+  ['Career Fairs and Networking', 'balance'],
+  ['Fintech', 'chart'],
+  ['Hackathons', 'code'],
+  ['Public Speaking', 'balance'],
+  ['Robotics and IoT', 'tools'],
+  ['Scientific Research', 'shield'],
+  ['Social Impact and NGOs', 'leaf'],
+  ['Startups and Entrepreneurship', 'chart'],
+  ['UI and UX Design', 'palette'],
+])
 
 const editorSections: { id: string; label: string; icon: string; fields: EventField[] }[] = [
   { id: 'details', label: 'Details', icon: 'edit_note', fields: ['title', 'description', 'categoryIds'] },
@@ -699,10 +713,15 @@ function Editor({
                                   )
                                 }
                               />
-                              <span className={styles.categoryCheck} aria-hidden="true">
-                                <EventIcon name="check" />
+                              <span className={styles.categoryIcon} aria-hidden="true">
+                                <PreferenceIcon kind={categoryIcons.get(option.label) ?? 'tag'} />
                               </span>
                               <span>{option.label}</span>
+                              {values.categoryIds.includes(option.id) && (
+                                <span className={styles.categorySelection} aria-hidden="true">
+                                  <EventIcon name="check" />
+                                </span>
+                              )}
                             </label>
                           ))}
                         </div>
@@ -790,7 +809,8 @@ function Editor({
                   {(values.format === 'ONLINE' || values.format === 'HYBRID') &&
                     field('onlineUrl', 'Online event link', {
                       type: 'url',
-                      required: true,
+                      required: published,
+                      hint: published ? undefined : 'Optional for drafts. Add this link before publishing.',
                       icon: 'videocam',
                       placeholder: 'https://',
                     })}
@@ -843,7 +863,8 @@ function Editor({
                   {values.registrationMode === 'EXTERNAL' &&
                     field('externalRegistrationUrl', 'External registration link', {
                       type: 'url',
-                      required: true,
+                      required: published,
+                      hint: published ? undefined : 'Optional for drafts. Add this link before publishing.',
                       icon: 'link',
                       placeholder: 'https://',
                     })}

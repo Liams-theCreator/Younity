@@ -45,7 +45,7 @@
     cd Younity
 ```
 
-`./run.sh` creates a private `.env` with a generated database password and JWT secret if it does not exist. Existing values are preserved; a missing `JWT_SECRET` entry is generated and appended. OpenSSL is also required for that upgrade step. To configure credentials yourself, copy `.env.example` to `.env` and use matching credentials in `POSTGRES_PASSWORD` and `API_DATABASE_URL`, with `db` as the database hostname. URL-encode special characters in the URL credentials. Replace the JWT placeholder with a secret generated using `openssl rand -hex 48`. `JWT_TTL_SECONDS` defaults to 900 seconds.
+`./run.sh` creates a private `.env` with a generated database password and JWT secret if it does not exist. Existing values are preserved; a missing `JWT_SECRET` entry is generated and appended. OpenSSL is also required for that upgrade step. To configure credentials yourself, copy `.env.example` to `.env` and use matching credentials in `POSTGRES_PASSWORD` and `API_DATABASE_URL`, with `db` as the database hostname. URL-encode special characters in the URL credentials. Replace the JWT placeholder with a secret generated using `openssl rand -hex 48`. `JWT_TTL_SECONDS` defaults to 1800 seconds (30 minutes).
 
 Compose currently publishes HTTPS on port **8443**, HTTP on **8080**, and PostgreSQL on **127.0.0.1:5432**. Set `CORS_ORIGINS=https://localhost:8443,http://localhost:5173` in `.env` to include the published browser origin; the committed template still lists the default HTTPS port. Keep `FRONTEND_ORIGIN=https://localhost:8443` so links in event emails use the browser address. The API is only exposed through the reverse proxy. Use the HTTPS URL directly: Caddy's automatic HTTP redirect does not account for the host's port mapping.
 

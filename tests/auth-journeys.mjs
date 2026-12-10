@@ -53,7 +53,7 @@ async function signIn(email) {
   const sessionCookie = cookie.split(';')[0];
   const token = sessionCookie.slice('access_token='.length);
   const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
-  assert.equal(claims.exp - claims.iat, Number(process.env.JWT_TTL_SECONDS ?? 900), 'JWT lifetime is in seconds');
+  assert.equal(claims.exp - claims.iat, Number(process.env.JWT_TTL_SECONDS ?? 1800), 'JWT lifetime is in seconds');
   return sessionCookie;
 }
 

@@ -11,6 +11,7 @@ export type StudentBooking = {
   eventId: string
   title: string
   organizerName: string
+  imageUrl?: string | null
   startDate: string
   format: EventFormat
   eventRemoved: boolean
@@ -73,6 +74,7 @@ function isStudentBooking(value: unknown): value is StudentBooking {
   return ['id', 'eventId', 'title', 'organizerName'].every(
     key => typeof row[key] === 'string' && row[key].trim().length > 0,
   ) && typeof row.startDate === 'string' && Number.isFinite(Date.parse(row.startDate))
+    && (row.imageUrl == null || typeof row.imageUrl === 'string')
     && typeof row.status === 'string' && Object.hasOwn(bookingStatusLabels, row.status)
     && formats.some(format => format === row.format)
     && ['eventRemoved', 'canJoinOnline', 'canDownloadTicket'].every(key => typeof row[key] === 'boolean')
