@@ -2,18 +2,18 @@ import { useContext, useEffect, useRef, useState, type FormEvent, type ReactNode
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
 import { apiRequest } from '../api/client'
 import { AuthContext } from '../auth/AuthContext'
-import { maskEmail, resolveVerification, rememberVerification, VERIFICATION_TTL_MINUTES, type VerificationContext } from '../auth/emailVerification'
+import { maskEmail, rememberVerification, resolveVerification, VERIFICATION_TTL_MINUTES, type VerificationContext } from '../auth/emailVerification'
 import ReferenceIcon from '../components/ReferenceIcon'
 import styles from './EmailVerificationPage.module.css'
 
 function Frame({ title, children, verified = false }: { title: string; children: ReactNode; verified?: boolean }) {
   return <main className={styles.shell}>
-    <section className={styles.card} aria-labelledby="verification-title">
+    <section className={styles.card} aria-label="Email verification">
       <Link className={styles.brand} to="/login">Younity<span>.</span></Link>
       <div className={styles.body}>
         <header className={styles.heading}>
           <span className={styles.icon} data-verified={verified}><ReferenceIcon name={verified ? 'check' : 'mail'} /></span>
-          <h1 id="verification-title">{title}</h1>
+          <h1>{title}</h1>
         </header>
         {children}
       </div>
@@ -31,7 +31,7 @@ export default function EmailVerificationPage() {
   const [params] = useSearchParams()
   const context = resolveVerification(location.state?.verification)
   const email = params.get('email') ?? context?.email ?? ''
-  const registration = params.get('recover') !== '1' && !params.has('email') ? context : null
+  const registration = params.get('recover') !== '1' && !params.has('email') && !params.has('token') ? context : null
   return <VerificationForm key={location.key} initialEmail={email} registration={registration} />
 }
 
@@ -51,74 +51,6 @@ function VerificationForm({ initialEmail, registration }: { initialEmail: string
   const emailInput = useRef<HTMLInputElement>(null)
   const request = useRef<AbortController | null>(null)
   useEffect(() => () => request.current?.abort(), [])
-  async function verify() {
-    if (request.current || verified || invalid) return
-    const controller = new AbortController()
-    request.current = controller
-    setBusy(true); setError('')
-    try {
-      const response = await apiRequest('/api/email-verification/verify-email', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ token }),
-      })
-      if (controller.signal.aborted) return
-      if (response.status === 400) setInvalid(true)
-      else if (!response.ok) setError('We could not verify your email. Please try again.')
-      else {
-        const result: unknown = await response.json().catch(() => null)
-        if (result && typeof result === 'object' && 'sessionCreated' in result && result.sessionCreated === true && auth) {
-          await auth.refreshSession()
-          if (!controller.signal.aborted) setSessionCreated(true)
-        }
-        if (!controller.signal.aborted) setVerified(true)
-      }
-    } catch {
-      if (!controller.signal.aborted) setError('Unable to connect. Check your connection and try again.')
-    } finally {
-      if (!controller.signal.aborted) { request.current = null; setBusy(false) }
-    }
-  }
-  if (sessionCreated && auth?.destination) return <Navigate to={auth.destination} replace />
-
-  return <Frame title={verified ? 'Email verified' : 'Verify email'} verified={verified}>
-    <p className={styles.intro}>{verified ? 'Your email is verified. You can now sign in to Younity.' : 'Confirm your email address to finish setting up your account.'}</p>
-    {!verified && !invalid && (
-      <p className={styles.expiry}><ReferenceIcon name="schedule" /> Verification links expire after {VERIFICATION_TTL_MINUTES} minutes.</p>
-    )}
-    {error && <p className={styles.error} role="alert">{error}</p>}
-    {!verified && (invalid ? <>
-      <p className={styles.error} role="alert">This link is no longer valid</p>
-      <PublicRecoveryForm initialEmail={email} />
-    </> : <button className={styles.primary} disabled={busy} onClick={() => { void verify() }}>{busy ? 'Verifying…' : 'Verify email'}</button>)}
-  </Frame>
-}
-
-function RegistrationWaiting({ context }: { context: VerificationContext }) {
-  const navigate = useNavigate()
-  const auth = useContext(AuthContext)
-  const refreshSession = auth?.refreshSession
-  const [verification, setVerification] = useState(context)
-  const current = useRef(context)
-  const [status, setStatus] = useState<RecoveryStatus | null>(null)
-  const [checking, setChecking] = useState(true)
-  const [busy, setBusy] = useState(false)
-  const [expiredSession, setExpiredSession] = useState(false)
-  const [error, setError] = useState('')
-  const [refresh, setRefresh] = useState(0)
-  const [now, setNow] = useState(Date.now)
-  const request = useRef<AbortController | null>(null)
-  const persist = useCallback((state: RecoveryStatus) => {
-    const previous = current.current
-    const next = { ...previous, resendAvailableAt: state.expiresAt ? Date.parse(state.expiresAt) : 0,
-      deliveryFailed: state.expiresAt || state.verified ? false : state.deliveryFailed ?? previous.deliveryFailed }
-    if (next.resendAvailableAt !== previous.resendAvailableAt || next.deliveryFailed !== previous.deliveryFailed) {
-      current.current = rememberVerification(next)
-      setVerification(current.current)
-      // Keep history state current as well, including when session storage is unavailable.
-      void navigate('/verify-email', { replace: true, state: { verification: current.current } })
-    }
-    setStatus(state)
-    setNow(Date.now())
-  }, [navigate])
 
   useEffect(() => {
     if (!recoveryToken) return
@@ -195,6 +127,7 @@ function RegistrationWaiting({ context }: { context: VerificationContext }) {
         if (controller.signal.aborted) return
         if (result.verified === true && result.unavailable === false) {
           setVerified(true)
+          await refreshSession?.({ background: true })
           return
         }
         if (result.unavailable === true) {
@@ -227,7 +160,8 @@ function RegistrationWaiting({ context }: { context: VerificationContext }) {
   return <Frame title={verified ? 'Email verified' : 'Enter verification code'} verified={verified}>
     {verified ? <p className={styles.intro}>Your email is verified. You can now sign in to Younity.</p> : unavailable
       ? <p className={styles.intro}>Please return to sign in for account assistance.</p> : <>
-      <p className={styles.intro}>Enter the six-digit code from your email. Codes expire after {VERIFICATION_TTL_MINUTES} minutes.</p>
+      <p className={styles.intro}>Enter the six-digit code from your email.</p>
+      <p className={styles.expiry}><ReferenceIcon name="schedule" /> Codes expire after {VERIFICATION_TTL_MINUTES} minutes.</p>
       {recoveryToken && <p className={styles.address}>{maskEmail(email)}</p>}
       {deliveryFailed && <p className={styles.warning}>Your account was created, but we could not send the code. Try resending it in one minute.</p>}
       <form className={styles.resend} onSubmit={verify} aria-busy={busy !== null}>
