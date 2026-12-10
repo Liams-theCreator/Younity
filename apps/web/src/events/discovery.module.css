@@ -65,8 +65,8 @@
 }
 
 .heroTitle em {
-  font-family: Georgia, serif;
-  font-weight: 400;
+  font-style: normal;
+  font-weight: 600;
 }
 
 .hero p {

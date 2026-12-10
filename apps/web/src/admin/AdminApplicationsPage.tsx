@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { ReviewError, statusLabels, type ApplicationReviewService } from './model'
 import type { OrganizationStatus } from '../auth/model'
-import PortalFooter from '../components/PortalFooter'
 import AdminIcon from './AdminIcon'
 import ReviewState from './ReviewState'
 import ReviewLoading from './ReviewLoading'
@@ -163,7 +162,6 @@ export default function AdminApplicationsPage({ service }: { service?: Applicati
           </>
         )}
       </section>
-      <PortalFooter home="/admin/applications" description="Organizer application review." />
     </main>
   )
 }

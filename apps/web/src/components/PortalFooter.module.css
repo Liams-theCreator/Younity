@@ -84,6 +84,9 @@
   letter-spacing: .07em;
   text-transform: uppercase;
 }
+@media (max-width: 360px) {
+  .column h2 { font-size: .75rem; font-weight: 700; letter-spacing: .04em; }
+}
 .column nav { display: grid; }
 .column nav a, .resources button {
   display: inline-flex;
