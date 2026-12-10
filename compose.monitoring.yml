@@ -64,4 +64,4 @@ volumes:
 
 secrets:
   alert_smtp_password:
-    environment: SMTP_PASSWORD
+    environment: ALERT_SMTP_PASSWORD

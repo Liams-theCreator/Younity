@@ -10,15 +10,20 @@ beforeEach(() => {
   vi.stubEnv('SMTP_HOST', 'smtp.resend.com');
   vi.stubEnv('SMTP_PASSWORD', 'fixture-key');
   vi.stubEnv('SMTP_PORT', '587');
+  vi.stubEnv('SMTP_USER', undefined);
   vi.stubEnv('MAIL_FROM', 'Younity <no-reply@younity.test>');
   vi.mocked(createTransport).mockReturnValue({
     sendMail,
   } as unknown as ReturnType<typeof createTransport>);
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.mocked(createTransport).mockClear();
+});
 
 describe('MailService', () => {
-  it('uses the configured SMTP host, port and sender', async () => {
+  it.each([undefined, ''])('uses Resend when SMTP_USER is %s', async (username) => {
+    vi.stubEnv('SMTP_USER', username);
     const service = new MailService(new ConfigService());
     await service.sendVerificationEmail(
       'student@example.test',
@@ -36,6 +41,28 @@ describe('MailService', () => {
     );
     expect(sendMail.mock.lastCall?.[0].text).toContain('084217');
     expect(sendMail.mock.lastCall?.[0].text).not.toMatch(/https?:/);
+  });
+
+  it('authenticates to Gmail as the configured sender over STARTTLS', async () => {
+    vi.stubEnv('SMTP_HOST', 'smtp.gmail.com');
+    vi.stubEnv('SMTP_USER', 'younity-fixture@gmail.com');
+    vi.stubEnv('SMTP_PASSWORD', 'fixture-app-password');
+    vi.stubEnv('MAIL_FROM', 'Younity <younity-fixture@gmail.com>');
+
+    await new MailService(new ConfigService()).sendVerificationEmail('student@example.test', '084217');
+
+    expect(createTransport).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      host: 'smtp.gmail.com',
+      port: 587,
+      secure: false,
+      requireTLS: true,
+      auth: { user: 'younity-fixture@gmail.com', pass: 'fixture-app-password' },
+    }));
+    expect(sendMail).toHaveBeenLastCalledWith(expect.objectContaining({
+      from: 'Younity <younity-fixture@gmail.com>',
+      to: 'student@example.test',
+      text: expect.stringContaining('084217'),
+    }));
   });
 });
 

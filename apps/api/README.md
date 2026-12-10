@@ -272,9 +272,10 @@ The host API is available at http://localhost:3000/api/. Use the full Compose st
 | `CORS_ORIGINS` | Comma-separated exact HTTP(S) origins without paths or wildcards; development defaults to `https://localhost,http://localhost:5173`; required explicitly in production |
 | `TEST_DATABASE_URL` | Explicit isolated database URL for end-to-end tests; never use an application database |
 | `FRONTEND_ORIGIN` | Browser origin used in event emails, including the HTTPS port; Compose defaults to `https://localhost:8443` |
-| `SMTP_HOST` / `SMTP_PORT` | Resend SMTP defaults to `smtp.resend.com:587` with required STARTTLS |
-| `MAIL_FROM` | Sender on a verified Resend domain |
-| `SMTP_PASSWORD` | Resend API key with Sending access for SMTP user `resend` |
+| `SMTP_HOST` / `SMTP_PORT` | Use `smtp.gmail.com:587` for Gmail. Defaults to `smtp.resend.com:587`. STARTTLS is required. |
+| `SMTP_USER` | Full Gmail address for Gmail. Defaults to `resend`. |
+| `MAIL_FROM` | Gmail account address or sender on a verified Resend domain |
+| `SMTP_PASSWORD` | Google App Password for Gmail or Resend API key with Sending access |
 | `EMAIL_VERIFICATION_CODE_SECRET` | Dedicated random backend key for hashing registration codes |
 
 Configuration is validated before application startup. All future request DTOs use the global transforming ValidationPipe, which rejects undeclared fields; DTOs must declare class-validator rules. Swagger documents the current endpoints. Health performs a real database query.

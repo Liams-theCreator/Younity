@@ -1,26 +1,34 @@
-# Registration codes and Resend
+# Registration codes and SMTP setup
 
 From the repository root, copy `.env.example` to `.env` for a fresh checkout and fill in the database and application settings in the [README](../README.md). For an existing checkout, add the email settings to your current `.env` and keep its database and JWT credentials.
 
-| Variable | Local value |
-| --- | --- |
-| `SMTP_HOST` | `smtp.resend.com` |
-| `SMTP_PORT` | `587` |
-| `SMTP_PASSWORD` | A Resend API key with **Sending access**, scoped to your sending domain when available. The API uses SMTP username `resend` and requires STARTTLS. Compose also mounts this key for Alertmanager at `/run/secrets/alert_smtp_password`. |
-| `MAIL_FROM` | A sender on your verified Resend domain, for example `"Younity <no-reply@your-domain.example>"`. |
-| `EMAIL_VERIFICATION_CODE_SECRET` | A dedicated random backend secret. Generate it with `openssl rand -hex 32`, or let `./run.sh` generate it for a missing value or the template placeholder. Use the same value across API replicas. |
-| `ALERT_EMAIL_FROM` | A plain sender address on your verified Resend domain, for example `monitoring@your-domain.example`. Required with monitoring. |
-| `ALERT_EMAIL_TO` | The real inbox that should receive firing and resolved alerts. Required with monitoring. |
+## Gmail SMTP for localhost
 
-Keep the real key and code secret in the ignored root `.env` with file permissions `0600`. For host-side API development, set the API variables in the ignored `apps/api/.env`. Keep these values out of frontend variables and shared logs. Use `docker compose config --quiet` to validate Compose without printing resolved values.
+Enable 2-Step Verification on the dedicated Younity Gmail account, then create a [Google App Password](https://support.google.com/accounts/answer/185833). Set these values in the ignored root `.env`.
 
-For a test using Resend's shared sender `onboarding@resend.dev`, register with the email address associated with your Resend account and point `ALERT_EMAIL_TO` to that same inbox. Use your own verified domain to send to students, organizers, and alert recipients at other addresses. [Resend SMTP settings](https://resend.com/migrate/postmark#send-email-via-smtp) · [Resend test sender limits](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
+```dotenv
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your-dedicated-account@gmail.com
+SMTP_PASSWORD=YOUR_GOOGLE_APP_PASSWORD
+MAIL_FROM="Younity <your-dedicated-account@gmail.com>"
+```
+
+Use the full Gmail address for both `SMTP_USER` and the address in `MAIL_FROM`. Enter the App Password without the spaces shown by Google. The API requires STARTTLS on port 587. For host-side API development, set the same mail variables in the ignored `apps/api/.env`.
+
+Keep credentials and `EMAIL_VERIFICATION_CODE_SECRET` in the ignored environment file with permissions `0600`. Keep the existing verification secret for an existing installation. For a fresh installation, let `./run.sh` generate it or use `openssl rand -hex 32`. Use the same secret across API replicas. Run `docker compose config --quiet` to validate Compose without printing resolved values.
+
+### Resend and monitoring
+
+For API delivery through Resend, set `SMTP_HOST=smtp.resend.com`, leave `SMTP_USER` empty to use `resend`, and set `SMTP_PASSWORD` to a Resend sending key and `MAIL_FROM` to an address on your verified domain. Resend's shared sender `onboarding@resend.dev` can only send test mail to the address associated with your Resend account. [Resend test sender limits](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
+
+Alertmanager connects separately to Resend. For monitoring, set `ALERT_SMTP_PASSWORD` to a Resend sending key and configure `ALERT_EMAIL_FROM` and `ALERT_EMAIL_TO`. See the [monitoring guide](monitoring.md).
 
 ## Test in your inbox
 
 If you ran the previous local email stack, run `./run.sh --down` once before starting the updated stack to remove its old containers.
 
-1. Start Younity with `./run.sh`, open `https://localhost:8443`, and register as a student or organizer using an inbox you can check.
+1. Start Younity with `./run.sh` (or apply the new SMTP settings to a running stack with `docker compose up -d --build api`), open `https://localhost:8443`, and register as a student or organizer using an inbox you can check.
 2. On **Enter verification code**, enter all six digits from the email, including any leading zeroes. Confirm that the original registration browser continues to student onboarding or the organizer's submitted application. Use separate inbox addresses to test both roles, or use separate disposable databases if you are testing with the shared sender.
 3. To check resend, leave a registration pending for one minute, click **Resend code**, and confirm that the old code is rejected and the new code works. Each code expires after ten minutes and permits five incorrect attempts. Existing pending users can open `/verify-email` and request a code using their registered address.
 4. For alerts, use `./run.sh --monitoring` and follow the [outage test](monitoring.md#outage-demo) to see both messages in `ALERT_EMAIL_TO`.
