@@ -23,7 +23,7 @@ export class MailService {
       port: Number(config.get<string>('SMTP_PORT') ?? '587'),
       secure: false,
       requireTLS: true,
-      auth: { user: 'resend', pass: this.password ?? '' },
+      auth: { user: config.get<string>('SMTP_USER') || 'resend', pass: this.password ?? '' },
       connectionTimeout: 5000,
       greetingTimeout: 5000,
       socketTimeout: 10000,

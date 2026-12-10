@@ -15,7 +15,7 @@ your current `.env` and add any missing monitoring settings.
 | `POSTGRES_MONITOR_PASSWORD` | Dedicated password for the `younity_monitor` PostgreSQL role. |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Existing database administrator credentials and database name used to initialize the monitoring role. |
 | `API_DATABASE_URL`, `JWT_SECRET` | Existing application settings required by the base Compose file. |
-| `SMTP_PASSWORD` | Resend sending key from the ignored root `.env`. Compose mounts it as `/run/secrets/alert_smtp_password` for Alertmanager. |
+| `ALERT_SMTP_PASSWORD` | Resend sending key from the ignored root `.env`. Compose mounts it as `/run/secrets/alert_smtp_password` for Alertmanager. |
 | `ALERT_EMAIL_FROM` | Plain sender address on your verified Resend domain. |
 | `ALERT_EMAIL_TO` | Real inbox for firing and resolved notifications. |
 
