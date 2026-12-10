@@ -1,4 +1,4 @@
-import { randomUUID, createHash } from 'node:crypto';
+import { randomUUID, createHmac } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -14,7 +14,8 @@ import { validateEnvironment } from '../src/config/environment.js';
 
 const password = 'Verification-password-2026!';
 const mail = { sendVerificationEmail: vi.fn() };
-const hash = (token: string) => createHash('sha256').update(token).digest('hex');
+const codeSecret = 'email-verification-e2e-fixture-key';
+const hash = (userId: string, code: string) => createHmac('sha256', codeSecret).update(userId + ':' + code).digest('hex');
 
 describe('registration and email verification with PostgreSQL', () => {
   let app: INestApplication;
@@ -30,10 +31,11 @@ describe('registration and email verification with PostgreSQL', () => {
     ids.push(response.body.id);
     return { credentials, user: response.body };
   }
-  function lastToken() {
-    return new URL(mail.sendVerificationEmail.mock.calls.at(-1)![1]).searchParams.get('token')!;
-  }
-  const verify = (token: string) => request(app.getHttpServer()).post('/api/email-verification/verify-email').send({ token });
+  let testIp = 40;
+  const lastCode = (): string => mail.sendVerificationEmail.mock.lastCall![1];
+  const verify = (code: string | number, email = mail.sendVerificationEmail.mock.lastCall![0]) =>
+    request(app.getHttpServer()).post('/api/email-verification/verify-email')
+      .set('X-Forwarded-For', `192.0.2.${testIp}`).send({ email, code });
   const resend = (credentials: { email: string }) => request(app.getHttpServer()).post('/api/auth/resend-verification').send({ email: credentials.email });
   const status = (recoveryToken: string) => request(app.getHttpServer()).post('/api/email-verification/recovery-status').send({ recoveryToken });
   const retry = (recoveryToken: string) => request(app.getHttpServer()).post('/api/email-verification/retry').send({ recoveryToken });
@@ -42,6 +44,7 @@ describe('registration and email verification with PostgreSQL', () => {
     const url = process.env.TEST_DATABASE_URL;
     if (!url || !decodeURIComponent(new URL(url).pathname).endsWith('_test')) throw new Error('Use a dedicated TEST_DATABASE_URL ending in _test');
     process.env.DATABASE_URL = url;
+    process.env.EMAIL_VERIFICATION_CODE_SECRET = codeSecret;
     process.env.FRONTEND_ORIGIN = 'https://localhost:8443';
     const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(MailService).useValue(mail).compile();
     app = module.createNestApplication();
@@ -51,7 +54,7 @@ describe('registration and email verification with PostgreSQL', () => {
     prisma = app.get(PrismaService);
     jwt = app.get(JwtService);
   });
-  beforeEach(() => { mail.sendVerificationEmail.mockReset().mockResolvedValue(undefined); });
+  beforeEach(() => { testIp++; mail.sendVerificationEmail.mockReset().mockResolvedValue(undefined); });
   afterEach(() => vi.restoreAllMocks());
   afterAll(async () => {
     try {
@@ -84,8 +87,8 @@ describe('registration and email verification with PostgreSQL', () => {
     expect(denied.headers['set-cookie']).toBeUndefined();
     const cookie = `access_token=${await jwt.signAsync({ sub: created.body.id })}`;
     await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', cookie).expect(403);
-    const token = lastToken();
-    const saved = await prisma.emailVerificationToken.findUniqueOrThrow({ where: { tokenHash: hash(token) } });
+    const token = lastCode();
+    const saved = await prisma.emailVerificationToken.findUniqueOrThrow({ where: { tokenHash: hash(created.body.id, token) } });
     expect(saved.expiresAt.getTime() - saved.createdAt.getTime()).toBeGreaterThan(590000);
     expect(saved.expiresAt.getTime() - saved.createdAt.getTime()).toBeLessThanOrEqual(600000);
     const verification = await verify(token).expect(200);
@@ -114,7 +117,7 @@ describe('registration and email verification with PostgreSQL', () => {
     await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', registrationCookie).expect(401);
     expect(await prisma.organizationApplication.count({ where: { submittedById: created.body.id } })).toBe(0);
 
-    const token = lastToken();
+    const token = lastCode();
     const confirmed = await verify(token).set('Cookie', registrationCookie).expect(200);
     expect(confirmed.body).toEqual({ message: 'Email verified successfully.', sessionCreated: true });
     const session = confirmed.get('Set-Cookie')?.find((cookie) => cookie.startsWith('access_token='));
@@ -150,7 +153,7 @@ describe('registration and email verification with PostgreSQL', () => {
     const { user: other } = await register();
     await register();
     const registration = `registration_verification=${other.verificationRecoveryToken}`;
-    const response = await verify(lastToken()).set('Cookie', registration).expect(200);
+    const response = await verify(lastCode()).set('Cookie', registration).expect(200);
     expect(response.body).toEqual({ message: 'Email verified successfully.' });
     expect(response.headers['set-cookie']).toBeUndefined();
   });
@@ -175,7 +178,7 @@ describe('registration and email verification with PostgreSQL', () => {
     ids.push(created.body.id);
     expect(await prisma.organizationApplication.count({ where: { submittedById: created.body.id } })).toBe(0);
     const registration = created.get('Set-Cookie')!.find((cookie) => cookie.startsWith('registration_verification='))!.split(';', 1)[0]!;
-    const verified = await verify(lastToken()).set('Cookie', registration).expect(200);
+    const verified = await verify(lastCode()).set('Cookie', registration).expect(200);
     const organizerCookie = verified.get('Set-Cookie')!.find((cookie) => cookie.startsWith('access_token='))!.split(';', 1)[0]!;
     const session = await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', organizerCookie).expect(200);
     const applicationId: string = session.body.organization.application.id;
@@ -264,52 +267,46 @@ describe('registration and email verification with PostgreSQL', () => {
     expect(withoutProof.body.organization.proof ?? null).toBeNull();
   });
 
-  it('returns the stored expiry privately, suppresses resends for the whole link lifetime and serializes two tabs at expiry', async () => {
+  async function passCooldown(userId: string) {
+    await prisma.emailVerificationToken.updateMany({
+      where: { userId }, data: { createdAt: new Date(Date.now() - 61_000) },
+    });
+  }
+
+  it('rate limits issuance, invalidates an active code on resend and serializes concurrent requests', async () => {
     const { credentials, user } = await register();
-    const recoveryToken = user.verificationRecoveryToken;
-    const oldToken = lastToken();
-    const saved = await prisma.emailVerificationToken.findUniqueOrThrow({ where: { tokenHash: hash(oldToken) } });
-    expect(user.verificationExpiresAt).toBe(saved.expiresAt.toISOString());
-    const expected = { verified: false, unavailable: false, expiresAt: saved.expiresAt.toISOString() };
-    expect((await status(recoveryToken).expect(200)).body).toEqual(expected);
-    // More than the retired 60-second cooldown has elapsed, but the link is live.
-    await prisma.emailVerificationToken.update({ where: { id: saved.id }, data: { createdAt: new Date(Date.now() - 61000) } });
-    await resend(credentials).set('X-Forwarded-For', '192.0.2.31').expect(200);
-    expect((await retry(recoveryToken).expect(200)).body).toEqual({ ...expected, deliveryFailed: false });
+    const oldCode = lastCode();
+    const recovery = user.verificationRecoveryToken;
+    expect((await status(recovery).expect(200)).body.expiresAt).toBe(user.verificationExpiresAt);
+    await resend(credentials).expect(200);
+    await retry(recovery).expect(429);
     expect(mail.sendVerificationEmail).toHaveBeenCalledTimes(1);
 
-    // A controlled database fixture crosses the deadline without a real wait.
-    await prisma.emailVerificationToken.update({ where: { id: saved.id }, data: { expiresAt: new Date(Date.now() - 1) } });
-    const tabs = await Promise.all([retry(recoveryToken), retry(recoveryToken)]);
-    expect(tabs.map((tab) => tab.status)).toEqual([200, 200]);
-    expect(tabs[0]!.body).toEqual(tabs[1]!.body);
+    await passCooldown(user.id);
+    const tabs = await Promise.all([retry(recovery), retry(recovery)]);
+    expect(tabs.map((tab) => tab.status).sort((a, b) => a - b)).toEqual([200, 429]);
     expect(mail.sendVerificationEmail).toHaveBeenCalledTimes(2);
-    const active = await prisma.emailVerificationToken.findMany({ where: { userId: user.id, usedAt: null, expiresAt: { gt: new Date() } } });
-    expect(active).toHaveLength(1);
-    expect(tabs[0]!.body.expiresAt).toBe(active[0]!.expiresAt.toISOString());
-    await verify(oldToken).expect(400);
-    const verified = await Promise.all([verify(lastToken()), verify(lastToken())]);
+    expect(lastCode()).not.toBe(oldCode);
+    await verify(oldCode).expect(400);
+    expect(await prisma.emailVerificationToken.count({ where: { userId: user.id, usedAt: null } })).toBe(1);
+    const verified = await Promise.all([verify(lastCode()), verify(lastCode())]);
     expect(verified.map((result) => result.status).sort((a, b) => a - b)).toEqual([200, 400]);
     expect(await prisma.emailVerificationToken.count({ where: { userId: user.id, usedAt: null } })).toBe(0);
-    expect((await status(recoveryToken).expect(200)).body).toEqual({ verified: true, unavailable: false, expiresAt: null });
-    expect((await retry(recoveryToken).expect(200)).body.verified).toBe(true);
-    expect(mail.sendVerificationEmail).toHaveBeenCalledTimes(2);
+    expect((await status(recovery).expect(200)).body.verified).toBe(true);
   });
 
-  it('allows immediate scoped retry after delivery failure without creating another account', async () => {
+  it('retires a failed delivery and allows the existing registration to retry after cooldown', async () => {
     mail.sendVerificationEmail.mockRejectedValueOnce(new Error('SMTP unavailable'));
     const { credentials, user } = await register();
-    expect(user.verificationExpiresAt).toBeNull();
     expect(user.verificationEmailSent).toBe(false);
-    mail.sendVerificationEmail.mockRejectedValueOnce(new Error('SMTP unavailable again'));
-    expect((await retry(user.verificationRecoveryToken).expect(200)).body).toEqual({ verified: false, unavailable: false, expiresAt: null, deliveryFailed: true });
+    expect(user.verificationExpiresAt).toBeNull();
+    await verify(lastCode()).expect(400);
+    await retry(user.verificationRecoveryToken).expect(429);
+    await passCooldown(user.id);
     const sent = await retry(user.verificationRecoveryToken).expect(200);
-    expect(sent.body.deliveryFailed).toBe(false);
     expect(Date.parse(sent.body.expiresAt)).toBeGreaterThan(Date.now());
-    expect((await status(user.verificationRecoveryToken).expect(200)).body.expiresAt).toBe(sent.body.expiresAt);
     expect(await prisma.user.count({ where: { email: credentials.email } })).toBe(1);
-    await verify(lastToken()).expect(200);
-    await request(app.getHttpServer()).post('/api/auth/login').send({ email: credentials.email, password }).expect(200);
+    await verify(lastCode()).expect(200);
   });
 
   it('rejects user IDs, email overrides, login tokens and forged/expired recovery capabilities as private ownership proof', async () => {
@@ -333,14 +330,33 @@ describe('registration and email verification with PostgreSQL', () => {
     expect(mail.sendVerificationEmail).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects expired, unknown and malformed tokens without verifying an account', async () => {
+  it('rejects expired codes and numeric inputs and accepts a leading zero as a string', async () => {
     const { user } = await register();
-    const token = lastToken();
-    await prisma.emailVerificationToken.update({ where: { tokenHash: hash(token) }, data: { expiresAt: new Date(Date.now() - 1000) } });
-    await verify(token).expect(400);
-    await verify('f'.repeat(64)).expect(400);
+    const row = await prisma.emailVerificationToken.findFirstOrThrow({ where: { userId: user.id } });
+    await prisma.emailVerificationToken.update({
+      where: { id: row.id }, data: { tokenHash: hash(user.id, '084217'), expiresAt: new Date(Date.now() - 1000) },
+    });
+    await verify('084217').expect(400);
     await verify('bad').expect(400);
-    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).emailVerifiedAt).toBeNull();
+    await prisma.emailVerificationToken.update({
+      where: { id: row.id }, data: { expiresAt: new Date(Date.now() + 60_000) },
+    });
+    await verify(84217).expect(400);
+    await verify('084217').expect(200);
+  });
+
+  it('persists five concurrent failed attempts and refuses even the correct code afterward', async () => {
+    const { user } = await register();
+    const correct = lastCode();
+    const wrong = correct === '000000' ? '000001' : '000000';
+    const results = await Promise.all(Array.from({ length: 6 }, () => verify(wrong)));
+    expect(results.map(({ status }) => status)).toEqual(Array(6).fill(400));
+    const row = await prisma.emailVerificationToken.findFirstOrThrow({ where: { userId: user.id } });
+    expect(row.failedAttempts).toBe(5);
+    await verify(correct).expect(400);
+    await passCooldown(user.id);
+    await retry(user.verificationRecoveryToken).expect(200);
+    await verify(lastCode()).expect(200);
   });
 
   it('returns the same response for unknown, verified, suspended, cooling-down and failed-delivery addresses', async () => {
@@ -349,19 +365,20 @@ describe('registration and email verification with PostgreSQL', () => {
     expect((await resend(credentials).expect(200)).body).toEqual(expected);
     expect(mail.sendVerificationEmail).toHaveBeenCalledTimes(1);
     expect((await resend({ email: `unknown-${randomUUID()}@example.test` }).expect(200)).body).toEqual(expected);
-    await verify(lastToken()).expect(200);
+    await verify(lastCode()).expect(200);
     expect((await resend(credentials).expect(200)).body).toEqual(expected);
     await prisma.user.update({ where: { id: user.id }, data: { status: 'SUSPENDED', emailVerifiedAt: null } });
     expect((await resend(credentials).expect(200)).body).toEqual(expected);
     expect(mail.sendVerificationEmail).toHaveBeenCalledTimes(1);
     await prisma.user.update({ where: { id: user.id }, data: { status: 'ACTIVE' } });
+    await passCooldown(user.id);
     mail.sendVerificationEmail.mockRejectedValueOnce(new Error('SMTP unavailable'));
     expect((await resend(credentials).expect(200)).body).toEqual(expected);
     expect(await prisma.emailVerificationToken.count({ where: { userId: user.id, usedAt: null } })).toBe(0);
-    // Failed delivery does not use up the account cooldown.
+    await passCooldown(user.id);
     expect((await resend({ email: ` ${credentials.email.toUpperCase()} ` }).expect(200)).body).toEqual(expected);
     expect(mail.sendVerificationEmail).toHaveBeenCalledTimes(3);
-    await verify(lastToken()).expect(200);
+    await verify(lastCode()).expect(200);
   });
 
   it('validates an email-only DTO while keeping password validation on login', async () => {
@@ -383,37 +400,23 @@ describe('registration and email verification with PostgreSQL', () => {
     expect(response.headers['cache-control']).toBe('no-store');
   });
 
-  it.skipIf(process.env.EMAIL_VERIFICATION_SMTP_TEST !== '1')('delivers only to the corrected registered email after a public typo request, preserving credentials', async () => {
-    mail.sendVerificationEmail.mockRejectedValueOnce(new Error('Initial SMTP failure'));
+  it('replaces a legacy pending link and sends only to the stored recipient', async () => {
     const { credentials, user } = await register();
-    expect(user.verificationEmailSent).toBe(false);
-    const before = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-    const typo = `typo-${randomUUID()}@example.test`;
-    const transport = new MailService();
-    mail.sendVerificationEmail.mockImplementation((email, link) => transport.sendVerificationEmail(email, link));
-    const first = await resend({ email: typo }).set('X-Forwarded-For', '192.0.2.33').expect(200);
-    const second = await resend({ email: ` ${credentials.email.toUpperCase()} ` }).set('X-Forwarded-For', '192.0.2.33').expect(200);
-    expect(second.body).toEqual(first.body);
-    expect(Object.keys(second.body)).toEqual(['message']);
-    expect(mail.sendVerificationEmail).toHaveBeenLastCalledWith(before.email, expect.any(String));
-    const search = async (email: string) => {
-      const url = new URL('http://127.0.0.1:8025/api/v1/search');
-      url.searchParams.set('query', `to:${email}`);
-      const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
-      expect(response.ok).toBe(true);
-      return response.json() as Promise<{ messages: { ID: string }[] }>;
-    };
-    expect((await search(typo)).messages).toHaveLength(0);
-    const inbox = await search(before.email);
-    expect(inbox.messages).toHaveLength(1);
-    const response = await fetch(`http://127.0.0.1:8025/api/v1/message/${inbox.messages[0]!.ID}`, { signal: AbortSignal.timeout(5000) });
-    const content = await response.json() as { Text: string };
-    expect(content.Text).toContain(`https://localhost:8443/verify-email?token=${lastToken()}`);
-    expect(content.Text).toContain('expires in 10 minutes');
-    const after = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-    expect(after.email).toBe(before.email);
-    expect(after.passwordHash).toBe(before.passwordHash);
-    await verify(lastToken()).expect(200);
-    await request(app.getHttpServer()).post('/api/auth/login').send({ email: credentials.email, password }).expect(200);
+    await prisma.emailVerificationToken.updateMany({
+      where: { userId: user.id }, data: { failedAttempts: null },
+    });
+    await verify(lastCode()).expect(400);
+    await resend({ email: 'typo-' + credentials.email }).expect(200);
+    expect(mail.sendVerificationEmail).toHaveBeenCalledTimes(1);
+    await resend(credentials).expect(200);
+    expect(mail.sendVerificationEmail).toHaveBeenLastCalledWith(credentials.email, expect.stringMatching(/^[0-9]{6}$/));
+    await verify(lastCode()).expect(200);
+  });
+
+  it('rate limits verification requests from an IP', async () => {
+    for (let i = 0; i < RESEND_REQUEST_LIMIT; i++) {
+      await verify('000000', 'unknown@example.test').expect(400);
+    }
+    await verify('000000', 'unknown@example.test').expect(429);
   });
 });

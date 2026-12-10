@@ -1,7 +1,7 @@
 # Local monitoring
 
 Run these commands from the repository root. The monitoring Compose file extends
-the normal Younity stack and uses its PostgreSQL database and Mailpit instance.
+the normal Younity stack and uses its PostgreSQL database and Resend SMTP settings.
 
 ## Configure and start
 
@@ -15,6 +15,12 @@ your current `.env` and add any missing monitoring settings.
 | `POSTGRES_MONITOR_PASSWORD` | Dedicated password for the `younity_monitor` PostgreSQL role. |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Existing database administrator credentials and database name used to initialize the monitoring role. |
 | `API_DATABASE_URL`, `JWT_SECRET` | Existing application settings required by the base Compose file. |
+| `SMTP_PASSWORD` | Resend sending key from the ignored root `.env`. Compose mounts it as `/run/secrets/alert_smtp_password` for Alertmanager. |
+| `ALERT_EMAIL_FROM` | Plain sender address on your verified Resend domain. |
+| `ALERT_EMAIL_TO` | Real inbox for firing and resolved notifications. |
+
+Alertmanager connects to `smtp.resend.com:587` as `resend` and requires STARTTLS.
+See the [email setup guide](email-verification-fix.md) for Resend's shared test sender.
 
 Generate distinct passwords with `openssl rand -hex 24` and put them in the local
 `.env`. Grafana uses its stored credentials after the first startup. On an
@@ -22,7 +28,7 @@ existing Grafana volume, sign in with the account's current password.
 
 ```sh
 docker compose -f compose.yml -f compose.monitoring.yml config --quiet
-docker compose -f compose.yml -f compose.monitoring.yml up -d --build
+./run.sh --monitoring
 docker compose -f compose.yml -f compose.monitoring.yml ps
 ```
 
@@ -79,10 +85,9 @@ select **Younity Prometheus** and run these queries.
 
 ## Outage demo
 
-Open [Mailpit](http://localhost:8025). Start with API availability at **Up**,
-then stop only the API service. The rule waits for 30 seconds of scrape failure,
-and Alertmanager delivers to `ops@younity.test` through Mailpit. Allow about a
-minute for firing and watch for a new email with `[FIRING:1]` in the subject.
+Start with API availability at **Up**, then stop only the API service. The rule
+waits for 30 seconds of scrape failure. Allow about a minute and look for a
+new email with `[FIRING:1]` in the subject in `ALERT_EMAIL_TO`.
 
 ```sh
 docker compose -f compose.yml -f compose.monitoring.yml stop api
@@ -94,6 +99,7 @@ Restore the API even if the email did not arrive.
 docker compose -f compose.yml -f compose.monitoring.yml start api
 ```
 
-Wait for the API availability panel to return to **Up** and for Mailpit to
-receive a new `[RESOLVED]` email. If either notification is missing, inspect
-`docker compose -f compose.yml -f compose.monitoring.yml logs prometheus alertmanager mailpit`.
+Wait for API availability to return to **Up** and look for a new `[RESOLVED]`
+email in the same inbox. If either notification is missing, check spam and inspect
+`docker compose -f compose.yml -f compose.monitoring.yml logs prometheus alertmanager`.
+Stop the local stack with `./run.sh --down`.

@@ -1,0 +1,13 @@
+services:
+  api:
+    environment:
+      NODE_OPTIONS: --import=/startup-fixtures/mock-verification-mail.mjs
+      SMTP_HOST: localhost
+      SMTP_PASSWORD: verification-test-fixture
+      MAIL_FROM: startup@example.test
+      VERIFICATION_TEST_MAIL_DIR: /startup-mail
+    group_add:
+      - "${STARTUP_TEST_GID:?Set the smoke test runner group ID}"
+    volumes:
+      - ./tests/mock-verification-mail.mjs:/startup-fixtures/mock-verification-mail.mjs:ro
+      - ${VERIFICATION_TEST_MAIL_DIR:?Set the host verification fixture directory}:/startup-mail

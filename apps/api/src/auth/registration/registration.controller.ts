@@ -47,7 +47,7 @@ export class RegistrationController {
   })
   @ApiCreatedResponse({
     description:
-      'Account created. verificationEmailSent indicates delivery success; if false, retry immediately using the returned verificationRecoveryToken at POST /api/email-verification/retry. verificationExpiresAt is the stored 10-minute link deadline; resends wait until it expires. Email-only public recovery is also available at POST /api/auth/resend-verification. Email verification is required before login. Password hash is excluded.',
+      'Account created. verificationEmailSent indicates delivery success; if false, retry after one minute using the returned verificationRecoveryToken at POST /api/email-verification/retry. verificationExpiresAt is the stored 10-minute code deadline; resends have a one-minute cooldown. Email-only public recovery is also available at POST /api/auth/resend-verification. Email verification is required before login. Password hash is excluded.',
   })
   @ApiBadRequestResponse({
     description:
@@ -80,7 +80,7 @@ export class RegistrationController {
   })
   @ApiCreatedResponse({
     description:
-      'Account and pending organization created. verificationEmailSent indicates delivery success; if false, retry immediately using the returned verificationRecoveryToken at POST /api/email-verification/retry. verificationExpiresAt is the stored 10-minute link deadline; resends wait until it expires. Email-only public recovery is also available at POST /api/auth/resend-verification. Email verification is required before login and does not approve the organization. Password hash is excluded.',
+      'Account and pending organization created. verificationEmailSent indicates delivery success; if false, retry after one minute using the returned verificationRecoveryToken at POST /api/email-verification/retry. verificationExpiresAt is the stored 10-minute code deadline; resends have a one-minute cooldown. Email-only public recovery is also available at POST /api/auth/resend-verification. Email verification is required before login and does not approve the organization. Password hash is excluded.',
   })
   @ApiBadRequestResponse({
     description: 'Invalid, missing, or unexpected request fields.',

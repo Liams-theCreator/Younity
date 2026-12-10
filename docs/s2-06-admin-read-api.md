@@ -203,9 +203,7 @@ Validated on 2026-11-13 using a separate PostgreSQL 17 container and
 
 - API build and type-aware lint: passed.
 - Unit suite: **141 passed**, including 18 query-validation cases.
-- Complete database/HTTP suite: **92 passed, 1 skipped**. The skipped existing
-  email-delivery test requires `EMAIL_VERIFICATION_SMTP_TEST=1` and a test SMTP
-  server; it is unrelated to admin reads.
+- Complete database/HTTP suite: **92 passed, 1 skipped**. The historical SMTP test was skipped in this audit. See the [current email verification guide](email-verification-fix.md) for test commands.
 - Focused admin HTTP/database suite: **32 passed** using real JWT guards and
   PostgreSQL. Per-case evidence is in `.local/s2-06/admin-http-tests.log`.
 - Prisma validation, migration deployment/seed, migration status and database

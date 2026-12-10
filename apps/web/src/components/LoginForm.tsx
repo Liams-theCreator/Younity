@@ -179,7 +179,7 @@ export default function LoginForm({
       {needsVerification && (
         <Link to="/verify-email" state={{ verification: { email: email.trim().toLowerCase(), resendAvailableAt: 0, deliveryFailed: false } }}
           onClick={() => rememberVerification({ email: email.trim().toLowerCase(), resendAvailableAt: 0, deliveryFailed: false })}>
-          Resend verification email
+          Enter or resend verification code
         </Link>
       )}
 

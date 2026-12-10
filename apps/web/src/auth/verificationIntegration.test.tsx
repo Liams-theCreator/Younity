@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useNavigate } from "react-router";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { apiRequest } from "../api/client";
@@ -8,24 +8,14 @@ import { apiRequest } from "../api/client";
 vi.mock("../api/client", () => ({ apiRequest: vi.fn() }));
 const request = vi.mocked(apiRequest);
 const email = "verification-integration@example.test";
-const token = "a".repeat(64);
+const code = "084217";
 const unverified = () =>
   Response.json({ code: "EMAIL_NOT_VERIFIED" }, { status: 403 });
-
-function OpenEmailLink() {
-  const navigate = useNavigate();
-  return (
-    <button onClick={() => navigate(`/verify-email?token=${token}`)}>
-      Open test email link
-    </button>
-  );
-}
 
 function mount(path = "/login") {
   render(
     <MemoryRouter initialEntries={[path]}>
       <App />
-      <OpenEmailLink />
     </MemoryRouter>,
   );
 }
@@ -44,7 +34,7 @@ describe("verification integration with shared authentication", () => {
       await screen.findByText("Verify your email before signing in."),
     ).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "Resend verification email" }),
+      screen.getByRole("link", { name: "Enter or resend verification code" }),
     ).toHaveAttribute("href", "/verify-email");
     expect(
       screen.queryByText("We could not check your session. Please try again."),
@@ -54,15 +44,15 @@ describe("verification integration with shared authentication", () => {
     ).toBe(false);
 
     await userEvent.click(
-      screen.getByRole("link", { name: "Resend verification email" }),
+      screen.getByRole("link", { name: "Enter or resend verification code" }),
     );
     expect(
       await screen.findByRole("heading", {
-        name: "Request a verification email",
+        name: "Enter verification code",
       }),
     ).toBeVisible();
     expect(
-      screen.getByLabelText("Enter the email you registered with."),
+      screen.getByLabelText("Registration email"),
     ).toHaveValue("");
   });
 
@@ -111,7 +101,7 @@ describe("verification integration with shared authentication", () => {
         if (url === "/api/auth/resend-verification") {
           return Response.json({
             message:
-              "If this address belongs to an account awaiting verification, check your inbox.",
+              "If this address belongs to an account awaiting verification, check your inbox and spam folder.",
           });
         }
         throw new Error(`Unexpected request: ${String(url)}`);
@@ -135,21 +125,21 @@ describe("verification integration with shared authentication", () => {
       expect(screen.getByLabelText("Password")).toHaveValue("");
 
       await userEvent.click(
-        screen.getByRole("link", { name: "Resend verification email" }),
+        screen.getByRole("link", { name: "Enter or resend verification code" }),
       );
       expect(
         await screen.findByRole("heading", {
-          name: "Request a verification email",
+          name: "Enter verification code",
         }),
       ).toBeVisible();
       expect(
-        screen.getByLabelText("Enter the email you registered with."),
+        screen.getByLabelText("Registration email"),
       ).toHaveValue(email);
       await userEvent.click(
-        screen.getByRole("button", { name: "Send verification email" }),
+        screen.getByRole("button", { name: "Resend code" }),
       );
       expect(await screen.findByRole("status")).toHaveTextContent(
-        "If this address belongs to an account awaiting verification, check your inbox.",
+        "If this address belongs to an account awaiting verification, check your inbox and spam folder.",
       );
       expect(request).toHaveBeenCalledWith(
         "/api/auth/resend-verification",
@@ -158,9 +148,7 @@ describe("verification integration with shared authentication", () => {
           body: JSON.stringify({ email }),
         }),
       );
-      await userEvent.click(
-        screen.getByRole("button", { name: "Open test email link" }),
-      );
+      await userEvent.type(screen.getByLabelText("Verification code"), code);
       await userEvent.click(
         screen.getByRole("button", { name: "Verify email" }),
       );
@@ -168,6 +156,10 @@ describe("verification integration with shared authentication", () => {
         await screen.findByRole("heading", { name: "Email verified" }),
       ).toBeVisible();
       expect(signedIn).toBe(false);
+      expect(request).toHaveBeenCalledWith("/api/email-verification/verify-email", expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ email, code }),
+      }));
 
       await userEvent.click(
         screen.getByRole("link", { name: "Go to sign in" }),
@@ -242,7 +234,8 @@ describe("verification integration with shared authentication", () => {
         throw new Error(`Unexpected request: ${String(url)}`);
       });
 
-      mount(`/verify-email?token=${token}`);
+      mount(`/verify-email?email=${encodeURIComponent(email)}`);
+      await userEvent.type(await screen.findByLabelText("Verification code"), code);
       await userEvent.click(
         await screen.findByRole("button", { name: "Verify email" }),
       );
@@ -311,7 +304,7 @@ describe("verification integration with shared authentication", () => {
       screen.getByRole("button", { name: "Create student account" }),
     );
     expect(
-      await screen.findByRole("heading", { name: "Check your email" }),
+      await screen.findByRole("heading", { name: "Enter verification code" }),
     ).toBeVisible();
     const registration = request.mock.calls.find(
       ([url]) => url === "/api/auth/register/student",

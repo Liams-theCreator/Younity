@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { createTransport } from 'nodemailer';
+import { ConfigService } from '@nestjs/config';
+import { createTransport, type SendMailOptions } from 'nodemailer';
 import { VERIFICATION_TTL_MINUTES } from '../email-verification/settings.js';
 
 export interface EventUpdateChange {
@@ -10,14 +11,33 @@ export interface EventUpdateChange {
 
 @Injectable()
 export class MailService {
-  private readonly transporter = createTransport({
-    host: process.env.SMTP_HOST ?? 'localhost',
-    port: Number(process.env.SMTP_PORT ?? '1025'),
-    secure: false,
-    connectionTimeout: 5000,
-    greetingTimeout: 5000,
-    socketTimeout: 10000,
-  });
+  private readonly transporter;
+  private readonly from: string | undefined;
+  private readonly password: string | undefined;
+
+  constructor(config: ConfigService) {
+    this.from = config.get<string>('MAIL_FROM');
+    this.password = config.get<string>('SMTP_PASSWORD');
+    this.transporter = createTransport({
+      host: config.get<string>('SMTP_HOST') ?? 'smtp.resend.com',
+      port: Number(config.get<string>('SMTP_PORT') ?? '587'),
+      secure: false,
+      requireTLS: true,
+      auth: { user: 'resend', pass: this.password ?? '' },
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 10000,
+    });
+  }
+
+  private async sendMail(options: SendMailOptions): Promise<void> {
+    if (!this.from || !this.password) throw new Error('SMTP email delivery is not configured');
+    try {
+      await this.transporter.sendMail({ ...options, from: this.from });
+    } catch {
+      throw new Error('SMTP email delivery failed');
+    }
+  }
 
   async sendEventUpdateEmail(input: {
     recipient: string;
@@ -43,8 +63,7 @@ export class MailService {
       if (field === 'location') return value ?? 'Not specified';
       return `${new Date(value!).toISOString().replace('T', ' ').replace('Z', '')} UTC`;
     };
-    await this.transporter.sendMail({
-      from: process.env.MAIL_FROM ?? 'Younity <no-reply@younity.test>',
+    await this.sendMail({
       to: input.recipient,
       subject: `Event updated: ${input.eventName}`,
       text: [
@@ -77,8 +96,7 @@ export class MailService {
     };
     const subject = subjects[input.status];
     if (!subject) throw new Error('Unsupported application decision');
-    await this.transporter.sendMail({
-      from: process.env.MAIL_FROM ?? 'Younity <no-reply@younity.test>',
+    await this.sendMail({
       to: input.recipient,
       subject,
       messageId: input.messageId,
@@ -86,18 +104,17 @@ export class MailService {
     });
   }
 
-  async sendVerificationEmail(email: string, link: string): Promise<void> {
-    await this.transporter.sendMail({
-      from: process.env.MAIL_FROM ?? 'Younity <no-reply@younity.test>',
+  async sendVerificationEmail(email: string, code: string): Promise<void> {
+    await this.sendMail({
       to: email,
       subject: 'Verify your Younity email',
       text: [
         'Welcome to Younity!',
         '',
-        'Open the link to verify your email:',
-        link,
+        'Enter this six-digit code on the Younity verification screen:',
+        code,
         '',
-        `This link expires in ${VERIFICATION_TTL_MINUTES} minutes.`,
+        `This code expires in ${VERIFICATION_TTL_MINUTES} minutes.`,
         '',
         'If you did not create this account you can ignore this email',
       ].join('\n'),
@@ -111,8 +128,7 @@ export class MailService {
     messageId: string;
   }): Promise<void> {
     const subject = 'A Younity event was removed';
-    await this.transporter.sendMail({
-      from: process.env.MAIL_FROM ?? 'Younity <no-reply@younity.test>',
+    await this.sendMail({
       to: input.recipient,
       subject,
       messageId: input.messageId,

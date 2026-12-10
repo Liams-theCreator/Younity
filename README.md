@@ -12,7 +12,7 @@
 - Students can register immediately or add optional academic preferences and multiple interests. Organizer registration creates a pending user and organization. Selected proof documents remain local previews; file uploads are not implemented.
 - Login, session lookup, and logout use a JWT in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie. The frontend restores sessions through `/api/auth/me` and routes users according to their role, account status, and organization verification status. Suspended accounts and unverified email addresses are blocked by the backend.
 - Protected student and organizer dashboard pages exist, but event discovery and management are still placeholders. Pending, rejected, and needs-changes organizer status screens use the session's organization status.
-- Email verification is integrated with SMTP delivery, expiring single-use links, recovery status, and rate-limited retry/resend endpoints. Verification links expire after ten minutes. Compose includes Mailpit for inspecting development emails.
+- Students and organizers verify their email with a single-use, six-digit code that expires after ten minutes. Younity delivers email through Resend SMTP.
 - Active, email-verified students can load and update saved preferences at `/student/preferences`. The API requires at least two distinct interests when updating. Registration also accepts optional preferences during account creation.
 - Admin review and organizer activation are not implemented on `main`. Organizer registration creates a pending organization, but does not yet create an organization application record. There is no admin UI.
 - Approved organizers can create, retrieve, and edit event drafts through the API, publish a completed form, or publish an existing draft. See the [API contract](apps/api/README.md#organizer-event-drafts-and-publishing). The public discovery API lists and filters published events and serves their public details. See the [discovery API contract](apps/api/README.md#public-event-discovery-s3-05). The discovery UI, event registration, notifications, and follow workflows are not implemented on this branch.
@@ -47,7 +47,9 @@
 
 `./run.sh` creates a private `.env` with a generated database password and JWT secret if it does not exist. Existing values are preserved; a missing `JWT_SECRET` entry is generated and appended. OpenSSL is also required for that upgrade step. To configure credentials yourself, copy `.env.example` to `.env` and use matching credentials in `POSTGRES_PASSWORD` and `API_DATABASE_URL`, with `db` as the database hostname. URL-encode special characters in the URL credentials. Replace the JWT placeholder with a secret generated using `openssl rand -hex 48`. `JWT_TTL_SECONDS` defaults to 1800 seconds (30 minutes).
 
-Compose currently publishes HTTPS on port **8443**, HTTP on **8080**, Mailpit on **8025** (web inbox) and **1025** (SMTP), and PostgreSQL on **127.0.0.1:5432**. Set `CORS_ORIGINS=https://localhost:8443,http://localhost:5173` in `.env` to include the published browser origin; the committed template still lists the default HTTPS port. Keep `FRONTEND_ORIGIN=https://localhost:8443` so emailed verification links use the browser address. The API is only exposed through the reverse proxy. Use the HTTPS URL directly: Caddy's automatic HTTP redirect does not account for the host's port mapping.
+Compose currently publishes HTTPS on port **8443**, HTTP on **8080**, and PostgreSQL on **127.0.0.1:5432**. Set `CORS_ORIGINS=https://localhost:8443,http://localhost:5173` in `.env` to include the published browser origin; the committed template still lists the default HTTPS port. Keep `FRONTEND_ORIGIN=https://localhost:8443` so links in event emails use the browser address. The API is only exposed through the reverse proxy. Use the HTTPS URL directly: Caddy's automatic HTTP redirect does not account for the host's port mapping.
+
+Configure registration delivery using the [Resend setup and inbox test guide](docs/email-verification-fix.md).
 
 Build and start all services:
 
@@ -81,7 +83,6 @@ Restart your browser. If it uses its own certificate store, import the certifica
 - Health: https://localhost:8443/api/health
 - Swagger: https://localhost:8443/api/docs
 - OpenAPI JSON: https://localhost:8443/api/docs-json
-- Development email inbox: http://localhost:8025 (Mailpit; messages are captured locally)
 
 The current startup script prints URLs without `:8443`; use the addresses above for the committed Compose configuration. `/` and `/register` redirect to `/login`.
 
@@ -92,7 +93,7 @@ The current startup script prints URLs without `:8443`; use the addresses above 
 | `/login` | Sign in and links to both registration forms |
 | `/register/student` | Student account and optional preferences |
 | `/register/organizer` | Organizer account and organization details |
-| `/verify-email` | Verification links, delivery status, and retry/recovery |
+| `/verify-email` | Enter a code or request a new one |
 | `/student/preferences` | Protected page to load and save student preferences |
 | `/student/dashboard` | Protected student workspace placeholder |
 | `/organizer/dashboard` | Protected workspace for active, approved organizers |
@@ -135,13 +136,13 @@ app and `npm run prisma:generate` in `apps/api` to restore local dependencies.
 
 Select Node **22.23.2**, pinned in `.nvmrc`, for host-side commands. Install dependencies separately in each app; the root package is not a workspace runner. In `apps/api`, run `npm ci`, `npm run prisma:generate`, `npm run lint`, `npm test`, and `npm run build`. In `apps/web`, run `npm ci`, `npm run lint`, `npm test`, and `npm run build`.
 
-For host-side API development, configure `apps/api/.env` from its template, including `DATABASE_URL` with host `127.0.0.1`, a generated `JWT_SECRET`, and `FRONTEND_ORIGIN`. For local email delivery, start Mailpit (`docker compose up -d mailpit`) and use the template's SMTP settings. Vite proxies `/api` to `http://127.0.0.1:3000` by default (`API_PROXY_TARGET` overrides it). Use the Compose HTTPS stack for browser authentication with secure cookies.
+For host-side API development, configure `apps/api/.env` from its template, including `DATABASE_URL` with host `127.0.0.1`, a generated `JWT_SECRET`, and `FRONTEND_ORIGIN`. Configure Resend in the backend environment as described in the [email setup and inbox test guide](docs/email-verification-fix.md). Vite proxies `/api` to `http://127.0.0.1:3000` by default (`API_PROXY_TARGET` overrides it). Use the Compose HTTPS stack for browser authentication with secure cookies.
 
 Database tests require a separate database, `DATABASE_URL` and `TEST_DATABASE_URL` pointing to that isolated database, , JWT configuration, and `FRONTEND_ORIGIN`; see [API setup](apps/api/README.md) for database commands. Run migrations and seeds with `npm run db:setup`, then `npm run test:e2e` in `apps/api`. Startup-script tests run with `python3 -m unittest discover -s tests -v`. GitHub Actions is configured to check both applications, database migrations/seeds and schema drift, and clean Docker/HTTPS startup; this describes configured checks, not a claim that the current revision passes them.
 
 `tests/auth-journeys.mjs` is a separate live HTTPS verification script, outside the CI workflow. It creates accounts and changes database fixtures; use an isolated test stack and inspect its required environment before running it.
 
-The application schema and committed migrations in `apps/api/prisma` are the current database reference. They include multi-interest student profiles and email-verification tokens beyond the initial foundation. The seed adds ten categories without creating user accounts. See [database foundation](docs/database-foundation.md) for the original SQL mapping decisions and [registration acceptance notes](docs/auth-04-acceptance.md) for historical verification records. Older app READMEs and handoff notes may describe behavior superseded by the current code.
+The application schema and committed migrations in `apps/api/prisma` are the current database reference. They include multi-interest student profiles and registration verification codes. The seed adds ten categories without creating user accounts. See [database foundation](docs/database-foundation.md) for the original SQL mapping decisions and [registration acceptance notes](docs/auth-04-acceptance.md) for historical verification records. Older app READMEs and handoff notes may describe behavior superseded by the current code.
 
 ## AI assistance
 
@@ -149,4 +150,4 @@ Codex assisted with development setup fixes, the SQL-to-Prisma translation, migr
 
 ## Local monitoring
 
-See [the monitoring guide](docs/monitoring.md) for the Prometheus and Grafana stack and the Mailpit outage demo.
+See [the monitoring guide](docs/monitoring.md) for the Prometheus and Grafana stack and the Resend outage demo.

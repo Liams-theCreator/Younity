@@ -1,13 +1,17 @@
 import { BadRequestException, HttpException, HttpStatus, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { isUUID } from 'class-validator';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { UserRole, UserStatus, VerificationStatus } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { VerifyEmailDto } from '../dto/email-verification.dto.js';
 import { MailService } from '../mail/mail.service.js';
 import { VERIFICATION_RECOVERY_AUDIENCE, VERIFICATION_RECOVERY_TTL_SECONDS, VERIFICATION_TTL_MINUTES } from './settings.js';
+
+const MAX_ATTEMPTS = 5;
+const RESEND_COOLDOWN_MS = 60_000;
 
 @Injectable()
 export class EmailVerificationService {
@@ -15,66 +19,58 @@ export class EmailVerificationService {
     private readonly prisma: PrismaService,
     private readonly mailService: MailService,
     private readonly jwt: JwtService,
+    private readonly config: ConfigService,
   ) { }
 
+  private codeHash(userId: string, code: string) {
+    const secret = this.config.get<string>('EMAIL_VERIFICATION_CODE_SECRET');
+    if (!secret || secret.length < 32 || secret === 'REPLACE_WITH_GENERATED_CODE_SECRET') {
+      throw new ServiceUnavailableException('Email verification is unavailable.');
+    }
+    return createHmac('sha256', secret).update(userId).update(':').update(code).digest('hex');
+  }
+
   async verifyEmail(dto: VerifyEmailDto, continuation?: { recoveryToken: string; ttlSeconds: number }) {
-    const tokenHash = createHash('sha256').update(dto.token).digest('hex');
-    // The mail link alone verifies the address. A match with the originating
-    // registration browser is also required to establish a session.
     const registrationUserId = continuation
       ? await this.recoveryUserId(continuation.recoveryToken).catch(() => null)
       : null;
-
-    const accessToken = await this.prisma.$transaction(async (tx) => {
-      const verification = await tx.emailVerificationToken.findUnique({
-        where: { tokenHash },
-        select: { userId: true },
-      });
-      if (!verification) {
-        throw new BadRequestException('Verification link is invalid, expired, or already used.');
-      }
-      // Use the same lock order as resend, including for different links owned
-      // by one account. This also prevents issuing a token during verification.
-      const [user] = await tx.$queryRaw<{ status: UserStatus; role: UserRole; email_verified_at: Date | null }[]>`
-        SELECT status, role, email_verified_at FROM users WHERE id = ${verification.userId}::uuid FOR UPDATE
+    const result = await this.prisma.$transaction(async (tx) => {
+      const [user] = await tx.$queryRaw<{
+        id: string; status: UserStatus; role: UserRole; email_verified_at: Date | null;
+      }[]>`
+        SELECT id, status, role, email_verified_at FROM users
+        WHERE email = ${dto.email.trim().toLowerCase()} FOR UPDATE
       `;
+      if (!user || user.email_verified_at || user.status === UserStatus.SUSPENDED) return null;
+
       const now = new Date();
-      const { count } = await tx.emailVerificationToken.updateMany({
-        where: {
-          tokenHash,
-          usedAt: null,
-          expiresAt: { gt: now },
-        },
-        data: {
-          usedAt: now,
-        },
+      const verification = await tx.emailVerificationToken.findFirst({
+        where: { userId: user.id, usedAt: null, expiresAt: { gt: now }, failedAttempts: { lt: MAX_ATTEMPTS } },
       });
-      if (count !== 1) {
-        throw new BadRequestException('Verification link is invalid, expired, or already used.');
+      if (!verification) return null;
+
+      const expected = this.codeHash(user.id, dto.code);
+      if (!timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(verification.tokenHash, 'hex'))) {
+        await tx.emailVerificationToken.update({
+          where: { id: verification.id },
+          data: { failedAttempts: { increment: 1 } },
+        });
+        // Return so the failed attempt commits before rejecting the request.
+        return null;
       }
 
-      await tx.user.update({
-        where: {
-          id: verification.userId,
-        },
-        data: { emailVerifiedAt: now },
-      });
-      if (user?.role === UserRole.ORGANIZER && user.status !== UserStatus.SUSPENDED) {
-        await this.submitRegisteredOrganizer(tx, verification.userId, now);
-      }
-      await tx.emailVerificationToken.updateMany({
-        where: { userId: verification.userId, usedAt: null },
-        data: { usedAt: now },
-      });
-      if (
-        continuation && registrationUserId === verification.userId && user &&
-        !user.email_verified_at && user.status !== UserStatus.SUSPENDED &&
+      await tx.emailVerificationToken.update({ where: { id: verification.id }, data: { usedAt: now } });
+      await tx.user.update({ where: { id: user.id }, data: { emailVerifiedAt: now } });
+      if (user.role === UserRole.ORGANIZER) await this.submitRegisteredOrganizer(tx, user.id, now);
+
+      const accessToken = continuation && registrationUserId === user.id &&
         (user.role === UserRole.STUDENT || user.role === UserRole.ORGANIZER)
-      ) {
-        return this.jwt.signAsync({ sub: verification.userId }, { expiresIn: continuation.ttlSeconds });
-      }
+        ? await this.jwt.signAsync({ sub: user.id }, { expiresIn: continuation.ttlSeconds })
+        : undefined;
+      return { message: 'Email verified successfully.', ...(accessToken && { accessToken }) };
     });
-    return { message: 'Email verified successfully.', ...(accessToken && { accessToken }) };
+    if (!result) throw new BadRequestException('Code is incorrect, expired, already used, or has reached its attempt limit.');
+    return result;
   }
 
   private async submitRegisteredOrganizer(tx: Prisma.TransactionClient, ownerId: string, submittedAt: Date) {
@@ -119,11 +115,10 @@ export class EmailVerificationService {
         await this.startVerification(user.id);
       } catch (error) {
         // Public responses cannot expose account status, cooldown or SMTP failure.
-        // Failed SMTP attempts are removed by startVerification for immediate retry.
         if (!(error instanceof HttpException) || ![400, 429, 503].includes(error.getStatus())) throw error;
       }
     }
-    // No account status, delivery result, or account-specific timing is public.
+    // Keep the response identical regardless of account or delivery status.
     return { message: 'If this address belongs to an account awaiting verification, check your inbox.' };
   }
 
@@ -138,7 +133,7 @@ export class EmailVerificationService {
       if (typeof payload.userId !== 'string' || !isUUID(payload.userId) || typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) throw new Error();
       return payload.userId;
     } catch {
-      throw new UnauthorizedException('Recovery session expired. Enter your email to request a link.');
+      throw new UnauthorizedException('Recovery session expired. Enter your email to request a code.');
     }
   }
 
@@ -153,11 +148,11 @@ export class EmailVerificationService {
       const users = await tx.$queryRaw<{ email_verified_at: Date | null; status: string }[]>`
         SELECT email_verified_at, status FROM users WHERE id = ${userId}::uuid FOR UPDATE
       `;
-      if (users.length !== 1) throw new UnauthorizedException('Recovery session expired. Enter your email to request a link.');
+      if (users.length !== 1) throw new UnauthorizedException('Recovery session expired. Enter your email to request a code.');
       const verified = Boolean(users[0]!.email_verified_at);
       const unavailable = users[0]!.status === UserStatus.SUSPENDED;
       const active = !verified && !unavailable ? await tx.emailVerificationToken.findFirst({
-        where: { userId, usedAt: null, expiresAt: { gt: new Date() } },
+        where: { userId, usedAt: null, expiresAt: { gt: new Date() }, failedAttempts: { lt: MAX_ATTEMPTS } },
         orderBy: { expiresAt: 'desc' },
         select: { expiresAt: true },
       }) : null;
@@ -172,61 +167,55 @@ export class EmailVerificationService {
       await this.startVerification(userId);
     } catch (error) {
       if (error instanceof ServiceUnavailableException) deliveryFailed = true;
-      else if (!(error instanceof HttpException) || ![400, 429].includes(error.getStatus())) throw error;
+      else if (!(error instanceof BadRequestException)) throw error;
     }
     const state = await this.statusForUser(userId);
     return { ...state, deliveryFailed: deliveryFailed && !state.expiresAt && !state.verified };
   }
 
   async startVerification(userId: string) {
-    const token = randomBytes(32).toString('hex');
-
-    const tokenHash = createHash('sha256').update(token).digest('hex');
-    const frontendOrigin = process.env.FRONTEND_ORIGIN;
-    if (!frontendOrigin) {
-      throw new Error('FRONTEND_ORIGIN is required');
-    }
-
-    const link = new URL('/verify-email', frontendOrigin);
-    link.searchParams.set('token', token);
-
-    const registeredEmail = await this.prisma.$transaction(async (tx) => {
-      // Serialize requests for this account so concurrent resends cannot bypass
-      // the current link's expiry. SMTP runs after releasing the lock.
-      const users = await tx.$queryRaw<{ email_verified_at: Date | null; email: string; status: string }[]>`
+    const issued = await this.prisma.$transaction(async (tx) => {
+      // Verification and issuance serialize on the same user row.
+      const [user] = await tx.$queryRaw<{ email_verified_at: Date | null; email: string; status: UserStatus }[]>`
         SELECT email_verified_at, email, status FROM users WHERE id = ${userId}::uuid FOR UPDATE
       `;
-      if (users.length !== 1 || users[0]!.email_verified_at || users[0]!.status === UserStatus.SUSPENDED) {
-        throw new BadRequestException('Email is already verified. Please sign in.');
+      if (!user || user.email_verified_at || user.status === UserStatus.SUSPENDED) {
+        throw new BadRequestException('Email verification is unavailable for this account.');
       }
+      const now = new Date();
       const recent = await tx.emailVerificationToken.findFirst({
-        where: {
-          userId,
-          usedAt: null,
-          expiresAt: { gt: new Date() },
-        },
+        where: { userId, failedAttempts: { not: null }, createdAt: { gt: new Date(now.getTime() - RESEND_COOLDOWN_MS) } },
       });
-      if (recent) {
-        throw new HttpException('Please wait until your current verification link expires.', HttpStatus.TOO_MANY_REQUESTS);
-      }
+      if (recent) throw new HttpException('Please wait one minute between code requests.', HttpStatus.TOO_MANY_REQUESTS);
+
+      let code: string;
+      let tokenHash: string;
+      do {
+        code = randomInt(1_000_000).toString().padStart(6, '0');
+        tokenHash = this.codeHash(userId, code);
+      } while (await tx.emailVerificationToken.findUnique({ where: { tokenHash }, select: { id: true } }));
+
+      await tx.emailVerificationToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } });
       const verification = await tx.emailVerificationToken.create({
         data: {
-          userId,
-          tokenHash,
-          expiresAt: new Date(Date.now() + VERIFICATION_TTL_MINUTES * 60 * 1000),
+          userId, tokenHash, failedAttempts: 0,
+          createdAt: now,
+          expiresAt: new Date(now.getTime() + VERIFICATION_TTL_MINUTES * 60_000),
         },
       });
-      return { email: users[0]!.email, expiresAt: verification.expiresAt };
+      return { email: user.email, code, id: verification.id, expiresAt: verification.expiresAt };
     });
 
     try {
-      await this.mailService.sendVerificationEmail(registeredEmail.email, link.toString());
+      await this.mailService.sendVerificationEmail(issued.email, issued.code);
     } catch {
-      // Remove only this failed attempt, allowing an immediate retry. Other
-      // delivered links remain usable until verification or expiry.
-      await this.prisma.emailVerificationToken.deleteMany({ where: { tokenHash, usedAt: null } });
-      throw new ServiceUnavailableException('We could not send the verification email. Please try again.');
+      // Keep the issuance timestamp for the cooldown and retire only this code.
+      await this.prisma.emailVerificationToken.updateMany({
+        where: { id: issued.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      throw new ServiceUnavailableException('We could not send the verification code. Please try again.');
     }
-    return registeredEmail.expiresAt.toISOString();
+    return issued.expiresAt.toISOString();
   }
 }
