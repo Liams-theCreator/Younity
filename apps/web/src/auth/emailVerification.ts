@@ -1,6 +1,7 @@
 // Match the API's email-verification/settings.ts contract. All browser callers
 // share these values and the same email-only recovery context.
 export const VERIFICATION_TTL_MINUTES = 10
+export const RESEND_COOLDOWN_MS = 60_000
 const storageKey = 'younity.emailVerification'
 
 export type VerificationContext = {
