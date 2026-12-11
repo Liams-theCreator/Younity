@@ -67,7 +67,8 @@ export default function OrganizerApiAccessDialog({ onClose }: { onClose: () => v
         setStatus(key ? 'Key revoked.' : 'API key generated.')
       }
       try {
-        await refresh(signal)
+        const nextKeys = await refresh(signal)
+        if (!signal.aborted) setKeys(nextKeys)
       } catch {
         if (!signal.aborted) setError('Could not load keys. Use Refresh keys to try again.')
       }
@@ -85,6 +86,9 @@ export default function OrganizerApiAccessDialog({ onClose }: { onClose: () => v
     const controller = new AbortController()
     operation.current = controller
     void refresh(controller.signal)
+      .then(nextKeys => {
+        if (!controller.signal.aborted) setKeys(nextKeys)
+      })
       .catch(() => {
         if (!controller.signal.aborted) setError('Could not load keys. Use Refresh keys to try again.')
       })

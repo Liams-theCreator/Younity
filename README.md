@@ -70,6 +70,10 @@ The team used Trello backlog/sprint cards and GitHub issues for task ownership a
 | Operations | Prometheus, Grafana and Alertmanager |
 | Tests | Vitest, Testing Library, PostgreSQL integration tests and browser automation |
 
+### API error responses
+
+Malformed JSON uses the standard bad-request fields `statusCode` (400), `error` (`Bad Request`), and `message` (`Malformed JSON`). DTO validation uses the same fields with a `message` array so forms can map validation messages to fields. Business errors retain their endpoint-specific payloads, including `code` where defined. Authentication and authorization clients should use the HTTP status and any business code returned by the endpoint.
+
 ## Database Schema
 
 The Prisma schema and committed migrations define the database. IDs use UUIDs, dates use timestamps, lifecycle states use enums, and relations enforce ownership. Users own organizations and student profiles. Organizations have applications and events. Events link to categories and registrations. A registration joins a student and event and can have one attendance record. Notifications belong to users. Additional tables store avatars, friendships, proof documents, image metadata and API keys. [Schema](apps/api/prisma/schema.prisma) · [Database background](docs/database-foundation.md)

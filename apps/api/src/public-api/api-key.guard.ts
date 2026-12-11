@@ -54,6 +54,12 @@ export class ApiKeyGuard implements CanActivate {
        WHERE id = ${key.id}::uuid AND revoked_at IS NULL
          AND (window_ends_at IS NULL OR window_ends_at <= statement_timestamp() OR request_count < ${DRAFT_KEY_LIMIT})`;
     if (!counted) {
+      // Revocation can win the race between the initial lookup and the update.
+      const activeKey = await this.db.organizerApiKey.findUnique({
+        where: { id: key.id, revokedAt: null },
+        select: { id: true },
+      });
+      if (!activeKey) throw new UnauthorizedException('Invalid API key');
       response.setHeader('Retry-After', '60');
       throw new HttpException(
         'Draft API rate limit exceeded',
