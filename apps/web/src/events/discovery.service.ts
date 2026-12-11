@@ -41,7 +41,7 @@ function summary(value: unknown): EventSummary {
   const startDate = date(row.startDate), endDate = date(row.endDate)
   const registrationDeadline = row.registrationDeadline === null ? null : date(row.registrationDeadline)
   const tags = categories(row.categories)
-  if (Date.parse(endDate) <= Date.parse(startDate) || tags.length === 0 ||
+  if (Date.parse(endDate) <= Date.parse(startDate) ||
       (row.registrationMode === 'AUTOMATIC' && registrationDeadline === null &&
         row.availability !== 'CLOSED')) throw new EventsError('unavailable')
   // Whitelist public properties. onlineUrl and unknown private fields never reach views.
