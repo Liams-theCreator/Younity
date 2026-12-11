@@ -6,6 +6,8 @@ import {
   NotFoundException,
   StreamableFile,
 } from '@nestjs/common';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { NotificationDeliveryService } from '../notifications/notification-delivery.service.js';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -43,7 +45,11 @@ function pair(first: string, second: string) {
 
 @Injectable()
 export class StudentSocialService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+    private readonly delivery: NotificationDeliveryService,
+  ) {}
 
   async requireStudent(id: string) {
     const accessible = await this.prisma.user.findFirst({
@@ -197,10 +203,26 @@ export class StudentSocialService {
     });
     if (!available) throw new NotFoundException('Student not found.');
     try {
-      return await this.prisma.studentFriendship.create({
-        data: { ...pair(sender, recipient), sentById: sender },
-        select: { id: true },
+      const { friendship, notification } = await this.prisma.$transaction(async (tx) => {
+        const friendship = await tx.studentFriendship.create({
+          data: { ...pair(sender, recipient), sentById: sender },
+          select: { id: true },
+        });
+        const requester = await tx.user.findUniqueOrThrow({
+          where: { id: sender },
+          select: { firstName: true, lastName: true },
+        });
+        const name = [requester.firstName, requester.lastName].join(' ').trim();
+        const notification = await this.notifications.create({
+          userId: recipient,
+          type: 'FRIEND_REQUEST',
+          title: 'New friend request',
+          message: `${name} sent you a friend request. Open Friends to respond.`,
+        }, tx);
+        return { friendship, notification };
       });
+      this.delivery.publish([{ userId: recipient, notificationId: notification.id }]);
+      return friendship;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
