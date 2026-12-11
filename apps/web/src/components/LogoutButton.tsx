@@ -6,7 +6,7 @@ import { OrganizerEventHeader } from '../events/EventUi'
 import DiscoveryAccountNav from './DiscoveryAccountNav'
 import styles from '../notifications/NotificationInbox.module.css'
 
-const onboardingRoutes = [
+const routesWithoutHeader = [
   '/login',
   '/register/*',
   '/verify-email',
@@ -15,6 +15,9 @@ const onboardingRoutes = [
   '/organizer/pending',
   '/organizer/status',
   '/organizer/approved',
+  '/terms',
+  '/privacy',
+  '/help',
 ]
 
 export default function LogoutButton({ notifications }: { notifications?: ReactNode }) {
@@ -36,7 +39,7 @@ export default function LogoutButton({ notifications }: { notifications?: ReactN
         notifications={status === 'authenticated' ? notifications : undefined} />
     )
   }
-  if (status !== 'authenticated' || onboardingRoutes.some(route => matchPath(route, pathname))) return null
+  if (status !== 'authenticated' || routesWithoutHeader.some(route => matchPath(route, pathname))) return null
   if (destination === '/organizer/' && (
     organizerDashboardRoute || organizerEventsRoute || pathname === '/organizer/bookings'
   )) return <OrganizerEventHeader notifications={notifications} />
