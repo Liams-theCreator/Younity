@@ -229,7 +229,7 @@ describe('admin account management', () => {
     await client()
       .get('/api/auth/me')
       .set('Cookie', student.cookie)
-      .expect(401);
+      .expect(204);
   });
 
   it('deletes eligible accounts and keeps accounts with linked history', async () => {
@@ -242,7 +242,7 @@ describe('admin account management', () => {
     await client()
       .get('/api/auth/me')
       .set('Cookie', student.cookie)
-      .expect(401);
+      .expect(204);
     const organizer = await account('ORGANIZER');
     await prisma.organization.create({
       data: {

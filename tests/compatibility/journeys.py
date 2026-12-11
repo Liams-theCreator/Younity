@@ -596,11 +596,9 @@ def run(pw, product):
         unexpected = []
         for item in diagnostics:
             current, kind, path, detail = item
-            expected_http = (path == "/api/auth/me" and detail == "401") or (
-                path == "/api/events" and detail == "503" and current.startswith("discovery"))
+            expected_http = path == "/api/events" and detail == "503" and current.startswith("discovery")
             expected_console = kind == "console" and (
-                (path == "/api/auth/me" and "401" in detail) or
-                (path == "/api/events" and "503" in detail and current.startswith("discovery")))
+                path == "/api/events" and "503" in detail and current.startswith("discovery"))
             cancelled_read = kind == "network" and detail in (
                 "GET net::ERR_ABORTED", "GET NS_BINDING_ABORTED") and re.fullmatch(
                 r"/api/(auth/me|categories|notifications(?:/unread-count)?|events(?:/[^/]+(?:/my-booking)?)?|student/(preferences|profile|bookings|social/(avatar|friends|presence))|organizer-applications/draft|organizer-events(?:/[^/]+)?|organizer/bookings|organizer/dashboard|admin/(applications|events|users)(?:/[^/]+(?:/review)?)?|email-verification/recovery-status)", path)
