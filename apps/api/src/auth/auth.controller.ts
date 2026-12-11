@@ -7,6 +7,7 @@ import {
 	Get,
 	Res,
 	UseGuards,
+	UseFilters,
 	HttpCode,
 	HttpStatus,
 	InternalServerErrorException,
@@ -26,6 +27,7 @@ import type { Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { EmailVerificationService } from './email-verification/email-verification.service.js';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { SessionProbeFilter } from './session-probe.filter.js';
 
 @Controller('auth')
 export class AuthController {
@@ -95,6 +97,8 @@ export class AuthController {
 
 	@Get('me')
 	@Header('Cache-Control', 'no-store')
+	@ApiResponse({ status: 204, description: 'No valid session.' })
+	@UseFilters(SessionProbeFilter)
 	@UseGuards(JwtAuthGuard)
 	async me(@CurrentUser() user: AuthenticatedUser) {
 		const profile = {

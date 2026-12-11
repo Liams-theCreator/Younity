@@ -114,7 +114,7 @@ describe('registration and email verification with PostgreSQL', () => {
     expect(registration).toContain('HttpOnly');
     expect(registration).toContain('Secure');
     const registrationCookie = registration!.split(';', 1)[0]!;
-    await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', registrationCookie).expect(401);
+    await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', registrationCookie).expect(204);
     expect(await prisma.organizationApplication.count({ where: { submittedById: created.body.id } })).toBe(0);
 
     const token = lastCode();
@@ -321,7 +321,7 @@ describe('registration and email verification with PostgreSQL', () => {
       fake[2] = 'a'.repeat(43);
       await request(app.getHttpServer()).post(`/api/email-verification/${path}`).send({ recoveryToken: fake.join('.') }).expect(401);
     }
-    await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', `access_token=${user.verificationRecoveryToken}`).expect(401);
+    await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', `access_token=${user.verificationRecoveryToken}`).expect(204);
     await request(app.getHttpServer()).post('/api/auth/resend-verification').set('X-Forwarded-For', '192.0.2.32').send({ email: credentials.email, userId: user.id }).expect(400);
     const after = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(after.email).toBe(before.email);

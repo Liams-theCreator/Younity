@@ -29,7 +29,7 @@ export async function getSession(
       cache: 'no-store',
     })
 
-    if (response.status === 401) return null
+    if (response.status === 204 || response.status === 401) return null
 
     if (response.status === 403) {
       throw await forbiddenLoginError(response)

@@ -74,6 +74,7 @@ describe('AUTH-05 session contract', () => {
   )
 
   it.each([
+    [204, null],
     [401, null],
     [403, 'ACCOUNT_UNAVAILABLE'],
     [404, 'SERVICE_UNAVAILABLE'],

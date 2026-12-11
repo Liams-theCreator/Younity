@@ -35,16 +35,18 @@ function UsersList() {
       </header>
       {state?.accountDeleted === true && <p className={styles.notice} role="status">Account deleted.</p>}
       <section className={styles.queue} aria-label="Accounts">
-        <form className={`${styles.toolbar} ${userStyles.searchForm}`} onSubmit={event => {
+        <form className={styles.toolbar} onSubmit={event => {
           event.preventDefault()
           const value = new FormData(event.currentTarget).get('q')
           setParams({ q: typeof value === 'string' ? value.trim() : '' })
         }}>
-          <label className={userStyles.search}>
-            Search by name or email
-            <input key={query} name="q" type="search" maxLength={120} defaultValue={query} />
-          </label>
-          <button type="submit">Search</button>
+          <div className={userStyles.search}>
+            <label htmlFor="admin-user-search">Search by name or email</label>
+            <div className={userStyles.searchControls}>
+              <input key={query} id="admin-user-search" name="q" type="search" maxLength={120} defaultValue={query} />
+              <button type="submit">Search</button>
+            </div>
+          </div>
         </form>
         {resource.status === 'loading' && <p className={userStyles.state} role="status">Loading accounts…</p>}
         {resource.status === 'error' && (

@@ -201,7 +201,7 @@ export function AccountFields({
 export function PolicyAcceptance({
   checked,
   error,
-  policies,
+  policies = { terms: '/terms', privacy: '/privacy' },
   onChange,
 }: {
   checked: boolean
@@ -225,27 +225,15 @@ export function PolicyAcceptance({
         />
         <span>
           I accept the{' '}
-          {policies ? (
-            <>
-              <a href={policies.terms} target="_blank" rel="noopener noreferrer">
-                Terms
-              </a>{' '}
-              and{' '}
-              <a href={policies.privacy} target="_blank" rel="noopener noreferrer">
-                Privacy Policy
-              </a>{' '}
-              (open in new tabs)
-            </>
-          ) : (
-            <><a href="#terms">Terms</a> and <a href="#privacy">Privacy Policy</a></>
-          )}
+          <a href={policies.terms} target="_blank" rel="noopener noreferrer">Terms</a>{' '}
+          and{' '}
+          <a href={policies.privacy} target="_blank" rel="noopener noreferrer">Privacy Policy</a>{' '}
+          (open in new tabs)
           .
         </span>
       </label>
       <p className="helper" id="policy-note">
-        {policies
-          ? 'Read both documents before accepting.'
-          : 'Policy links are preview placeholders; full documents are not available yet.'}
+        Read both documents before accepting.
       </p>
       {error && (
         <p className="field-error" id="policy-error">
