@@ -12,10 +12,57 @@ const snapshot: OrganizerDashboard = {
   metrics: { activeEvents: 0, confirmedBookings: 0, capacityUtilization: null, draftCount: 0 },
   upcomingEvents: [], drafts: [], recentBookings: [],
 }
+// The installed jsdom does not implement native modal dialogs.
+if (!HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  HTMLDialogElement.prototype.close = function () { this.open = false }
+}
+
 function mount(service: EventServices) {
   return render(<MemoryRouter><OrganizerDashboardPage service={service} /></MemoryRouter>)
 }
 describe('organizer dashboard', () => {
+  it('loads, generates, and revokes keys without showing the secret again on reopen', async () => {
+    const existing = { id: 'existing-key', createdAt: '2026-11-26T11:00:00Z', revokedAt: null }
+    const issued = { id: 'new-key', createdAt: '2026-11-27T11:00:00Z', revokedAt: null }
+    const secret = 'one-time-secret'
+    let keys: Array<{ id: string; createdAt: string; revokedAt: string | null }> = [existing]
+    request.mockImplementation(async (input, options) => {
+      if (input === '/api/organizer-api-keys' && options?.method === 'POST') {
+        keys = [issued, ...keys]
+        return Response.json({ id: issued.id, secret }, { status: 201 })
+      }
+      if (input === '/api/organizer-api-keys/new-key' && options?.method === 'DELETE') {
+        keys = [{ ...issued, revokedAt: '2026-11-28T11:00:00Z' }, existing]
+        return new Response(null, { status: 204 })
+      }
+      if (input === '/api/organizer-api-keys' && !options?.method) return Response.json({ keys })
+      throw new Error(`Unexpected request: ${String(input)}`)
+    })
+
+    const user = userEvent.setup()
+    mount({ dashboard: vi.fn().mockResolvedValue(snapshot) })
+    const open = () => user.click(screen.getByRole('button', { name: 'API access' }))
+    const list = () => within(screen.getByRole('list', { name: 'Existing keys' }))
+    const newKey = () => list().findByRole('button', { name: /new-key/ })
+    await open()
+    expect(await list().findByRole('button', { name: /existing/ })).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Generate API key' }))
+    expect(await newKey()).toBeVisible()
+    expect(screen.getByText(secret)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Close API access' }))
+
+    await open()
+    const revoke = await newKey()
+    expect(screen.queryByText(secret)).not.toBeInTheDocument()
+    const row = within(revoke.closest('li')!)
+    await user.click(revoke)
+    await user.click(row.getByRole('button', { name: 'Confirm revoke' }))
+    expect(await row.findByText('Revoked')).toBeVisible()
+    expect(list().getByText('Active')).toBeVisible()
+  })
+
   it('renders real zero metrics, empty sections, and working navigation', async () => {
     mount({ dashboard: vi.fn().mockResolvedValue(snapshot) })
     expect(await screen.findByTitle('Campus club')).toBeVisible()
