@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # S2-03 Organizer applications
 
 The organizer draft and submission endpoints use the signed-in organizer’s session cookie. The backend derives ownership from the session. The frontend does not send an owner ID.

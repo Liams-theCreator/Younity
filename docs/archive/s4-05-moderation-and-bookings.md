@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # S4-05 · Admin event moderation and student bookings
 
 The admin moderation handoff described below is complete. The production adapter reads `GET /api/admin/events` and `GET /api/admin/events/:id` through the protected session. After confirmation, it posts the trimmed reason to `/api/admin/events/:id/removal`. The page shows the returned removal and organizer email outcome. A conflict or uncertain write triggers a fresh detail read before another submission.

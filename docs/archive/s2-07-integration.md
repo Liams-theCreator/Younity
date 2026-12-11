@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # S2-07 — API contracts and integration handoff
 
 Owner: Smail

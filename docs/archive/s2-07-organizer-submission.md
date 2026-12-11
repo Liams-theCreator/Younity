@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # Organizer submission frontend handoff
 
 Base: Smail's feature/s2-07-onboarding at c1813bc.

@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # AUTH-04 implementation and acceptance handoff
 
 Reviewed on 28 October 2026. This records current evidence, not Trello approval.
@@ -86,5 +88,5 @@ Set `JWT_SECRET` to the isolated stack's secret to include expired-token checks.
 Set `AUTH_TEST_DATABASE_URL` only to its dedicated localhost `_test` database to
 include controlled approval/suspension fixtures.
 
-See the [email setup guide](email-verification-fix.md) for current configuration,
+See the [email setup guide](../email-verification-fix.md) for current configuration,
 live inbox checks, and API database tests.

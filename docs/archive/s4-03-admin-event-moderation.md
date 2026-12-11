@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # S4-03 · Admin event moderation and organizer email
 
 ## Contract for the S4-05 frontend

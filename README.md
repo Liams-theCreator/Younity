@@ -1,153 +1,141 @@
-*This project has been created as part of the 42 curriculum by imellali, asyani, aaferyad, oait-h-m and sboukiou*
+*This project has been created as part of the 42 curriculum by imellali, asyani, aaferyad, oait-h-m and sboukiou.*
 
-# :camel: Younity
+# Younity
 
-***Younity is a web platform connecting Moroccan university students with campus events and opportunities.***
-***Students will be able to discover hackathons, conferences, workshops, and networking events, while organizers will have tools to publish and manage their events.***
-***Built with React, Tailwind CSS, NestJS, Prisma, and PostgreSQL.***
+## Description
 
-## Current implementation
+Younity connects Moroccan university students with campus events. Visitors discover events, students reserve places and download tickets, organizers publish events and check in guests, and administrators review organizations and moderate events.
 
-- Student and organizer registration is connected to the API and PostgreSQL. Inputs are validated, emails are normalized, duplicate emails are rejected, and passwords are hashed with Argon2id. Registration does not issue a session. The frontend sends new accounts to email verification; users sign in after verifying their email.
-- Students can register immediately or add optional academic preferences and multiple interests. Organizer registration creates a pending user and organization. Selected proof documents remain local previews; file uploads are not implemented.
-- Login, session lookup, and logout use a JWT in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie. The frontend restores sessions through `/api/auth/me` and routes users according to their role, account status, and organization verification status. Suspended accounts and unverified email addresses are blocked by the backend.
-- Protected student and organizer dashboard pages exist, but event discovery and management are still placeholders. Pending, rejected, and needs-changes organizer status screens use the session's organization status.
-- Students and organizers verify their email with a single-use, six-digit code that expires after ten minutes. Younity supports Gmail and Resend SMTP.
-- Active, email-verified students can load and update saved preferences at `/student/preferences`. The API requires at least two distinct interests when updating. Registration also accepts optional preferences during account creation.
-- Admin review and organizer activation are not implemented on `main`. Organizer registration creates a pending organization, but does not yet create an organization application record. There is no admin UI.
-- Approved organizers can create, retrieve, and edit event drafts through the API, publish a completed form, or publish an existing draft. See the [API contract](apps/api/README.md#organizer-event-drafts-and-publishing). The public discovery API lists and filters published events and serves their public details. See the [discovery API contract](apps/api/README.md#public-event-discovery-s3-05). The discovery UI, event registration, notifications, and follow workflows are not implemented on this branch.
+## Instructions
 
-## Project structure
+Install Git, Docker Engine, Docker Compose 2.32 or newer, and OpenSSL. Docker must be running. The local stack uses ports 8443, 8080 and 5432. Host-side development uses Node 22.23.2 from .nvmrc.
 
-| Path | Purpose |
-| --- | --- |
-| `apps/web` | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, and frontend tests |
-| `apps/api` | NestJS API, authentication, registration, email verification, student preferences, and tests |
-| `apps/api/prisma` | Prisma 7 schema, committed PostgreSQL migrations, and category seed |
-| `infra/caddy` | Local HTTPS reverse proxy; preserves the API's `/api` prefix |
-| `tests` | Startup-script tests and a separate HTTPS authentication journey script |
-| `.github/workflows/ci.yml` | Application checks, database checks, and Docker/HTTPS startup smoke test |
-| `docs` | Requirements, database decisions, and implementation/acceptance records; some records contain historical behavior |
-
-## :wrench: Build and run
-
-### :page_with_curl: Requirements
-
-- **Git**
-- **Docker Engine**
-- **Docker Compose 2.32 or newer**
-- **OpenSSL** (for automatic first-run credentials)
-
-### :pencil: Setup
-
-```bash
-    git clone git@github.com:Liams-theCreator/Younity.git
+    git clone https://github.com/Liams-theCreator/Younity.git
     cd Younity
-```
+    ./run.sh
 
-`./run.sh` creates a private `.env` with a generated database password and JWT secret if it does not exist. Existing values are preserved; a missing `JWT_SECRET` entry is generated and appended. OpenSSL is also required for that upgrade step. To configure credentials yourself, copy `.env.example` to `.env` and use matching credentials in `POSTGRES_PASSWORD` and `API_DATABASE_URL`, with `db` as the database hostname. URL-encode special characters in the URL credentials. Replace the JWT placeholder with a secret generated using `openssl rand -hex 48`. `JWT_TTL_SECONDS` defaults to 1800 seconds (30 minutes).
+The first run creates a private .env with generated database, JWT, verification-code and monitoring secrets. The API applies migrations and seeds categories. Configure SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and MAIL_FROM in .env to receive registration codes. Set CORS_ORIGINS=https://localhost:8443,http://localhost:5173 and retain FRONTEND_ORIGIN=https://localhost:8443. Restart with ./run.sh after editing configuration. The SMTP guide explains Gmail App Passwords and Resend setup. [Email configuration](docs/email-verification-fix.md)
 
-Compose currently publishes HTTPS on port **8443**, HTTP on **8080**, and PostgreSQL on **127.0.0.1:5432**. Set `CORS_ORIGINS=https://localhost:8443,http://localhost:5173` in `.env` to include the published browser origin; the committed template still lists the default HTTPS port. Keep `FRONTEND_ORIGIN=https://localhost:8443` so links in event emails use the browser address. The API is only exposed through the reverse proxy. Use the HTTPS URL directly: Caddy's automatic HTTP redirect does not account for the host's port mapping.
+Open https://localhost:8443/events. Trust the exported local certificate before testing sessions, uploads and camera access. On Ubuntu/Debian:
 
-Configure registration delivery using the [email setup and inbox test guide](docs/email-verification-fix.md).
+    sudo install -m 0644 .local/certs/root.crt /usr/local/share/ca-certificates/younity-caddy.crt
+    sudo update-ca-certificates
 
-Build and start all services:
+Restart the browser and import the certificate into its certificate store if required. Use HTTPS for browser and external API requests. Caddy forwards traffic to the internal services.
 
-```bash
-./run.sh
-```
-
-`./run.sh` starts services detached and returns your shell prompt once they are
-ready. `-d` / `--detach` remain supported. View logs with `docker compose logs -f`
-and stop services with `docker compose stop`.
-Use `./run.sh --watch` for foreground source watching, or `./run.sh --help` for options.
-
-### Local HTTPS certificate
-
-The API applies committed database migrations and seeds the category catalog before starting. The script waits for the API, frontend, and database, exports Caddy’s public root certificate to `.local/certs/root.crt`, then returns your shell prompt. On the first run, trust that certificate in another terminal (Ubuntu/Debian):
-
-```bash
-sudo install -m 0644 \
-  .local/certs/root.crt \
-  /usr/local/share/ca-certificates/younity-caddy.crt
-
-sudo update-ca-certificates
-```
-
-Restart your browser. If it uses its own certificate store, import the certificate there too.
-
-### :mag_right: Access
-
-- Frontend/sign in: https://localhost:8443/login
-- Backend: https://localhost:8443/api/
-- Health: https://localhost:8443/api/health
-- Swagger: https://localhost:8443/api/docs
-- OpenAPI JSON: https://localhost:8443/api/docs-json
-
-The current startup script prints URLs without `:8443`; use the addresses above for the committed Compose configuration. `/` and `/register` redirect to `/login`.
-
-### Application routes and API
-
-| Frontend route | Purpose |
+| Command | Purpose |
 | --- | --- |
-| `/login` | Sign in and links to both registration forms |
-| `/register/student` | Student account and optional preferences |
-| `/register/organizer` | Organizer account and organization details |
-| `/verify-email` | Enter a code or request a new one |
-| `/student/preferences` | Protected page to load and save student preferences |
-| `/student/dashboard` | Protected student workspace placeholder |
-| `/organizer/dashboard` | Protected workspace for active, approved organizers |
-| `/organizer/pending` | Protected pending-verification status |
-| `/organizer/status` | Protected rejected/needs-changes status |
+| ./run.sh | Build and start in the background |
+| ./run.sh --watch | Start with source watching |
+| docker compose logs -f | Follow service logs |
+| docker compose stop | Stop services and retain data |
+| ./run.sh --down | Stop and remove containers, retaining volumes |
+| ./run.sh --monitoring | Start the application and monitoring stack |
+| ./clean --keep-data | Clean generated local artifacts while preserving persistent data |
+| ./clean | Reset local data, certificates, containers and generated artifacts |
 
-The API provides `POST /api/auth/register/student`, `POST /api/auth/register/organizer`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, `GET /api/student/preferences`, and `PATCH /api/student/preferences`. Email verification uses `POST /api/email-verification/verify-email`, `POST /api/email-verification/recovery-status`, `POST /api/email-verification/retry`, and `POST /api/auth/resend-verification`. Role-check endpoints are also present under `/api/auth`. No admin accounts are seeded and the frontend has no admin destination. Logout clears the browser cookie; there is no server-side JWT revocation mechanism.
+A full cleanup deletes the local database and certificates. Review ./clean --help before running it. Existing database volumes require their original credentials.
 
-Source changes update automatically with `./run.sh --watch`. Stop that mode with
-`Ctrl+C`. Docker volumes preserve the database and certificates.
+See the [usage guide](docs/usage.md) for demo accounts and complete workflows, the [development guide](docs/development.md) for tests, and the [monitoring guide](docs/monitoring.md) for dashboards and alerts.
 
-### Cleanup
+## Team Information
 
-Run `./clean` to remove Younity's containers, service images, networks, and volumes,
-including **all local database data and HTTPS certificates**. It also removes host
-dependencies (`node_modules`), builds, coverage, generated Prisma Client, and
-TypeScript build caches. Source files and `.env` are preserved. Stop any running
-foreground `run.sh` session before cleaning.
+All five members contributed development work. The table records responsibilities supported by merged pull requests. Product Owner ownership was confirmed by Smail. The team must confirm the named Project Manager and Technical Lead before evaluation.
 
-Use `./clean --keep-data` to preserve database/certificate volumes and the exported
-certificate. Add `--docker-cache` to also prune unused Docker build cache across
-all projects. Unrelated containers, images, networks, and volumes are preserved;
-Docker may retain shared service images used by other containers.
+| Member | Role and responsibilities |
+| --- | --- |
+| Ismail Mellali (imellali, GitHub Liams-theCreator) | Product Owner and developer. Onboarding and discovery integration, student bookings/admin moderation UI, analytics verification, accessibility and browser audits, registration polish |
+| Abdellah (asyani, GitHub Abdellahsyani) | Developer. Registration and verification APIs, SMTP, event publishing, public API keys, monitoring and live integration |
+| Aadel Aferyad (aaferyad, GitHub AadelAferyad) | Developer. Organizer drafts/submission, reservations and cancellation, ticket PDFs and check-in |
+| Oussama Ait H'mad (oait-h-m) | Developer. Registration UI, organizer workspace, admin review and user management, uploads, student profiles/friends and UI refinement |
+| Said Boukioud (sboukiou) | Developer. Authentication foundation, application decisions, discovery, event moderation, lifecycle notifications and WebSocket delivery |
 
-Restart with `./run.sh` or `./run.sh -d`. After a full cleanup, install the newly
-exported HTTPS certificate again. For host-side development, run `npm ci` in each
-app and `npm run prisma:generate` in `apps/api` to restore local dependencies.
+## Project Management
 
-### Troubleshooting
+The team used Trello backlog/sprint cards and GitHub issues for task ownership and acceptance criteria, feature branches and pull requests for integration, and Discord for coordination. API contracts and cross-role acceptance tests supported frontend/backend integration. Historical handoffs retain decisions and ownership. Meeting frequency and final coordination-role assignments require team confirmation. [Historical records](docs/archive/README.md)
 
-- Docker must be running and accessible to your user. Ports 8080, 8443, 5432, 8025, and 1025 must be free.
-- If a Docker build reports `ENOSPC`, inspect available disk space and `docker system df`. Unused build cache can be cleared with `docker builder prune`; this does not delete database volumes. Development images use slim Node bases and discard npm download caches.
-- Inspect service output with `docker compose logs -f`. If startup fails, inspect logs and run `docker compose stop` before retrying.
-- Changing `.env` does not change the password in an existing PostgreSQL volume. Keep the original credentials or update the database password explicitly.
-- Startup rejects a missing or placeholder JWT secret. The script adds a missing entry but does not replace an existing placeholder. Configure `JWT_SECRET` before restarting.
-- Trusting the local certificate is a one-time system/browser step and may require administrator privileges. The script exports it but does not modify your trust store.
-- This Compose configuration is for development. Production builds can be checked with `npm run build` in each app; production hosting is not configured.
+## Technical Stack
 
-## Development checks
+| Layer | Choice and purpose |
+| --- | --- |
+| Frontend | React 19, TypeScript, React Router and Vite for typed components and routed role-based screens |
+| Styling | Tailwind CSS 4, CSS modules and shared components for responsive UI |
+| API | NestJS with validation DTOs, role guards and Swagger for structured services and documented endpoints |
+| Database | PostgreSQL 17 for relational integrity, transactions and concurrent booking locks |
+| ORM | Prisma 7 for typed queries and versioned migrations |
+| Authentication | Argon2id passwords and JWT sessions in Secure, HttpOnly cookies |
+| Real time | Socket.IO user rooms and notification refresh/reconnect handling |
+| Tickets | Pango/Cairo PDF rendering and QR decoding in the organizer camera flow |
+| Runtime | Docker Compose and Caddy HTTPS |
+| Operations | Prometheus, Grafana and Alertmanager |
+| Tests | Vitest, Testing Library, PostgreSQL integration tests and browser automation |
 
-Select Node **22.23.2**, pinned in `.nvmrc`, for host-side commands. Install dependencies separately in each app; the root package is not a workspace runner. In `apps/api`, run `npm ci`, `npm run prisma:generate`, `npm run lint`, `npm test`, and `npm run build`. In `apps/web`, run `npm ci`, `npm run lint`, `npm test`, and `npm run build`.
+## Database Schema
 
-For host-side API development, configure `apps/api/.env` from its template, including `DATABASE_URL` with host `127.0.0.1`, a generated `JWT_SECRET`, and `FRONTEND_ORIGIN`. Configure SMTP in the backend environment as described in the [email setup and inbox test guide](docs/email-verification-fix.md). Vite proxies `/api` to `http://127.0.0.1:3000` by default (`API_PROXY_TARGET` overrides it). Use the Compose HTTPS stack for browser authentication with secure cookies.
+The Prisma schema and committed migrations define the database. IDs use UUIDs, dates use timestamps, lifecycle states use enums, and relations enforce ownership. Users own organizations and student profiles. Organizations have applications and events. Events link to categories and registrations. A registration joins a student and event and can have one attendance record. Notifications belong to users. Additional tables store avatars, friendships, proof documents, image metadata and API keys. [Schema](apps/api/prisma/schema.prisma) · [Database background](docs/database-foundation.md)
 
-Database tests require a separate database, `DATABASE_URL` and `TEST_DATABASE_URL` pointing to that isolated database, , JWT configuration, and `FRONTEND_ORIGIN`; see [API setup](apps/api/README.md) for database commands. Run migrations and seeds with `npm run db:setup`, then `npm run test:e2e` in `apps/api`. Startup-script tests run with `python3 -m unittest discover -s tests -v`. GitHub Actions is configured to check both applications, database migrations/seeds and schema drift, and clean Docker/HTTPS startup; this describes configured checks, not a claim that the current revision passes them.
+| Relation | Cardinality and purpose |
+| --- | --- |
+| User → StudentProfile | One optional profile per user |
+| User → Organization → Event | Organizer ownership and event publication |
+| Organization → OrganizationApplication | Submission and review history |
+| User + Event → EventRegistration | Student reservation and status |
+| EventRegistration → Attendance | At most one check-in per booking |
+| Event + Category → EventCategory | Many-to-many event classification |
+| User → Notification | Recipient-owned persistent inbox |
+| User + User → StudentFriendship | Unique student pair, requester and acceptance timestamp |
 
-`tests/auth-journeys.mjs` is a separate live HTTPS verification script, outside the CI workflow. It creates accounts and changes database fixtures; use an isolated test stack and inspect its required environment before running it.
+## Features List
 
-The application schema and committed migrations in `apps/api/prisma` are the current database reference. They include multi-interest student profiles and registration verification codes. The seed adds ten categories without creating user accounts. See [database foundation](docs/database-foundation.md) for the original SQL mapping decisions and [registration acceptance notes](docs/auth-04-acceptance.md) for historical verification records. Older app READMEs and handoff notes may describe behavior superseded by the current code.
+| Feature | Implemented behavior | Contributors |
+| --- | --- | --- |
+| Accounts and onboarding | Registration, emailed verification codes, sign-in, role-based routing, preferences and organizer review | All five members |
+| Discovery | Public event list/details, filters, ordering and pagination | Said, Smail |
+| Organizer workspace | Drafts, publishing, event controls, guest list and activity metrics | Abdellah, Oussama, Smail |
+| Reservations and admission | Capacity/deadline checks, cancellation, PDF tickets, online joining, QR check-in and saved attendance | Aadel, Abdellah, Oussama, Smail |
+| Administration | Organization decisions, proof review, event removal and user/role management | Said, Oussama, Smail, Abdellah |
+| Student social features | Profiles, avatars, friend requests, acceptance and presence | Oussama |
+| Notifications | Persistent inbox, read/unseen state, lifecycle delivery and real-time refresh | Said |
+| File management | Event covers and organizer proof upload, replacement and deletion | Oussama |
+| Public API | Five organizer-draft operations with API keys, rate limits and Swagger | Abdellah |
+| Monitoring | Metrics, dashboards, database monitoring and email alerts | Abdellah |
 
-## AI assistance
+## Modules
 
-Codex assisted with development setup fixes, the SQL-to-Prisma translation, migration/seed setup, API configuration, CI, tests, and documentation. The team should review the documented diagram assumptions and understand the generated implementation before evaluation.
+The subject requires at least 14 points. Major modules are worth 2 and minor modules 1. The implemented candidate modules total 19 points, subject to complete demonstration and evaluator acceptance. The evaluation guide maps each requirement to code, owners, demonstrations and remaining evidence. Accessibility is tracked separately because its audit contains an unresolved conformance limitation. [Subject mapping](docs/evaluation.md) · [Subject v21.2](docs/resources/ft-transcendence-v21.2.pdf)
 
-## Local monitoring
+| Candidate module | Points | Contributors |
+| --- | --- | --- |
+| Frontend and backend frameworks | 2 | All |
+| Real-time WebSocket features | 2 | Said |
+| API-key protected public API | 2 | Abdellah |
+| ORM | 1 | All backend contributors |
+| Lifecycle notification system | 1 | Said, integration contributors |
+| Reusable design system | 1 | Oussama, Smail, Said |
+| Advanced search | 1 | Said, Smail |
+| File upload and management | 1 | Oussama |
+| Two additional browsers | 1 | Smail |
+| Standard user management | 2 | Oussama, authentication contributors |
+| Advanced permissions | 2 | Oussama, authorization contributors |
+| User activity analytics | 1 | Oussama, Smail |
+| Prometheus and Grafana monitoring | 2 | Abdellah |
+| **Candidate total** | **19** | |
 
-See [the monitoring guide](docs/monitoring.md) for the Prometheus and Grafana stack and the Resend outage demo.
+## Individual Contributions
+
+- **Smail** connected student preferences and onboarding, integrated discovery and booking/admin interfaces, verified organizer metrics against live bookings, and audited accessibility and three-browser workflows. Integration tests addressed divergent API/UI contracts.
+- **Abdellah** implemented registration/verification and event publishing, connected live bookings and moderation, added public draft API keys and monitoring, and migrated mail delivery to SMTP providers. Public API tests cover authorization, quota and publication races.
+- **Aadel** implemented organizer submission and reservation persistence, cancellation, ticket generation and admission. Event row locks, unique attendance records and transaction tests address concurrent bookings and repeated scans.
+- **Oussama** implemented registration, organizer and admin interfaces, student social features, file management and shared UI improvements. Validation, upload authorization, integration tests and responsive controls support those flows.
+- **Said** established authentication and runtime foundations, organizer review decisions, discovery and moderation services, notifications and real-time delivery. Decision revision checks, ownership checks and per-user socket rooms protect concurrent and private operations.
+
+These summaries follow merged pull-request authorship and handoff records. Each member should review their attribution before the defense. [Merged pull requests](https://github.com/Liams-theCreator/Younity/pulls?q=is%3Apr+is%3Amerged)
+
+## Resources
+
+- [React documentation](https://react.dev/learn), [NestJS documentation](https://docs.nestjs.com/), [Prisma documentation](https://www.prisma.io/docs) and [PostgreSQL documentation](https://www.postgresql.org/docs/17/) explain the application stack.
+- [Docker Compose](https://docs.docker.com/compose/), [Caddy](https://caddyserver.com/docs/), [Socket.IO](https://socket.io/docs/v4/), [Prometheus](https://prometheus.io/docs/) and [Grafana](https://grafana.com/docs/) cover runtime, delivery and monitoring.
+- [WCAG 2.1](https://www.w3.org/TR/WCAG21/) and the [subject](docs/resources/ft-transcendence-v21.2.pdf) define the accessibility and evaluation requirements.
+- Codex assisted with environment setup, schema/migration translation, API/frontend integration, test debugging, accessibility/browser audits, UI refinement and documentation. Team members reviewed and manually tested generated changes and remain responsible for explaining the implementation.
+
+The [evaluation guide](docs/evaluation.md) records remaining requirements, including real Terms/Privacy pages and final role confirmation.

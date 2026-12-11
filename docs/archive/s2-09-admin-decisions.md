@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # S2-09 admin decisions: frontend and integration handoff
 
 Branch: `feat/admin-panel`. PR: https://github.com/Liams-theCreator/Younity/pull/16.
@@ -6,7 +8,7 @@ Branch: `feat/admin-panel`. PR: https://github.com/Liams-theCreator/Younity/pull
 
 Implemented and tested: atomic decisions and approval consistency; revision-aware decision gate; active, email-verified admin authorization; decision audit history; durable email outbox; shared MailService delivery; scheduled queue processing; input validation; isolated PostgreSQL rollback/concurrency/migration tests. The CI web failure was an asynchronous assertion race in EmailVerificationPage.test.tsx: the test now waits for the final status text rather than merely finding the status element that already shows a loading message.
 
-The shared mail service is now present after merging main. S2-09 extends it with `sendDecisionEmail`; no second SMTP transport/service was introduced. A polling worker is wired and ready; it is disabled by default to avoid sending existing queued emails during development/review. Set `ADMIN_DECISION_EMAIL_ENABLED=true` only in an environment authorized for delivery. It uses the shared [Resend SMTP settings](email-verification-fix.md). Compose passes the flag through from the root environment. No real messages were sent during verification.
+The shared mail service is now present after merging main. S2-09 extends it with `sendDecisionEmail`; no second SMTP transport/service was introduced. A polling worker is wired and ready; it is disabled by default to avoid sending existing queued emails during development/review. Set `ADMIN_DECISION_EMAIL_ENABLED=true` only in an environment authorized for delivery. It uses the shared [Resend SMTP settings](../email-verification-fix.md). Compose passes the flag through from the root environment. No real messages were sent during verification.
 
 Remaining external dependencies:
 

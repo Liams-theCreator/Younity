@@ -27,7 +27,7 @@ A complete saved draft is created through PATCH without creating an application.
   `POST /api/organizer-applications/submit`. Initial revision is 1. A changes
   request allows private PATCH edits; resubmission publishes them atomically,
   keeps the application ID, increments revision and preserves decision history.
-- S2-06's [read contract](s2-06-admin-read-api.md) is unchanged: bounded page/limit,
+- S2-06's [read contract](archive/s2-06-admin-read-api.md) is unchanged: bounded page/limit,
   four status filters and explicitly selected safe summary/detail fields. The
   queue uses 20 rows; search, counts and CSV apply to the current page.
 - Decisions use S2-09's `GET /api/admin/applications/:id/review`: content, revision

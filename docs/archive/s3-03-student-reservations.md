@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # S3-03 student reservations and organizer participants
 
 Owner Aadel · Reviewer Said · Branch `feat/student-reservations`
@@ -221,7 +223,7 @@ organizer and a local verified ACTIVE student with two distinct interests.
 Set `ORGANIZER_LOGIN_JSON` and `STUDENT_LOGIN_JSON` to paths of private local
 files containing each account's email and password. Set `EVENT_PUBLISH_JSON` to
 a payload for an AUTOMATIC event with a future registration deadline and a
-seeded category ID. See the [API setup and publication examples](../apps/api/README.md).
+seeded category ID. See the [API setup and publication examples](../../apps/api/README.md).
 
 ```sh
 BASE=https://localhost:8443/api
