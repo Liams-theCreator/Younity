@@ -6,7 +6,7 @@ Reference: [ft_transcendence v21.2](resources/ft-transcendence-v21.2.pdf), chapt
 
 | Requirement | Project evidence / remaining action |
 | --- | --- |
-| Team roles and individual contributions | Root README records five developers and the Product Owner. Confirm named Project Manager/Scrum Master and Technical Lead, meeting frequency and contribution attribution. |
+| Team roles and individual contributions | Root README records all five developers: Smail is Product Owner, Abdellah is Project Manager and Said is Technical Lead. Confirm meeting frequency and contribution attribution. |
 | Frontend, backend and database | apps/web, apps/api and PostgreSQL with committed Prisma migrations. |
 | Container startup in one command | ./run.sh; verify on a fresh machine with configured SMTP and trusted local HTTPS. |
 | Secure authentication and validation | API guards, DTO validation, password hashing, secure session cookies and client validation. Demonstrate negative cases. |

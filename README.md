@@ -40,19 +40,19 @@ See the [usage guide](docs/usage.md) for demo accounts and complete workflows, t
 
 ## Team Information
 
-All five members contributed development work. The table records responsibilities supported by merged pull requests. Product Owner ownership was confirmed by Smail. The team must confirm the named Project Manager and Technical Lead before evaluation.
+All five members contributed development work. The table records responsibilities supported by merged pull requests. Smail confirmed the team roles: Abdellah is Project Manager, Smail is Product Owner, and Said is Technical Lead.
 
 | Member | Role and responsibilities |
 | --- | --- |
 | Ismail Mellali (imellali, GitHub Liams-theCreator) | Product Owner and developer. Onboarding and discovery integration, student bookings/admin moderation UI, analytics verification, accessibility and browser audits, registration polish |
-| Abdellah (asyani, GitHub Abdellahsyani) | Developer. Registration and verification APIs, SMTP, event publishing, public API keys, monitoring and live integration |
+| Abdellah (asyani, GitHub Abdellahsyani) | Project Manager and developer. Registration and verification APIs, SMTP, event publishing, public API keys, monitoring and live integration |
 | Aadel Aferyad (aaferyad, GitHub AadelAferyad) | Developer. Organizer drafts/submission, reservations and cancellation, ticket PDFs and check-in |
 | Oussama Ait H'mad (oait-h-m) | Developer. Registration UI, organizer workspace, admin review and user management, uploads, student profiles/friends and UI refinement |
-| Said Boukioud (sboukiou) | Developer. Authentication foundation, application decisions, discovery, event moderation, lifecycle notifications and WebSocket delivery |
+| Said Boukioud (sboukiou) | Technical Lead and developer. Authentication foundation, application decisions, discovery, event moderation, lifecycle notifications and WebSocket delivery |
 
 ## Project Management
 
-The team used Trello backlog/sprint cards and GitHub issues for task ownership and acceptance criteria, feature branches and pull requests for integration, and Discord for coordination. API contracts and cross-role acceptance tests supported frontend/backend integration. Historical handoffs retain decisions and ownership. Meeting frequency and final coordination-role assignments require team confirmation. [Historical records](docs/archive/README.md)
+The team used Trello backlog/sprint cards and GitHub issues for task ownership and acceptance criteria, feature branches and pull requests for integration, and Discord for coordination. API contracts and cross-role acceptance tests supported frontend/backend integration. Historical handoffs retain decisions and ownership. Meeting frequency requires team confirmation. [Historical records](docs/archive/README.md)
 
 ## Technical Stack
 
@@ -138,4 +138,4 @@ These summaries follow merged pull-request authorship and handoff records. Each 
 - [WCAG 2.1](https://www.w3.org/TR/WCAG21/) and the [subject](docs/resources/ft-transcendence-v21.2.pdf) define the accessibility and evaluation requirements.
 - Codex assisted with environment setup, schema/migration translation, API/frontend integration, test debugging, accessibility/browser audits, UI refinement and documentation. Team members reviewed and manually tested generated changes and remain responsible for explaining the implementation.
 
-The [evaluation guide](docs/evaluation.md) records remaining requirements, including real Terms/Privacy pages and final role confirmation.
+The [evaluation guide](docs/evaluation.md) records remaining requirements, including real Terms/Privacy pages and remaining verification gaps.
