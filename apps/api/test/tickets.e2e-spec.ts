@@ -380,11 +380,16 @@ describe('Tickets with PostgreSQL and real JWT guards', () => {
       registrationDeadline: new Date(Date.now() + 1_800_000),
     });
     await scan(event.id, token).expect(200);
+    const original = await attendance(booking.id);
     await cancel(event.id).expect(409);
     await request(app.getHttpServer())
       .get(`/api/events/${event.id}/my-booking`)
       .set('Cookie', student.cookie)
       .expect(200, { booking: { id: booking.id, status: 'CONFIRMED', checkedIn: true } });
+    await scan(event.id, token)
+      .expect(200)
+      .expect(({ body }) => expect(body.result).toBe('ALREADY_CHECKED_IN'));
+    expect(await attendance(booking.id)).toEqual(original);
   });
 
   it.each(['cancellation', 'removal'] as const)(
@@ -420,24 +425,14 @@ describe('Tickets with PostgreSQL and real JWT guards', () => {
     },
   );
 
-  it.each(['cancellation', 'removal'] as const)(
-    'rejects an already-used ticket after %s',
-    async (mutation) => {
-      const { event, booking, token } = await fixture({
-        registrationDeadline: new Date(Date.now() + 1_800_000),
-      });
-      await scan(event.id, token).expect(200);
-      const original = await attendance(booking.id);
-      if (mutation === 'cancellation') await cancel(event.id).expect(200);
-      else await markRemoved(event.id);
-      await scan(event.id, token)
-        .expect(409)
-        .expect(({ body }) => {
-          expect(body.code).toBe(
-            mutation === 'cancellation' ? 'BOOKING_CANCELLED' : 'EVENT_REMOVED',
-          );
-        });
-      expect(await attendance(booking.id)).toEqual(original);
-    },
-  );
+  it('rejects an already-used ticket after event removal', async () => {
+    const { event, booking, token } = await fixture();
+    await scan(event.id, token).expect(200);
+    const original = await attendance(booking.id);
+    await markRemoved(event.id);
+    await scan(event.id, token)
+      .expect(409)
+      .expect(({ body }) => expect(body.code).toBe('EVENT_REMOVED'));
+    expect(await attendance(booking.id)).toEqual(original);
+  });
 });
