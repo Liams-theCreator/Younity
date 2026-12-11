@@ -58,8 +58,9 @@ async function signIn(email) {
 }
 
 assert.equal((await send('/api/health')).status, 200);
-assert.equal((await send('/api/auth/me')).status, 401);
-check('HTTPS health and anonymous-session rejection');
+assert.equal((await send('/api/auth/me')).status, 204);
+assert.equal((await send('/api/student/bookings')).status, 401);
+check('HTTPS health, anonymous session check and protected-route rejection');
 const home = await send('/');
 assert.equal(home.status, 200);
 assert.match(home.text, /<title>Younity<\/title>/);
@@ -143,14 +144,16 @@ if (process.env.JWT_SECRET) {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const payload = Buffer.from(JSON.stringify({ sub: studentSession.data.id, iat: now - 120, exp: now - 60 })).toString('base64url');
   const signature = createHmac('sha256', process.env.JWT_SECRET).update(`${header}.${payload}`).digest('base64url');
-  assert.equal((await send('/api/auth/me', { cookie: `access_token=${header}.${payload}.${signature}` })).status, 401);
+  const cookie = `access_token=${header}.${payload}.${signature}`;
+  assert.equal((await send('/api/auth/me', { cookie })).status, 204);
+  assert.equal((await send('/api/student/bookings', { cookie })).status, 401);
   check('expired session rejected by the real JWT strategy');
 }
 for (const cookie of [studentCookie, organizerCookie]) {
   const logout = await send('/api/auth/logout', { method: 'POST', cookie });
   assert.equal(logout.status, 204);
   assert.ok(logout.headers['set-cookie']?.some((value) => value.startsWith('access_token=;')), 'logout clears the browser cookie');
-  assert.equal((await send('/api/auth/me')).status, 401);
+  assert.equal((await send('/api/auth/me')).status, 204);
 }
-check('logout clears browser session cookies and anonymous requests are rejected');
+check('logout clears browser session cookies and session checks return no content');
 console.log('HTTPS registration/authentication smoke checks passed. This is an HTTP test, not a browser layout/console audit.');
