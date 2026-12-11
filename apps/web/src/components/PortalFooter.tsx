@@ -37,9 +37,9 @@ export default function PortalFooter({ description, home = '/events', children }
             <div className={styles.column}>
               <h2>Resources</h2>
               <ul className={styles.resources}>
-                <li><button type="button">Help Center</button></li>
-                <li><button type="button">Privacy</button></li>
-                <li><button type="button">Terms</button></li>
+                <li><Link to="/help">Help Center</Link></li>
+                <li><Link to="/privacy">Privacy</Link></li>
+                <li><Link to="/terms">Terms</Link></li>
               </ul>
             </div>
           </div>

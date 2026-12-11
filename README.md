@@ -138,4 +138,4 @@ These summaries follow merged pull-request authorship and handoff records. Each 
 - [WCAG 2.1](https://www.w3.org/TR/WCAG21/) and the [subject](docs/resources/ft-transcendence-v21.2.pdf) define the accessibility and evaluation requirements.
 - Codex assisted with environment setup, schema/migration translation, API/frontend integration, test debugging, accessibility/browser audits, UI refinement and documentation. Team members reviewed and manually tested generated changes and remain responsible for explaining the implementation.
 
-The [evaluation guide](docs/evaluation.md) records remaining requirements, including real Terms/Privacy pages and remaining verification gaps.
+The [evaluation guide](docs/evaluation.md) records remaining requirements, including remaining accessibility and verification gaps.
