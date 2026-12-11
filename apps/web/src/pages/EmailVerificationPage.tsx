@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, type FormEvent, type ReactNode
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
 import { apiRequest } from '../api/client'
 import { AuthContext } from '../auth/AuthContext'
-import { maskEmail, rememberVerification, resolveVerification, VERIFICATION_TTL_MINUTES, type VerificationContext } from '../auth/emailVerification'
+import { maskEmail, rememberVerification, resolveVerification, RESEND_COOLDOWN_MS, VERIFICATION_TTL_MINUTES, type VerificationContext } from '../auth/emailVerification'
 import ReferenceIcon from '../components/ReferenceIcon'
 import styles from './EmailVerificationPage.module.css'
 
@@ -48,6 +48,27 @@ function VerificationForm({ initialEmail, registration }: { initialEmail: string
   const [busy, setBusy] = useState<'verify' | 'resend' | null>(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const [deadline, setDeadline] = useState(registration?.resendAvailableAt ?? 0)
+  const [now, setNow] = useState(Date.now)
+  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000))
+  const coolingDown = seconds > 0
+
+  useEffect(() => {
+    if (!coolingDown) return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [coolingDown])
+
+  function startCooldown(deliveryFailed = registration?.deliveryFailed ?? false) {
+    const start = Date.now()
+    const resendAvailableAt = start + RESEND_COOLDOWN_MS
+    setNow(start)
+    setDeadline(resendAvailableAt)
+    if (registration && registration.email === email) {
+      rememberVerification({ ...registration, deliveryFailed, resendAvailableAt })
+    }
+  }
+
   const emailInput = useRef<HTMLInputElement>(null)
   const request = useRef<AbortController | null>(null)
   useEffect(() => () => request.current?.abort(), [])
@@ -83,6 +104,7 @@ function VerificationForm({ initialEmail, registration }: { initialEmail: string
   }, [recoveryToken, refreshSession])
 
   async function submit(action: 'verify' | 'resend') {
+    if (action === 'resend' && coolingDown) return
     if (request.current || verified || emailInput.current?.reportValidity() === false) return
     const controller = new AbortController()
     request.current = controller
@@ -121,7 +143,11 @@ function VerificationForm({ initialEmail, registration }: { initialEmail: string
             ...options, body: JSON.stringify({ email: address }),
           })
         }
-        if (response.status === 429) throw new Error('Please wait one minute between code requests.')
+        if (controller.signal.aborted) return
+        if (response.status === 429) {
+          startCooldown()
+          throw new Error('Please wait one minute between code requests.')
+        }
         if (!response.ok) throw new Error('We could not complete your request. Please try again.')
         const result = await response.json()
         if (controller.signal.aborted) return
@@ -134,12 +160,9 @@ function VerificationForm({ initialEmail, registration }: { initialEmail: string
           setUnavailable(true)
           return
         }
+        startCooldown(result.deliveryFailed === true)
         setDeliveryFailed(result.deliveryFailed === true)
         if (result.deliveryFailed !== true) {
-          if (registration?.recoveryToken && result.expiresAt) {
-            const expiry = Date.parse(result.expiresAt)
-            if (Number.isFinite(expiry)) rememberVerification({ ...registration, deliveryFailed: false, resendAvailableAt: expiry })
-          }
           setCode('')
           setNotice('If this address belongs to an account awaiting verification, check your inbox and spam folder.')
         }
@@ -176,8 +199,8 @@ function VerificationForm({ initialEmail, registration }: { initialEmail: string
         {error && <p className={styles.error} role="alert">{error}</p>}
         {notice && <p className={styles.notice} role="status">{notice}</p>}
         <button className={styles.primary} disabled={busy !== null} type="submit">{busy === 'verify' ? 'Verifying…' : 'Verify email'}</button>
-        <button className={styles.signIn} disabled={busy !== null} type="button" onClick={() => { void submit('resend') }}>
-          {busy === 'resend' ? 'Sending…' : 'Resend code'}
+        <button className={styles.signIn} disabled={busy !== null || coolingDown} type="button" onClick={() => { void submit('resend') }}>
+          {busy === 'resend' ? 'Sending…' : coolingDown ? `Resend code in ${seconds}s` : 'Resend code'}
         </button>
       </form>
     </>}

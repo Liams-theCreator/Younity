@@ -337,7 +337,7 @@ describe("verification integration with shared authentication", () => {
       recoveryToken,
       flowId: expect.any(String),
       deliveryFailed: false,
-      resendAvailableAt: Date.parse(expiresAt),
+      resendAvailableAt: expect.any(Number),
     });
   });
 });
