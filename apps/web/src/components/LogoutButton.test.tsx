@@ -136,6 +136,9 @@ describe('account navigation after merging organizer and discovery pages', () =>
     '/register/student',
     '/register/organizer',
     '/verify-email',
+    '/terms',
+    '/privacy',
+    '/help/',
     '/student/preferences/',
     '/organizer/application',
   ])('hides notifications on %s even when a session exists', path => {
