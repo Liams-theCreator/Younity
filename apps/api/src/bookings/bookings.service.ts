@@ -85,12 +85,15 @@ export class BookingsService {
             studentId: user.id,
             status: { in: ['CONFIRMED', 'CANCELLED'] },
           },
-          select: bookingSelect,
+          select: { ...bookingSelect, attendance: { select: { id: true } } },
         },
       },
     });
     if (!event) throw new NotFoundException('Event not found');
-    return { booking: event.registrations[0] ?? null };
+    const [registration] = event.registrations;
+    if (!registration) return { booking: null };
+    const { attendance, ...booking } = registration;
+    return { booking: { ...booking, ...(attendance && { checkedIn: true }) } };
   }
 
   async getJoinLink(user: AuthenticatedUser, eventId: string) {
@@ -159,10 +162,14 @@ export class BookingsService {
           const where = { studentId_eventId: { studentId: user.id, eventId } };
           const existing = await tx.eventRegistration.findUnique({
             where,
-            select: bookingSelect,
+            select: { ...bookingSelect, attendance: { select: { id: true } } },
           });
           if (action === 'cancel') {
             if (!existing) throw new NotFoundException('Booking not found');
+
+            if (existing.attendance) {
+              throw new ConflictException('Checked-in bookings cannot be cancelled');
+            }
 
             if (existing.status !== 'CONFIRMED') {
               throw new ConflictException(

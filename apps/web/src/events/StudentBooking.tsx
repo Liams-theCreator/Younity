@@ -111,7 +111,7 @@ function BookingPanel({ event, onEventRefresh, request }: Props & { request: typ
 
   const closed = event.availability === 'CLOSED' || deadline <= now
   const canReserve = status.state === 'ready' && (status.booking === null || status.booking.status === 'CANCELLED') && event.availability === 'OPEN' && !closed
-  const canCancel = status.state === 'ready' && status.booking?.status === 'CONFIRMED' && !closed
+  const canCancel = status.state === 'ready' && status.booking?.status === 'CONFIRMED' && !status.booking.checkedIn && !closed
 
   async function mutate(method: BookingMethod) {
     if (active.current || eventError || !(method === 'POST' ? canReserve : canCancel)) return

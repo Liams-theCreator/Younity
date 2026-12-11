@@ -375,6 +375,18 @@ describe('Tickets with PostgreSQL and real JWT guards', () => {
     ]);
   });
 
+  it('keeps a checked-in reservation confirmed when the student tries to cancel', async () => {
+    const { event, booking, token } = await fixture({
+      registrationDeadline: new Date(Date.now() + 1_800_000),
+    });
+    await scan(event.id, token).expect(200);
+    await cancel(event.id).expect(409);
+    await request(app.getHttpServer())
+      .get(`/api/events/${event.id}/my-booking`)
+      .set('Cookie', student.cookie)
+      .expect(200, { booking: { id: booking.id, status: 'CONFIRMED', checkedIn: true } });
+  });
+
   it.each(['cancellation', 'removal'] as const)(
     'revalidates eligibility during and after %s',
     async (mutation) => {
@@ -383,13 +395,20 @@ describe('Tickets with PostgreSQL and real JWT guards', () => {
       });
       const change = () =>
         mutation === 'cancellation'
-          ? cancel(event.id).expect(200)
+          ? cancel(event.id)
           : markRemoved(event.id);
-      const [first] = await Promise.all([scan(event.id, token), change()]);
+      const [first, changed] = await Promise.all([scan(event.id, token), change()]);
       expect([200, 409]).toContain(first.status);
       expect(await attendance(booking.id)).toHaveLength(
         first.status === 200 ? 1 : 0,
       );
+      if (mutation === 'cancellation') {
+        expect(changed?.status).toBe(first.status === 200 ? 409 : 200);
+        if (first.status === 200) {
+          await scan(event.id, token).expect(200);
+          return;
+        }
+      }
       const code =
         mutation === 'cancellation' ? 'BOOKING_CANCELLED' : 'EVENT_REMOVED';
       await scan(event.id, token)
