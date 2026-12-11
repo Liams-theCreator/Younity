@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # S3-09 — real organizer booking integration
 
 Owner: Oussama. Frontend reviewer: Smail. Backend owner: Aadel; reviewer: Said.

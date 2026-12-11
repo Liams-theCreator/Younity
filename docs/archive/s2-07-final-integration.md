@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # S2-07 final onboarding integration
 
 This handoff supersedes the earlier S2-07 proposal documents for this integration.

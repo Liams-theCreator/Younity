@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # S3-07: event discovery integration
 
 Status: the public discovery API and current booking reads are integrated with the event frontend.

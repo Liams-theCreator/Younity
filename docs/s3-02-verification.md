@@ -124,11 +124,11 @@ Evidence:
 - [Browser assertions](evidence/s3-02/browser.txt)
 - [Full event request/response capture and database assertions](evidence/s3-02/browser.json) — only disposable form data; no password, cookie or JWT
 - [Independent psql query output](evidence/s3-02/database.txt)
-- [Desktop form screenshot](../.local/s3-02/browser/desktop-form.png)
-- [Mobile saved draft screenshot](../.local/s3-02/browser/mobile-saved-draft.png)
-- [Mobile publication screenshot](../.local/s3-02/browser/mobile-published.png)
-- [Mobile failed save screenshot](../.local/s3-02/browser/mobile-failed-save.png)
-- [Mobile failed publish screenshot](../.local/s3-02/browser/mobile-failed-publish.png)
+- Desktop form screenshot — local generated artifact: `../.local/s3-02/browser/desktop-form.png` (not committed)
+- Mobile saved draft screenshot — local generated artifact: `../.local/s3-02/browser/mobile-saved-draft.png` (not committed)
+- Mobile publication screenshot — local generated artifact: `../.local/s3-02/browser/mobile-published.png` (not committed)
+- Mobile failed save screenshot — local generated artifact: `../.local/s3-02/browser/mobile-failed-save.png` (not committed)
+- Mobile failed publish screenshot — local generated artifact: `../.local/s3-02/browser/mobile-failed-publish.png` (not committed)
 
 Screenshots and full automated logs are local ignored artifacts under
 `.local/s3-02/`; compact browser/database evidence is in `docs/evidence/s3-02/`.

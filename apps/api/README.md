@@ -1,8 +1,11 @@
 # Younity API
 
 NestJS, TypeScript ES modules, Prisma 7, and PostgreSQL. The API includes
-authentication, email verification, student preferences and administrator
-application reads. See the sections below for contracts and integration status.
+authentication, verification, profiles, events, reservations, tickets/check-in,
+organization review, moderation, notifications and real-time delivery. See the
+[usage guide](../../docs/usage.md), [development checks](../../docs/development.md)
+and contracts below. Historical test counts are retained in the
+[API handoff archive](../../docs/archive/api-handoffs.md).
 
 ## External scripts for organizer event drafts
 
@@ -184,39 +187,6 @@ clearing, no writes on validation failure, external registration, concurrent
 changes, and rejection of a different approved organizer. It does not exercise
 the S3-09 browser adapter or S3-05 discovery.
 
-Historical verification and broader follow-up audit on 2026-11-25 (Node 22.23.2,
-disposable PostgreSQL 17 and local Mailpit):
-
-- `npm run db:setup`: all seven committed migrations applied; ten categories seeded.
-- `npm test -- organizer-events`: 90 tests passed across controller/service suites.
-- `npm test`: all 257 API unit/controller tests passed across 19 files.
-- `npm run test:e2e`: all 162 database/HTTP tests passed across 11 files, with
-  `EMAIL_VERIFICATION_SMTP_TEST=1`, SMTP directed to the disposable local Mailpit
-  catcher, and no skipped tests. The follow-up used `younity_s301_audit_test`.
-  No email was delivered externally.
-- Organizer event database coverage now has 26 cases. It includes category-only
-  PATCH invalidating stale edits/publication, simultaneous edit/edit,
-  edit/publish and publish/publish against the same snapshot (one success and
-  one 409), transaction rollback when PostgreSQL rejects category persistence,
-  and denial of an existing JWT after approval revocation or suspension. Test
-  read hooks coordinate races; guards and database operations remain real.
-- `npm run lint`, `npm run build` (including Prisma generation), and
-  `git diff --check`: passed. No schema migration was needed.
-- `npm run prisma:validate`, `npm run db:status`, and the CI Prisma migration
-  diff command: passed; migrations are current and no schema drift was detected.
-
-No S3-01 functional failures were found in this audit; production code required
-no further changes. Expected failed-email fixtures log errors. The full database
-suite also emits an existing non-failing `pg` deprecation warning traced to
-`@prisma/adapter-pg` transaction queries; dependency compatibility with a future
-`pg` major version remains a separate maintenance item. Disposable test containers
-and their database volume were removed after verification.
-
-Hosted CI, S3-09 browser integration and S3-05 discovery were not run for this
-change. Before Aadel's review, confirm the
-category catalog source and S3-09 adapter mapping/validation described above;
-student visibility remains dependent on S3-05 integration.
-
 ## Admin application reads (S2-06)
 
 `GET /api/admin/applications` and `GET /api/admin/applications/:id` require an
@@ -225,21 +195,19 @@ ACTIVE, email-verified ADMIN session cookie. The list accepts `page` (default 1)
 contain explicit review fields, use `Cache-Control: no-store`, and are documented
 in Swagger. Unknown/ineligible detail IDs return 404; malformed inputs return 400.
 
-See [S2-06 contract and acceptance](../../docs/s2-06-admin-read-api.md) for JSON
-examples, eligibility, pagination and verification. The current schema treats
-application rows as submitted and organization-only records as drafts. The final
-S2-03 lifecycle storage handoff and Aadel's contract approval remain pending;
-do not treat the existing timestamp default as a future draft-state rule.
-These endpoints do not implement S2-09 decision writes.
+See [S2-06 contract and acceptance](../../docs/archive/s2-06-admin-read-api.md) for JSON
+examples and historical verification. Current controllers and Swagger define the
+released contract; administrator review now includes decision actions and proof
+access. See the [admin integration guide](../../docs/admin-review-integration.md).
 
 ## Full development stack
 
 From the repository root, run `./run.sh`. It creates local configuration when absent, builds the containers, applies committed migrations, seeds the category catalog, waits for readiness, and returns your shell prompt with services running detached. Use `./run.sh --watch` for foreground source watching. The root README describes local certificate trust.
 
-- API root: https://localhost/api/
-- Database health: https://localhost/api/health
-- Swagger UI: https://localhost/api/docs
-- OpenAPI JSON: https://localhost/api/docs-json
+- API root: https://localhost:8443/api/
+- Database health: https://localhost:8443/api/health
+- Swagger UI: https://localhost:8443/api/docs
+- OpenAPI JSON: https://localhost:8443/api/docs-json
 
 Caddy preserves `/api`; Nest owns the prefix. Compose does not publish the API's internal port 3000.
 
