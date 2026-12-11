@@ -12,7 +12,7 @@ Reference: [ft_transcendence v21.2](resources/ft-transcendence-v21.2.pdf), chapt
 | Secure authentication and validation | API guards, DTO validation, password hashing, secure session cookies and client validation. Demonstrate negative cases. |
 | Multi-user behavior and persistence | Booking concurrency, authorization and database integration suites. Demonstrate distinct role sessions. |
 | Responsive, accessible, working browser UI | Browser and accessibility reports record scope and limitations. Repeat critical workflows on the final release. |
-| Meaningful accessible Terms and Privacy pages | **Outstanding:** registration currently falls back to #terms and #privacy placeholders. Real documents and reachable pages are required; documentation cannot resolve this code/content gap. |
+| Meaningful accessible Terms and Privacy pages | Public /terms and /privacy pages describe the current service; registration and shared footer links open these pages. Review content alongside deployment-specific practices before release. |
 | Required English README | Sections now cover setup, roles, management, stack, schema, features, modules, contributions, resources and AI usage. Team confirmation remains necessary. |
 | Secret handling and HTTPS | .env template, ignored local secrets and Caddy HTTPS. Verify deployment configuration separately. |
 
