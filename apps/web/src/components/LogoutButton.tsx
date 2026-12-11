@@ -28,6 +28,8 @@ export default function LogoutButton({ notifications }: { notifications?: ReactN
   const organizerDashboardRoute = useMatch('/organizer/')
   const organizerEventsRoute = useMatch('/organizer/events/*')
 
+  if (['/terms', '/privacy', '/help'].some(route => matchPath(route, pathname))) return null
+
   if (eventsRoute) {
     return (
       <DiscoveryAccountNav key={pathname} destination={destination}
