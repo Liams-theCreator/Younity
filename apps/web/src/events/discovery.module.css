@@ -241,7 +241,7 @@
 }
 
 .sort select {
-  width: clamp(140px, 48vw, 292px);
+  width: clamp(140px, 48vw, 260px);
   height: 48px;
   flex-shrink: 0;
   padding: 4px 8px;
