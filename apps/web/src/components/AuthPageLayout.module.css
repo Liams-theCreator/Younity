@@ -55,22 +55,6 @@
   letter-spacing: -.025em;
 }
 
-.mark {
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 1px solid rgb(255 255 255 / 30%);
-  border-radius: .75rem;
-  background: rgb(255 255 255 / 13%);
-}
-
-.authHero .mark {
-  background: white;
-  color: var(--link);
-  box-shadow: 0 .1875rem .75rem rgb(4 15 36 / 25%);
-}
-
 .organizerStatus .hero {
   gap: clamp(1.5rem, 4.5vw, 3rem);
   padding: clamp(1.5rem, 5vw, 4rem);
@@ -86,17 +70,6 @@
 
 .organizerStatus .brand {
   font-size: 1.5rem;
-}
-
-.organizerStatus .mark {
-  width: 3rem;
-  height: 3rem;
-  background: white;
-  box-shadow: 0 .25rem .75rem rgb(10 20 42 / 18%);
-}
-
-.brandDot {
-  color: #aee5fd;
 }
 
 .heroCopy {

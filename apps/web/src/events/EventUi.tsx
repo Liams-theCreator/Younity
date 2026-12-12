@@ -1,3 +1,4 @@
+import YounityLogo from '../components/YounityLogo'
 import { useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth'
@@ -23,7 +24,7 @@ export function OrganizerEventHeader({ notifications }: { notifications?: ReactN
     <>
       <header className={styles.mobileBar}>
         <Link className={styles.brand} to="/organizer/events">
-          <EventIcon name="hub" />Younity
+          <YounityLogo />
         </Link>
         <div className={styles.mobileActions}>
           <button type="button" aria-label="Open organizer navigation" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
@@ -37,9 +38,8 @@ export function OrganizerEventHeader({ notifications }: { notifications?: ReactN
         <div className={styles.drawerBody}>
           <div className={styles.drawerHeading}>
             <div className={styles.drawerIdentity}>
-              <span className={styles.drawerMark}><EventIcon name="hub" /></span>
               <div>
-                <strong>Younity</strong>
+                <YounityLogo />
                 <span className={styles.drawerWorkspace}>Organizer workspace</span>
               </div>
             </div>
@@ -75,8 +75,7 @@ export function OrganizerEventHeader({ notifications }: { notifications?: ReactN
       <nav className={styles.navInner} aria-label="Organizer workspace">
         <div className={styles.desktopBrandRow}>
           <Link className={styles.brand} to="/organizer/events">
-            <EventIcon name="hub" />
-            <span className={styles.brandText}>Younity</span>
+            <YounityLogo wordmarkClassName={styles.brandText} />
           </Link>
           <button
             className={styles.sidebarToggle}
