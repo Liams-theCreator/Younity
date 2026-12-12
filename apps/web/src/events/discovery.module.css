@@ -232,13 +232,18 @@
 .clearFilters { text-decoration: underline; text-underline-offset: 3px; }
 .sort {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  margin-block: 0;
+  font-size: inherit;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin-inline-start: auto;
 }
 
 .sort select {
+  width: auto;
+  height: 40px;
+  flex-shrink: 0;
   min-height: 36px;
   padding: 4px 8px;
   border: 1px solid var(--border);
