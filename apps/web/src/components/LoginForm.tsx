@@ -116,6 +116,7 @@ export default function LoginForm({
           >
             Password
           </label>
+          <Link className={styles.forgot} to="/forgot-password">Forgot password?</Link>
         </div>
 
         <div className={styles.passwordField}>
