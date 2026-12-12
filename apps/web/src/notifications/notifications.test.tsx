@@ -149,7 +149,7 @@ describe("Notification inbox", () => {
     await openInbox();
     expect(socket.connect).toHaveBeenCalledTimes(1);
 
-    const live = { ...fixture, id: "notification-2", title: "Live update" };
+    const live = { ...fixture, id: "notification-2", type: "FRIEND_REQUEST" as const, title: "New friend request", message: "Alice sent you a friend request. Open Friends to respond." };
     items = [live, ...items];
     act(() => socket.handlers.get("notification.created")?.());
     expect(await screen.findByText(live.title)).toBeInTheDocument();

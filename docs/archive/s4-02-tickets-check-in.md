@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # S4-02 · Ticket downloads and organizer check-in
 
 ## Ready-to-send update for Said
@@ -79,7 +81,7 @@ A valid repeat returns HTTP 200 with `result: "ALREADY_CHECKED_IN"` and the same
 
 ## Schema and removal writer
 
-The additive [migration](../apps/api/prisma/migrations/20261130000000_add_ticket_attendance/migration.sql) adds `events.removed_at TIMESTAMPTZ(6) NULL`, a new `attendances` table, and a unique index on `booking_id`. The required UUID foreign keys reference `event_registrations.id` and `users.id` with NO ACTION. Prisma reverse relations are `EventRegistration.attendance` and `User.recordedAttendances`. The event is reached through the booking. Raw inserts supply a Node-generated UUID explicitly and use the database’s `CURRENT_TIMESTAMP` default for `checked_in_at`. That timestamp is the PostgreSQL transaction timestamp. The separate check-in eligibility clock is sampled after locking.
+The additive [migration](../../apps/api/prisma/migrations/20261130000000_add_ticket_attendance/migration.sql) adds `events.removed_at TIMESTAMPTZ(6) NULL`, a new `attendances` table, and a unique index on `booking_id`. The required UUID foreign keys reference `event_registrations.id` and `users.id` with NO ACTION. Prisma reverse relations are `EventRegistration.attendance` and `User.recordedAttendances`. The event is reached through the booking. Raw inserts supply a Node-generated UUID explicitly and use the database’s `CURRENT_TIMESTAMP` default for `checked_in_at`. That timestamp is the PostgreSQL transaction timestamp. The separate check-in eligibility clock is sampled after locking.
 
 Said’s moderation writer must do the following in one transaction.
 

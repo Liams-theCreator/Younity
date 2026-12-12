@@ -1,7 +1,8 @@
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import https from 'node:https';
 import { readFileSync } from 'node:fs';
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 
 const base = new URL(process.env.AUTH_TEST_BASE_URL ?? 'https://localhost:8443');
@@ -9,29 +10,17 @@ assert.equal(base.protocol, 'https:');
 assert.equal(base.hostname, 'localhost', 'Run against an isolated localhost test stack');
 const ca = readFileSync(process.env.AUTH_TEST_CA_FILE);
 const password = 'Verify-auth04-password-2026!';
-const mailpit = new URL(process.env.AUTH_TEST_MAILPIT_URL ?? 'http://localhost:8025');
-assert.ok(['localhost', '127.0.0.1'].includes(mailpit.hostname), 'Use local Mailpit for verification emails');
+const testMail = process.env.VERIFICATION_TEST_MAIL_DIR;
+assert.ok(testMail, 'Use the isolated verification mail fixture');
 
 async function verifyEmail(email) {
   const denied = await send('/api/auth/login', { method: 'POST', body: { email, password } });
   assert.equal(denied.status, 403);
   assert.equal(denied.data.code, 'EMAIL_NOT_VERIFIED');
-  const search = new URL('/api/v1/search', mailpit);
-  search.searchParams.set('query', `to:${email}`);
-  const inboxResponse = await fetch(search, { signal: AbortSignal.timeout(5000) });
-  assert.ok(inboxResponse.ok, 'Mailpit search succeeds');
-  const inbox = await inboxResponse.json();
-  const message = inbox.messages?.find((item) => item.Subject === 'Verify your Younity email');
-  assert.ok(message, 'verification email arrives in local Mailpit');
-  const messageResponse = await fetch(new URL(`/api/v1/message/${message.ID}`, mailpit), { signal: AbortSignal.timeout(5000) });
-  assert.ok(messageResponse.ok, 'Mailpit message is readable');
-  const fullMessage = await messageResponse.json();
-  assert.match(fullMessage.Text, /expires in 10 minutes/);
-  const link = new URL(fullMessage.Text.match(/https?:\/\/\S+\/verify-email\?token=[a-f0-9]{64}/)?.[0]);
-  assert.equal(link.origin, base.origin, 'email points to the browser origin');
-  const token = link.searchParams.get('token');
-  assert.equal((await send('/api/email-verification/verify-email', { method: 'POST', body: { token } })).status, 200);
-  assert.equal((await send('/api/email-verification/verify-email', { method: 'POST', body: { token } })).status, 400);
+  const code = readFileSync(join(testMail, createHash('sha256').update(email).digest('hex')), 'utf8');
+  assert.match(code, /^[0-9]{6}$/);
+  assert.equal((await send('/api/email-verification/verify-email', { method: 'POST', body: { email, code } })).status, 200);
+  assert.equal((await send('/api/email-verification/verify-email', { method: 'POST', body: { email, code } })).status, 400);
 }
 
 function send(path, { method = 'GET', body, cookie } = {}) {
@@ -69,8 +58,9 @@ async function signIn(email) {
 }
 
 assert.equal((await send('/api/health')).status, 200);
-assert.equal((await send('/api/auth/me')).status, 401);
-check('HTTPS health and anonymous-session rejection');
+assert.equal((await send('/api/auth/me')).status, 204);
+assert.equal((await send('/api/student/bookings')).status, 401);
+check('HTTPS health, anonymous session check and protected-route rejection');
 const home = await send('/');
 assert.equal(home.status, 200);
 assert.match(home.text, /<title>Younity<\/title>/);
@@ -154,14 +144,16 @@ if (process.env.JWT_SECRET) {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const payload = Buffer.from(JSON.stringify({ sub: studentSession.data.id, iat: now - 120, exp: now - 60 })).toString('base64url');
   const signature = createHmac('sha256', process.env.JWT_SECRET).update(`${header}.${payload}`).digest('base64url');
-  assert.equal((await send('/api/auth/me', { cookie: `access_token=${header}.${payload}.${signature}` })).status, 401);
+  const cookie = `access_token=${header}.${payload}.${signature}`;
+  assert.equal((await send('/api/auth/me', { cookie })).status, 204);
+  assert.equal((await send('/api/student/bookings', { cookie })).status, 401);
   check('expired session rejected by the real JWT strategy');
 }
 for (const cookie of [studentCookie, organizerCookie]) {
   const logout = await send('/api/auth/logout', { method: 'POST', cookie });
   assert.equal(logout.status, 204);
   assert.ok(logout.headers['set-cookie']?.some((value) => value.startsWith('access_token=;')), 'logout clears the browser cookie');
-  assert.equal((await send('/api/auth/me')).status, 401);
+  assert.equal((await send('/api/auth/me')).status, 204);
 }
-check('logout clears browser session cookies and anonymous requests are rejected');
+check('logout clears browser session cookies and session checks return no content');
 console.log('HTTPS registration/authentication smoke checks passed. This is an HTTP test, not a browser layout/console audit.');

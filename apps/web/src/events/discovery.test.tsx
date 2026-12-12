@@ -84,6 +84,26 @@ describe('S3-07 proposed discovery contract', () => {
     expect(request.mock.calls.every(([, options]) => !options?.method || options.method === 'GET')).toBe(true)
   })
 
+  it('opens an uncategorized event from a list of published events', async () => {
+    const uncategorized = { ...event, id: 'legacy-event', title: 'Campus welcome', categories: [] }
+    const normal = request.getMockImplementation()!
+    request.mockImplementation((input, options) => {
+      if (String(input).startsWith('/api/events?')) {
+        return Promise.resolve(Response.json(results(1, [event, uncategorized], 2)))
+      }
+      if (input === '/api/events/legacy-event') return Promise.resolve(Response.json({ event: uncategorized }))
+      return normal(input, options)
+    })
+
+    mount()
+    const card = await screen.findByRole('link', { name: `View event: ${uncategorized.title}` })
+    expect(within(card.closest('article')!).queryByRole('list', { name: 'Event categories' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: `View event: ${event.title}` })).toBeVisible()
+    await userEvent.click(card)
+    expect(await screen.findByRole('heading', { name: uncategorized.title })).toBeVisible()
+    expect(screen.queryByText(category.name)).not.toBeInTheDocument()
+  })
+
   it('combines filters, resets pagination, and clears an empty result', async () => {
     mount('/events?page=2')
     await screen.findByRole('link', { name: `View event: ${event.title}` })
@@ -256,7 +276,8 @@ describe('S3-07 response validation', () => {
     { ...event, startDate: 'invalid' },
     { ...event, format: 'UNKNOWN' },
     { ...event, endDate: event.startDate },
-    { ...event, categories: [] },
+    { ...event, categories: null },
+    { ...event, categories: [{ ...category, slug: '' }] },
   ])('rejects invalid event data', async value => {
     request.mockResolvedValue(Response.json({ event: value }))
     await expect(getEvent('event-1', new AbortController().signal)).rejects.toBeInstanceOf(EventsError)

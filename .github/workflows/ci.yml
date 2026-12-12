@@ -112,6 +112,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
       - name: Set up supported Docker Compose
         uses: docker/setup-compose-action@v2
         with:
@@ -122,26 +125,40 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./run.sh --watch > /tmp/younity-startup.log 2>&1 &
-          runner_pid=$!
+          export COMPOSE_FILE=compose.yml:tests/compose.startup.yml
+          export STARTUP_TEST_GID="$(id -g)"
+          fixture_dir="$(mktemp -d)"
+          export VERIFICATION_TEST_MAIL_DIR="$fixture_dir/mail"
+          startup_log="$fixture_dir/startup.log"
+          runner_pid=
           cleanup() {
             startup_status=$?
             trap - EXIT
-            kill -TERM "$runner_pid" 2>/dev/null || true
-            wait "$runner_pid" 2>/dev/null || true
+            if [[ -n "$runner_pid" ]]; then
+              kill -TERM "$runner_pid" 2>/dev/null || true
+              wait "$runner_pid" 2>/dev/null || true
+            fi
             docker compose logs --no-color || true
-            cat /tmp/younity-startup.log
+            cat "$startup_log" || true
             if [[ "$startup_status" != 0 ]]; then
-              details=$(tail -35 /tmp/younity-startup.log)
+              details=$(tail -35 "$startup_log" 2>/dev/null || true)
               details=${details//'%'/'%25'}
               details=${details//$'\r'/'%0D'}
               details=${details//$'\n'/'%0A'}
               echo "::error title=Application startup failed::$details"
             fi
-            docker compose down || true
+            docker compose down --volumes --remove-orphans || true
+            rm -rf -- "$fixture_dir"
             exit "$startup_status"
           }
           trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          mkdir "$VERIFICATION_TEST_MAIL_DIR"
+          # Inherit the runner's group on captures written by the container user.
+          chmod 2770 "$VERIFICATION_TEST_MAIL_DIR"
+          ./run.sh --watch > "$startup_log" 2>&1 &
+          runner_pid=$!
           for attempt in $(seq 1 120); do
             if [[ -f .local/certs/root.crt ]]; then break; fi
             if ! kill -0 "$runner_pid" 2>/dev/null; then exit 1; fi

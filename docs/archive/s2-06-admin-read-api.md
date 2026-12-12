@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # S2-06 — administrator application read API
 
 Owner: Oussama. Reviewer: Aadel.
@@ -9,7 +11,7 @@ Implementation branch: `S2-06_Admin-application-api`, based on published
 The S2-06 implementation adds read-only list/detail endpoints and documents
 their concrete response contract for frontend integration and Aadel's review.
 Said's decision implementation is kept in a separate test checkout, outside
-this branch. See [the integration report](admin-review-integration.md) for the
+this branch. See [the integration report](../admin-review-integration.md) for the
 ownership boundary and integration checks. S2-06 itself adds no decision, submission, schema or migration logic.
 
 GitHub branches were fetched and inspected before implementation:
@@ -164,7 +166,7 @@ S2-06 list/detail routes and DTOs remain unchanged. The decision screen consumes
 `GET /api/admin/applications/:id/review` for content, revision and history in one
 consistent snapshot, and sends that displayed `expectedRevision` with the reason.
 It never combines this flat detail DTO with separately obtained revision data.
-See [the integration report](admin-review-integration.md) for conflict recovery,
+See [the integration report](../admin-review-integration.md) for conflict recovery,
 authorization, tests and remaining submission integration requirements.
 
 ## Verification and remaining acceptance
@@ -203,9 +205,7 @@ Validated on 2026-11-13 using a separate PostgreSQL 17 container and
 
 - API build and type-aware lint: passed.
 - Unit suite: **141 passed**, including 18 query-validation cases.
-- Complete database/HTTP suite: **92 passed, 1 skipped**. The skipped existing
-  email-delivery test requires `EMAIL_VERIFICATION_SMTP_TEST=1` and a test SMTP
-  server; it is unrelated to admin reads.
+- Complete database/HTTP suite: **92 passed, 1 skipped**. The historical SMTP test was skipped in this audit. See the [current email verification guide](../email-verification-fix.md) for test commands.
 - Focused admin HTTP/database suite: **32 passed** using real JWT guards and
   PostgreSQL. Per-case evidence is in `.local/s2-06/admin-http-tests.log`.
 - Prisma validation, migration deployment/seed, migration status and database
@@ -230,5 +230,5 @@ checkout with actual S2-03/S2-09: **133 combined DB/HTTP tests**, including the
 SMTP case is skipped. List/detail DTOs and Swagger remain unchanged. Real
 submissions, private corrections, resubmission revision/history, mobile/keyboard,
 permissions and stale review are verified. See the
-[integration report](admin-review-integration.md) and
-[committed evidence](evidence/s2-05/README.md). No teammate code is merged here.
+[integration report](../admin-review-integration.md) and
+[committed evidence](../evidence/s2-05/README.md). No teammate code is merged here.

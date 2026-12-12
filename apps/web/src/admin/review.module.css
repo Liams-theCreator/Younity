@@ -186,7 +186,6 @@
   .adminPill, .account .avatar { display: none; }
   .account { margin-left: auto; }
   .signOut { margin-left: 0; padding-inline: 9px; font-size: 10px; }
-  .notificationSlot { order: 2; --inbox-panel-left: auto; --inbox-panel-right: 0; }
   .navSections { order: 3; width: 100%; }
   .page { padding: 26px 16px 0; }
   .header { flex-direction: column; align-items: stretch; gap: 18px; margin-bottom: 22px; }
@@ -238,14 +237,13 @@
 
 /* Shared workspace shell. The navigation and the active route are root siblings. */
 :global(#root):has(> [data-admin-navigation]) {
-  --admin-rail: #111f36;
   --admin-accent: #244fca;
   --admin-text: #18263d;
   --admin-muted: #526176;
   --admin-border: #dce4ef;
   --admin-surface: #f4f7fc;
   display: grid;
-  grid-template-columns: 14rem minmax(0, 1fr);
+  grid-template-columns: 15rem minmax(0, 1fr);
   align-items: start;
   min-height: 100svh;
   background: var(--admin-surface);
@@ -255,30 +253,37 @@
   min-width: 0;
   min-height: 100svh;
   border: 0;
-  background: var(--admin-rail);
-  color: #f3f6fc;
+  border-inline-end: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
   backdrop-filter: none;
 }
 
 .navInner {
   display: grid;
-  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   align-items: start;
-  gap: 20px;
+  gap: 14px;
   min-height: 100svh;
-  padding: 28px 16px 18px;
+  padding: 22px 16px 16px;
 }
 
-.notificationSlot { --inbox-panel-left: 0; --inbox-panel-right: auto; }
+.accountTools { display: grid; gap: 12px; min-width: 0; }
+.notificationSlot {
+  --inbox-panel-left: 0;
+  --inbox-panel-right: auto;
+  --inbox-panel-top: auto;
+  --inbox-panel-bottom: calc(100% + 10px);
+}
 
-.brand { color: inherit; padding-inline: 5px; gap: 10px; }
-.brandMark { background: #315cd7; box-shadow: none; }
+.brand { color: inherit; font-size: 20px; }
+.brandMark { width: 36px; height: 36px; background: var(--primary); box-shadow: none; }
 .brandName { display: grid; gap: 3px; }
-.brandName small { color: #bdcce5; font-size: 11px; font-weight: 550; letter-spacing: 0; }
-.navSections { display: grid; gap: 5px; width: 100%; }
-.navSection { gap: 11px; color: #c6d2e6; font-size: 13px; }
-.navSection:hover { background: #1d304e; color: #fff; }
-.navSection[aria-current=page] { background: #264576; color: #fff; }
+.brandName small { color: var(--muted); font-size: 12px; font-weight: 550; letter-spacing: 0; }
+.navSections { display: grid; gap: 4px; width: 100%; }
+.navSection { gap: 12px; min-height: 42px; padding: 8px 10px; border-radius: 10px; color: var(--text); font-size: 14px; font-weight: 550; }
+.navSection:hover { background: var(--panel); }
+.navSection[aria-current=page] { background: #eef2ff; color: var(--link); font-weight: 700; }
 
 .account {
   align-self: end;
@@ -286,13 +291,11 @@
   grid-template-columns: auto minmax(0, 1fr);
   width: 100%;
   margin: 0;
-  padding-top: 14px;
-  border-top: 1px solid #32425c;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 .accountInfo strong { max-width: 100%; }
-.accountInfo > span { color: #bdcce5; }
-.signOut { grid-column: 1 / -1; justify-self: start; margin: 0; border-color: #40516b; background: transparent; color: #f3f6fc; }
-.signOut:hover { background: #253853; border-color: #637493; }
+.signOut { grid-column: 1 / -1; justify-self: start; margin: 0; }
 
 .page {
   --review-muted: var(--admin-muted, #526176);
@@ -334,8 +337,18 @@
 @media (max-width: 850px) {
   :global(#root):has(> [data-admin-navigation]) { display: block; }
   .navbar, .navInner { min-height: auto; }
+  .navbar { border-inline-end: 0; border-bottom: 1px solid var(--border); }
   .navInner { display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px; }
-  .notificationSlot { order: 2; --inbox-panel-left: auto; --inbox-panel-right: 0; }
+  .brand { font-size: 16px; }
+  .accountTools { display: contents; }
+  .notificationSlot {
+    order: 2;
+    margin-inline-start: auto;
+    --inbox-panel-left: auto;
+    --inbox-panel-right: 0;
+    --inbox-panel-top: calc(100% + 10px);
+    --inbox-panel-bottom: auto;
+  }
   .navSections { order: 3; display: flex; flex-wrap: nowrap; overflow-x: auto; }
   .navSection { flex-shrink: 0; padding-inline: 10px; }
   .account { display: flex; width: auto; margin-left: auto; padding: 0; border: 0; }

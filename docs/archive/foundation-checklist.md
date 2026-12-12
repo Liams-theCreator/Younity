@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # Authentication foundation task checklist
 
 Task source: local planning notes (not versioned). Status recorded 2026-10-16.

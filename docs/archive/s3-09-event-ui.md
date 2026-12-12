@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # S3-09 — organizer event and participant screens
 
 Owner: Oussama. Reviewer: Smail. Original branch: `S3-09_Event-creation-participants`.
@@ -295,7 +297,7 @@ Confirmed bookings cover the organizer's events. Utilization is weighted across
 active events with a capacity and automatic registration. It is null when no seats
 can be measured. Recent activity uses the registration updatedAt timestamp and
 current status. Draft and upcoming lists show up to three entries, with five
-recent booking activities. [Reproduce these metrics with PostgreSQL](organizer-activity-analytics.md).
+recent booking activities. [Reproduce these metrics with PostgreSQL](../organizer-activity-analytics.md).
 
 The UI displays real zero/empty states and handles loading, denial, request errors
 and retry. A failed refresh clears previously loaded participant information.

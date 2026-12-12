@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # AUTH-04 implementation and acceptance handoff
 
 Reviewed on 28 October 2026. This records current evidence, not Trello approval.
@@ -60,37 +62,31 @@ npm test
 npm run build
 ```
 
-The live suites create test accounts. Run them only against an isolated local stack:
+The HTTPS smoke script creates test accounts. Use a disposable localhost stack and
+start its compiled API with the Nodemailer preload below. Use the same
+`VERIFICATION_TEST_MAIL_DIR` for the API and the smoke script. The mock writes test
+codes to that private temporary directory. Remove it after the test.
+
+```sh
+export VERIFICATION_TEST_MAIL_DIR="$(mktemp -d)"
+export SMTP_PASSWORD=verification-test-fixture
+export MAIL_FROM=checks@example.test
+# With the isolated database and API settings loaded, start the compiled API.
+(cd apps/api && node --import ../../tests/mock-verification-mail.mjs dist/main.js)
+```
+
+In a second shell, with the disposable HTTPS proxy running:
 
 ```sh
 AUTH_TEST_BASE_URL=https://localhost:8443 \
 AUTH_TEST_CA_FILE=.local/certs/root.crt \
+VERIFICATION_TEST_MAIL_DIR=/path/to/the/same/private/test/directory \
 node tests/auth-journeys.mjs
 ```
 
-Set `JWT_SECRET` to the isolated stack's secret to include expired-token checks. Set `AUTH_TEST_DATABASE_URL` only to its dedicated localhost `_test` database to include controlled approval/suspension fixtures. Neither value is printed by the test script.
+Set `JWT_SECRET` to the isolated stack's secret to include expired-token checks.
+Set `AUTH_TEST_DATABASE_URL` only to its dedicated localhost `_test` database to
+include controlled approval/suspension fixtures.
 
-From `apps/web`, opt in to real UI/API tests:
-
-```sh
-AUTH_TEST_BASE_URL=https://localhost:8443 \
-AUTH_TEST_CA_FILE=../../.local/certs/root.crt \
-npx vitest run src/registration/live.test.tsx
-```
-
-API database tests require `TEST_DATABASE_URL` for a dedicated migrated `_test` database, plus JWT settings. CI config supplies these for its isolated PostgreSQL service.
-
-## Remaining manual signoff
-
-1. Review the production UI at desktop, 390px and 320px widths; verify no horizontal overflow, clipped controls, unreadable review values or overlapping notices.
-2. Use keyboard-only navigation, check focus and field errors and confirm labels/error announcements.
-3. Open DevTools Console and Network. Complete both real journeys; confirm no unexpected errors, one registration POST per final submission, and no duplicate POST during loading.
-4. Confirm the assigned reviewer accepts the login-based account choice and single-page organizer workflow, then update the card and request review. No Trello state or PR approval was changed by this work.
-
-Real document upload and real Terms/Privacy destinations require supplied backend/product contracts; the UI continues to disclose their current limitations. They must not be presented as implemented upload or approved policy documents.
-
-## Navigation revision
-
-The owner requested removal of the organizer review page after the verification
-record above. Organizer submission now validates and sends directly from the form.
-The historical test counts above refer to the reviewed two-step version.
+See the [email setup guide](../email-verification-fix.md) for current configuration,
+live inbox checks, and API database tests.

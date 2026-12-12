@@ -2,6 +2,7 @@
 import argparse
 import base64
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,8 +11,7 @@ import secrets
 import subprocess
 import tempfile
 import time
-from urllib.parse import quote, urlsplit
-from urllib.request import urlopen
+from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -19,8 +19,7 @@ expect.set_options(timeout=15000)
 
 BASE = os.environ.get("FRONTEND_ORIGIN", "https://localhost:19463")
 assert urlsplit(BASE).hostname == "localhost" and urlsplit(BASE).scheme == "https"
-MAIL = os.environ.get("MAILPIT_URL", "http://localhost:19464")
-assert urlsplit(MAIL).hostname in ("127.0.0.1", "localhost")
+MAIL = Path(os.environ["VERIFICATION_TEST_MAIL_DIR"])
 MEETING = "https://example.test/compat-meeting"
 COVER = Path("apps/web/public/images/reference-event-cover.jpg")
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGgAAACEAIHJde6SAAAAAElFTkSuQmCC")
@@ -91,18 +90,9 @@ def register(page, role, email, password, organization):
     page.locator('button[type=submit]').click()
     page.wait_for_url("**/verify-email*")
     page.wait_for_load_state("networkidle")
-    for _ in range(30):
-        with urlopen(MAIL + "/api/v1/search?query=" + quote("to:" + email), timeout=4) as response:
-            messages = json.load(response)["messages"]
-        if messages:
-            break
-        time.sleep(0.25)
-    assert messages, "Verification email missing"
-    with urlopen(MAIL + "/api/v1/message/" + messages[0]["ID"], timeout=4) as response:
-        message = json.load(response)["Text"]
-    link = re.search(re.escape(BASE) + r"/verify-email\?token=[a-f0-9]{64}", message)
-    assert link, "Verification email lacks the local HTTPS link"
-    page.goto(link.group())
+    code = (MAIL / hashlib.sha256(email.encode()).hexdigest()).read_text()
+    assert re.fullmatch(r"[0-9]{6}", code), "Verification email lacks a six-digit code"
+    enter(page.get_by_label("Verification code"), code)
     button(page, "Verify email").click()
     page.wait_for_url("**/student/preferences" if role == "student" else "**/organizer/pending")
 
@@ -253,10 +243,10 @@ def workspace(org, visitor, title, prefix, external):
 
 
 def recovery(page, email):
-    go(page, "/verify-email?token=malformed")
-    expect(page.get_by_text("This link is no longer valid")).to_be_visible()
+    go(page, "/verify-email")
+    expect(page.get_by_role("heading", name="Enter verification code")).to_be_visible()
     enter(page.locator("#verification-email"), email)
-    button(page, "Send verification email").click()
+    button(page, "Resend code").click()
     expect(page.get_by_role("status").filter(has_text="check your inbox")).to_be_visible()
 
 
@@ -606,11 +596,9 @@ def run(pw, product):
         unexpected = []
         for item in diagnostics:
             current, kind, path, detail = item
-            expected_http = (path == "/api/auth/me" and detail == "401") or (
-                path == "/api/events" and detail == "503" and current.startswith("discovery"))
+            expected_http = path == "/api/events" and detail == "503" and current.startswith("discovery")
             expected_console = kind == "console" and (
-                (path == "/api/auth/me" and "401" in detail) or
-                (path == "/api/events" and "503" in detail and current.startswith("discovery")))
+                path == "/api/events" and "503" in detail and current.startswith("discovery"))
             cancelled_read = kind == "network" and detail in (
                 "GET net::ERR_ABORTED", "GET NS_BINDING_ABORTED") and re.fullmatch(
                 r"/api/(auth/me|categories|notifications(?:/unread-count)?|events(?:/[^/]+(?:/my-booking)?)?|student/(preferences|profile|bookings|social/(avatar|friends|presence))|organizer-applications/draft|organizer-events(?:/[^/]+)?|organizer/bookings|organizer/dashboard|admin/(applications|events|users)(?:/[^/]+(?:/review)?)?|email-verification/recovery-status)", path)
@@ -639,7 +627,7 @@ if __name__ == "__main__":
             try:
                 run(playwright, browser_name)
             except Exception as error:
-                # Playwright traces can contain filled passwords or verification URLs.
+                # Playwright traces can contain filled passwords or verification codes.
                 import traceback
                 frames = traceback.extract_tb(error.__traceback__)
                 site = next((frame for frame in reversed(frames) if frame.filename == __file__), frames[-1])

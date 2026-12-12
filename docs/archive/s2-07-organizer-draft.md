@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # Organizer draft frontend handoff
 
 Base: Smail's onboarding branch c821db8, fast-forwarded locally to main 7f7b4c3

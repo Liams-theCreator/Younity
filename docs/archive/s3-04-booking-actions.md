@@ -1,3 +1,5 @@
+> Historical sprint record. For current setup and usage, see the [documentation index](../README.md).
+
 # S3-04 student booking actions
 
 Owner **Aadel** · Reviewer **Smail** · Branch `feat/s3-04-booking-actions`

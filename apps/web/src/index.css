@@ -1,8 +1,12 @@
 @import "tailwindcss";
-@import "@fontsource-variable/plus-jakarta-sans/wght.css";
+@import "@fontsource-variable/red-hat-display/wght.css";
+@import "@fontsource-variable/red-hat-text/wght.css";
+@import "@fontsource-variable/red-hat-text/wght-italic.css";
 
 :root {
-  font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --type-body: "Red Hat Text Variable", system-ui, sans-serif;
+  --type-heading: "Red Hat Display Variable", var(--type-body);
+  font-family: var(--type-body);
   --page: #f7f9fe;
   --card: #ffffff;
   --text: #181c20;
@@ -20,7 +24,8 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 280px; }
-button, input { font: inherit; }
+:is(h1, h2, h3, h4, h5, h6) { font-family: var(--type-heading); }
+button, input, select, textarea { font: inherit; }
 a { color: var(--link); }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
 .skip-navigation {
@@ -312,40 +317,41 @@ select { display: block; width: 100%; height: 48px; padding: 0 12px; border: 1px
  .organizer-status-preview :is(h1, h2, h3, p, a, button, input) { all: revert-layer; }
 .organizer-status-preview .reference-icon { font-size: inherit; }
 
-@theme {
+@theme inline {
+  --font-sans: var(--type-body);
   --text-display-hero--letter-spacing: -0.03em;
   --text-display-hero--font-weight: 800;
-  --font-display-hero: "Plus Jakarta Sans Variable", sans-serif;
+  --font-display-hero: var(--type-heading);
   --text-display-hero-mobile--letter-spacing: -0.02em;
   --text-display-hero-mobile--font-weight: 800;
-  --font-display-hero-mobile: "Plus Jakarta Sans Variable", sans-serif;
+  --font-display-hero-mobile: var(--type-heading);
   --text-headline-md--letter-spacing: -0.01em;
   --text-headline-md--font-weight: 600;
-  --font-headline-md: "Plus Jakarta Sans Variable", sans-serif;
+  --font-headline-md: var(--type-heading);
   --text-headline-lg--letter-spacing: -0.02em;
   --text-headline-lg--font-weight: 700;
-  --font-headline-lg: "Plus Jakarta Sans Variable", sans-serif;
+  --font-headline-lg: var(--type-heading);
   --text-body-md--font-weight: 400;
-  --font-body-md: "Plus Jakarta Sans Variable", sans-serif;
+  --font-body-md: var(--type-body);
   --text-caption--letter-spacing: 0.02em;
   --text-caption--font-weight: 500;
-  --font-caption: "Plus Jakarta Sans Variable", sans-serif;
+  --font-caption: var(--type-body);
   --text-body-sm--font-weight: 400;
-  --font-body-sm: "Plus Jakarta Sans Variable", sans-serif;
+  --font-body-sm: var(--type-body);
   --text-body-lg--font-weight: 400;
-  --font-body-lg: "Plus Jakarta Sans Variable", sans-serif;
+  --font-body-lg: var(--type-body);
   --text-headline-lg-mobile--letter-spacing: -0.015em;
   --text-headline-lg-mobile--font-weight: 700;
-  --font-headline-lg-mobile: "Plus Jakarta Sans Variable", sans-serif;
+  --font-headline-lg-mobile: var(--type-heading);
   --text-label-sm--letter-spacing: 0.02em;
   --text-label-sm--font-weight: 600;
-  --font-label-sm: "Plus Jakarta Sans Variable", sans-serif;
+  --font-label-sm: var(--type-body);
   --text-headline-sm--letter-spacing: 0em;
   --text-headline-sm--font-weight: 600;
-  --font-headline-sm: "Plus Jakarta Sans Variable", sans-serif;
+  --font-headline-sm: var(--type-heading);
   --text-label-md--letter-spacing: 0.01em;
   --text-label-md--font-weight: 600;
-  --font-label-md: "Plus Jakarta Sans Variable", sans-serif;
+  --font-label-md: var(--type-body);
 }
 .material-symbols-outlined { font-family: "Material Symbols Outlined"; font-weight: 400; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; font-feature-settings: "liga"; -webkit-font-smoothing: antialiased; }
 

@@ -1,11 +1,12 @@
-import { ValidationPipe } from '@nestjs/common';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import {
   DocumentBuilder,
   SwaggerModule,
 } from '@nestjs/swagger';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Environment } from './environment.js';
-import { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import { httpRequests, httpRequestDuration } from '../monitoring/http-metrics.js';
 
 export function createValidationPipe(): ValidationPipe {
@@ -44,6 +45,16 @@ export function configureApplication(
   app.enableCors({
     origin: environment.corsOrigins,
     credentials: true,
+  });
+
+  // Handle JSON parse failures before Express errors reach Nest's exception mapper.
+  (app as NestExpressApplication).useBodyParser('json');
+  app.use((error: unknown, _req: Request, _res: Response, next: NextFunction) => {
+    if (error instanceof SyntaxError && 'type' in error && error.type === 'entity.parse.failed') {
+      next(new BadRequestException('Malformed JSON'));
+      return;
+    }
+    next(error);
   });
 
   app.useGlobalPipes(createValidationPipe());

@@ -33,7 +33,7 @@
   display: block;
   padding: 40px 32px;
   background: var(--page);
-  font-family: 'Plus Jakarta Sans Variable', sans-serif;
+  font-family: var(--type-body);
   font-size: 16px;
   line-height: 24px;
 }
@@ -109,9 +109,7 @@
   select {
   height: 48px;
   padding: 0 16px;
-  font:
-    400 14px/20px 'Plus Jakarta Sans Variable',
-    sans-serif;
+  font: 400 14px/20px var(--type-body);
   background: #fff;
   color: #181c20;
   border: 1px solid rgb(116 118 134 / 30%);

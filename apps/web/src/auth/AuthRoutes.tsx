@@ -5,6 +5,7 @@ import {
   Route,
   Routes,
 } from 'react-router'
+import PublicInformationPage from '../pages/PublicInformationPage'
 import LoginPage from '../pages/LoginPage'
 import PasswordResetPage from '../pages/PasswordResetPage'
 import StudentFriendsPage from '../pages/StudentFriendsPage'
@@ -54,6 +55,9 @@ export default function AuthRoutes({
 
   return (
     <Routes>
+      <Route path="/terms" element={<PublicInformationPage page="terms" />} />
+      <Route path="/privacy" element={<PublicInformationPage page="privacy" />} />
+      <Route path="/help" element={<PublicInformationPage page="help" />} />
       <Route path="/organizer/events" element={<ProtectedRoute destination="/organizer/" renderRedirect={to => <Navigate to={to} replace />}><OrganizerEventsPage service={eventServices} /></ProtectedRoute>} />
       <Route path="/organizer/events/new" element={<ProtectedRoute destination="/organizer/" renderRedirect={to => <Navigate to={to} replace />}><EventCreationPage service={eventServices} /></ProtectedRoute>} />
       <Route path="/organizer/events/:eventId/edit" element={<ProtectedRoute destination="/organizer/" renderRedirect={to => <Navigate to={to} replace />}><EventCreationPage service={eventServices} /></ProtectedRoute>} />

@@ -8,8 +8,15 @@ services:
 
   alertmanager:
     image: prom/alertmanager:v0.31.1
+    environment:
+      ALERT_EMAIL_FROM: ${ALERT_EMAIL_FROM:?Set ALERT_EMAIL_FROM in .env}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:?Set ALERT_EMAIL_TO in .env}
+    entrypoint: ["/bin/sh", "/etc/alertmanager/start.sh"]
     volumes:
       - ./infra/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./infra/monitoring/start-alertmanager.sh:/etc/alertmanager/start.sh:ro
+    secrets:
+      - alert_smtp_password
 
   postgres-monitor-init:
     image: postgres:17
@@ -54,3 +61,7 @@ services:
 
 volumes:
   grafana_data:
+
+secrets:
+  alert_smtp_password:
+    environment: ALERT_SMTP_PASSWORD

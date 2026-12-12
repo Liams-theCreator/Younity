@@ -2,6 +2,9 @@ import { useEffect } from 'react'
 import { matchPath, useLocation } from 'react-router'
 
 const pageNames: Record<string, string> = {
+  '/terms': 'Terms of Service',
+  '/privacy': 'Privacy Policy',
+  '/help': 'Help Center',
   '/login': 'Sign in',
   '/register/student': 'Student registration',
   '/register/organizer': 'Organizer registration',

@@ -1,3 +1,4 @@
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { PrismaModule } from '../prisma/prisma.module.js';
@@ -12,6 +13,7 @@ import { StudentProfileService } from './student-profile.service.js';
 @Module({
   imports: [
     PrismaModule,
+    NotificationsModule,
     PassportModule.register({
       defaultStrategy: 'jwt',
       session: false,

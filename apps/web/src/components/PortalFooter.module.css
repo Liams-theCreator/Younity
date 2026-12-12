@@ -84,8 +84,11 @@
   letter-spacing: .07em;
   text-transform: uppercase;
 }
+@media (max-width: 360px) {
+  .column h2 { font-size: .75rem; font-weight: 700; letter-spacing: .04em; }
+}
 .column nav { display: grid; }
-.column nav a, .resources button {
+.column nav a, .resources a {
   display: inline-flex;
   align-items: center;
   width: fit-content;
@@ -101,9 +104,9 @@
 .bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .bottom p { font-size: .75rem; }
 .resources { display: grid; list-style: none; padding: 0; margin: 0; }
-.resources button { padding: 0; border: 0; background: transparent; text-align: start; cursor: pointer; }
-.resources button:hover { color: var(--link); text-decoration: underline; text-underline-offset: .2em; }
-.resources button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.resources a { padding: 0; border: 0; background: transparent; text-align: start; cursor: pointer; }
+.resources a:hover { color: var(--link); text-decoration: underline; text-underline-offset: .2em; }
+.resources a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .social { display: flex; align-items: center; gap: .875rem; color: #64748b; }
 .social svg { width: 1rem; height: 1rem; }
 .social button {

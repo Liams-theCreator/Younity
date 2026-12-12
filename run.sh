@@ -90,6 +90,7 @@ if [[ ! -f .env ]]; then
 
   database_password=$(openssl rand -hex 24)
   jwt_secret=$(openssl rand -hex 48)
+  verification_secret=$(openssl rand -hex 32)
   grafana_password=$(openssl rand -hex 24)
   postgres_monitor_password=$(openssl rand -hex 24)
 
@@ -100,10 +101,11 @@ if [[ ! -f .env ]]; then
       -e "s/REPLACE_WITH_GENERATED_JWT_SECRET/$jwt_secret/g" \
       -e "s/REPLACE_WITH_LOCAL_GRAFANA_PASSWORD/$grafana_password/g" \
       -e "s/REPLACE_WITH_LOCAL_MONITOR_PASSWORD/$postgres_monitor_password/g" \
+      -e "s/REPLACE_WITH_GENERATED_CODE_SECRET/$verification_secret/g" \
       .env.example > .env
   )
 
-  unset database_password jwt_secret grafana_password postgres_monitor_password
+  unset database_password jwt_secret verification_secret grafana_password postgres_monitor_password
   echo "Created .env with generated local database, JWT, and monitoring credentials."
 fi
 
@@ -111,6 +113,13 @@ if ! grep -q '^JWT_SECRET=' .env; then
   jwt_secret=$(openssl rand -hex 48)
   (umask 077; printf '\nJWT_SECRET=%s\nJWT_TTL_SECONDS=1800\n' "$jwt_secret" >> .env)
   unset jwt_secret
+fi
+
+if ! awk -F= '/^EMAIL_VERIFICATION_CODE_SECRET=/ { value = $2 }
+  END { exit !(value != "" && value != "REPLACE_WITH_GENERATED_CODE_SECRET") }' .env; then
+  verification_secret=$(openssl rand -hex 32)
+  (umask 077; printf '\nEMAIL_VERIFICATION_CODE_SECRET=%s\n' "$verification_secret" >> .env)
+  unset verification_secret
 fi
 
 compose config --quiet

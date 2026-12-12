@@ -82,6 +82,13 @@ beforeEach(() => {
 })
 
 describe('student booking actions', () => {
+  it('keeps a checked-in booking confirmed and hides cancellation', async () => {
+    booking = { ...confirmed, checkedIn: true }
+    mount()
+    expect(await screen.findByText('Your place is confirmed.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: cancel })).not.toBeInTheDocument()
+  })
+
   it('refreshes the availability shown on the event detail route without losing confirmation', async () => {
     render(<AuthProvider><MemoryRouter initialEntries={['/events/event-1']}><Routes>
       <Route path="/events/:eventId" element={<EventDetailPage />} />

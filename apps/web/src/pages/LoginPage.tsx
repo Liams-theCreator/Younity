@@ -70,7 +70,7 @@ export default function LoginPage() {
                   auth.reason === 'email-unverified' && (
                     <div className={styles.notice} role="status">
                       <p>Verify your email before signing in.</p>
-                      <Link to="/verify-email">Resend verification email</Link>
+                      <Link to="/verify-email">Enter or resend verification code</Link>
                     </div>
                   )}
 

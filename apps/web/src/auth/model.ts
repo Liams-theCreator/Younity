@@ -52,7 +52,7 @@ export const accountSuspendedMessage = 'Your account has been deactivated. Conta
 
 const loginMessages: Record<LoginErrorCode, string> = {
   EMAIL_NOT_VERIFIED:
-    'Verify your email before signing in. You can request another verification email.',
+    'Verify your email before signing in. You can request a new verification code.',
   INVALID_CREDENTIALS: 'Email or password is incorrect.',
   ACCOUNT_SUSPENDED: accountSuspendedMessage,
   ACCOUNT_UNAVAILABLE: 'Your account cannot sign in. Please contact support.',

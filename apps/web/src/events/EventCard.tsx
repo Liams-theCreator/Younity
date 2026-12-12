@@ -36,9 +36,11 @@ export default function EventCard({ event }: { event: EventSummary }) {
         ) : (
           <ReferenceIcon name={formatIcons[event.format]} />
         )}
-        <ul className={styles.categories} aria-label="Event categories">
-          {event.categories.map(category => <li key={category.id}>{category.name}</li>)}
-        </ul>
+        {event.categories.length > 0 && (
+          <ul className={styles.categories} aria-label="Event categories">
+            {event.categories.map(category => <li key={category.id}>{category.name}</li>)}
+          </ul>
+        )}
       </div>
       <div className={styles.cardBody}>
         <p className={styles.organizerName}>{event.organization.name}</p>
