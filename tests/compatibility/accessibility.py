@@ -21,6 +21,19 @@ def audit(page, axe):
         if "#" in path:
             expect(page.locator("#new-password")).to_be_visible()
         scan(page, axe, path.split("#")[0])
+    go(page, "/reset-password#bad")
+    password = page.locator("#new-password")
+    expect(page.get_by_role("alert")).to_be_visible()
+    page.evaluate("location.hash = 'b'.repeat(64)")
+    expect(password).to_be_visible()
+    password.fill("Temporary1!")
+    page.evaluate("location.hash = 'bad'")
+    expect(password).to_have_count(0)
+    page.go_back()
+    expect(password).to_have_value("")
+    page.go_forward()
+    expect(page.get_by_role("alert")).to_be_visible()
+    print("fragment transitions and history PASS")
     login(page, "admin@younity.test", os.environ["DEMO_ACCOUNT_PASSWORD"])
     for path, title in [("/admin/applications", "Application reviews"),
                         ("/admin/events", "Event moderation"),
