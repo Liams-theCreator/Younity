@@ -137,3 +137,13 @@
   font-size: 14px;
   line-height: 20px;
 }
+
+.forgot {
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.recoveryInput {
+  padding-left: 16px;
+}

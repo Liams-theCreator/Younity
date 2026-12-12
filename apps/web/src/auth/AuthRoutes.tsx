@@ -7,6 +7,7 @@ import {
 } from 'react-router'
 import PublicInformationPage from '../pages/PublicInformationPage'
 import LoginPage from '../pages/LoginPage'
+import PasswordResetPage from '../pages/PasswordResetPage'
 import StudentFriendsPage from '../pages/StudentFriendsPage'
 import StudentProfilePage from '../pages/StudentProfilePage'
 import StudentPreferencesPage from '../pages/StudentPreferencesPage'
@@ -127,6 +128,8 @@ export default function AuthRoutes({
         element={<Navigate to="/events" replace />}
       />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<PasswordResetPage key="request" />} />
+      <Route path="/reset-password" element={<PasswordResetPage key="reset" reset />} />
       <Route
         path="/register"
         element={<Navigate to="/login" replace />}

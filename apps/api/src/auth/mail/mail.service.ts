@@ -39,6 +39,23 @@ export class MailService {
     }
   }
 
+  async sendPasswordResetEmail(email: string, token: string, minutes: number): Promise<void> {
+    const origin = process.env.FRONTEND_ORIGIN;
+    if (!origin) throw new Error('FRONTEND_ORIGIN is required');
+    const link = new URL('/reset-password', origin);
+    link.hash = token;
+    await this.sendMail({
+      to: email,
+      subject: 'Reset your Younity password',
+      text: [
+        'Choose a new password for your Younity account using this link:',
+        link.href,
+        `This link works once and expires in ${minutes} minutes.`,
+        'If you did not request this change, you can ignore this email.',
+      ].join('\n\n'),
+    });
+  }
+
   async sendEventUpdateEmail(input: {
     recipient: string;
     eventId: string;
