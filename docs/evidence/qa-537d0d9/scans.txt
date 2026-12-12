@@ -1,0 +1,182 @@
+chrome 159.0.8154.58
+SCAN 1280 /login Sign in | Younity h1 1 overflow 0 []
+SCAN 320 /login Sign in | Younity h1 1 overflow 0 []
+SCAN 1280 /register/student Student registration | Younity h1 1 overflow 0 [['link-in-text-block', 2]]
+SCAN 320 /register/student Student registration | Younity h1 1 overflow 0 [['link-in-text-block', 2]]
+SCAN 1280 /register/organizer Organizer registration | Younity h1 1 overflow 0 [['link-in-text-block', 2]]
+SCAN 320 /register/organizer Organizer registration | Younity h1 1 overflow 0 [['link-in-text-block', 2]]
+SCAN 1280 /verify-email Email verification | Younity h1 1 overflow 0 []
+SCAN 320 /verify-email Email verification | Younity h1 1 overflow 0 []
+SCAN 1280 /forgot-password Page not found | Younity h1 1 overflow 0 []
+SCAN 320 /forgot-password Page not found | Younity h1 1 overflow 0 []
+SCAN 1280 /reset-password Page not found | Younity h1 1 overflow 0 [['link-in-text-block', 1]]
+SCAN 320 /reset-password Page not found | Younity h1 1 overflow 0 [['link-in-text-block', 1]]
+SCAN 1280 /terms Terms of Service | Younity h1 1 overflow 0 []
+SCAN 320 /terms Terms of Service | Younity h1 1 overflow 0 []
+SCAN 1280 /privacy Privacy Policy | Younity h1 1 overflow 0 []
+SCAN 320 /privacy Privacy Policy | Younity h1 1 overflow 0 []
+SCAN 1280 /help Help Center | Younity h1 1 overflow 0 []
+SCAN 320 /help Help Center | Younity h1 1 overflow 0 []
+SCAN 1280 /events Campus events | Younity h1 1 overflow 0 []
+SCAN 320 /events Campus events | Younity h1 1 overflow 0 []
+SCAN 1280 /missing Page not found | Younity h1 1 overflow 0 []
+SCAN 320 /missing Page not found | Younity h1 1 overflow 0 []
+SCAN 1280 /student/profile Student profile | Younity h1 1 overflow 0 []
+SCAN 320 /student/profile Student profile | Younity h1 1 overflow 0 []
+SCAN 1280 /student/friends Friends | Younity h1 1 overflow 0 []
+SCAN 320 /student/friends Friends | Younity h1 1 overflow 0 []
+SCAN 1280 /student/bookings My bookings | Younity h1 1 overflow 0 []
+SCAN 320 /student/bookings My bookings | Younity h1 1 overflow 0 []
+SCAN 1280 /organizer/ Organizer dashboard | Younity h1 1 overflow 0 []
+SCAN 320 /organizer/ Organizer dashboard | Younity h1 1 overflow 0 []
+SCAN 1280 /organizer/events My events | Younity h1 1 overflow 0 []
+SCAN 320 /organizer/events My events | Younity h1 1 overflow 0 []
+SCAN 1280 /organizer/events/new Create event | Younity h1 1 overflow 0 []
+SCAN 320 /organizer/events/new Create event | Younity h1 1 overflow 0 []
+SCAN 1280 /organizer/bookings Booking directory | Younity h1 1 overflow 0 []
+SCAN 320 /organizer/bookings Booking directory | Younity h1 1 overflow 0 []
+SCAN 1280 /admin/users Page not found | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 320 /admin/users Page not found | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 1280 /admin/events Event moderation | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 320 /admin/events Event moderation | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 1280 /admin/applications Application reviews | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 320 /admin/applications Application reviews | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+user detail /admin/users/:id Page not found | Younity
+SCAN 1280 /reset-password Page not found | Younity h1 1 overflow 0 [['color-contrast', ['li:nth-child(1)']]]
+SCAN 320 /reset-password Page not found | Younity h1 1 overflow 0 [['color-contrast', ['li:nth-child(1)']]]
+POST /api/auth/forgot-password 204
+request feedback 1
+edge 159.0.4402.55
+SCAN 1280 /login Sign in | Younity h1 1 overflow 0 []
+SCAN 320 /login Sign in | Younity h1 1 overflow 0 []
+SCAN 1280 /register/student Student registration | Younity h1 1 overflow 0 [['link-in-text-block', 2]]
+SCAN 320 /register/student Student registration | Younity h1 1 overflow 0 [['link-in-text-block', 2]]
+SCAN 1280 /register/organizer Organizer registration | Younity h1 1 overflow 0 [['link-in-text-block', 2]]
+SCAN 320 /register/organizer Organizer registration | Younity h1 1 overflow 0 [['link-in-text-block', 2]]
+SCAN 1280 /verify-email Email verification | Younity h1 1 overflow 0 []
+SCAN 320 /verify-email Email verification | Younity h1 1 overflow 0 []
+SCAN 1280 /forgot-password Page not found | Younity h1 1 overflow 0 []
+SCAN 320 /forgot-password Page not found | Younity h1 1 overflow 0 []
+SCAN 1280 /reset-password Page not found | Younity h1 1 overflow 0 [['link-in-text-block', 1]]
+SCAN 320 /reset-password Page not found | Younity h1 1 overflow 0 [['link-in-text-block', 1]]
+SCAN 1280 /terms Terms of Service | Younity h1 1 overflow 0 []
+SCAN 320 /terms Terms of Service | Younity h1 1 overflow 0 []
+SCAN 1280 /privacy Privacy Policy | Younity h1 1 overflow 0 []
+SCAN 320 /privacy Privacy Policy | Younity h1 1 overflow 0 []
+SCAN 1280 /help Help Center | Younity h1 1 overflow 0 []
+SCAN 320 /help Help Center | Younity h1 1 overflow 0 []
+SCAN 1280 /events Campus events | Younity h1 1 overflow 0 []
+SCAN 320 /events Campus events | Younity h1 1 overflow 0 []
+SCAN 1280 /missing Page not found | Younity h1 1 overflow 0 []
+SCAN 320 /missing Page not found | Younity h1 1 overflow 0 []
+SCAN 1280 /student/profile Student profile | Younity h1 1 overflow 0 []
+SCAN 320 /student/profile Student profile | Younity h1 1 overflow 0 []
+SCAN 1280 /student/friends Friends | Younity h1 1 overflow 0 []
+SCAN 320 /student/friends Friends | Younity h1 1 overflow 0 []
+SCAN 1280 /student/bookings My bookings | Younity h1 1 overflow 0 []
+SCAN 320 /student/bookings My bookings | Younity h1 1 overflow 0 []
+SCAN 1280 /organizer/ Organizer dashboard | Younity h1 1 overflow 0 []
+SCAN 320 /organizer/ Organizer dashboard | Younity h1 1 overflow 0 []
+SCAN 1280 /organizer/events My events | Younity h1 1 overflow 0 []
+SCAN 320 /organizer/events My events | Younity h1 1 overflow 0 []
+SCAN 1280 /organizer/events/new Create event | Younity h1 1 overflow 0 []
+SCAN 320 /organizer/events/new Create event | Younity h1 1 overflow 0 []
+SCAN 1280 /organizer/bookings Booking directory | Younity h1 1 overflow 0 []
+SCAN 320 /organizer/bookings Booking directory | Younity h1 1 overflow 0 []
+SCAN 1280 /admin/users Page not found | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 320 /admin/users Page not found | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 1280 /admin/events Event moderation | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 320 /admin/events Event moderation | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 1280 /admin/applications Application reviews | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 320 /admin/applications Application reviews | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+user detail /admin/users/:id Page not found | Younity
+SCAN 1280 /reset-password Page not found | Younity h1 1 overflow 0 [['color-contrast', ['li:nth-child(1)']]]
+SCAN 320 /reset-password Page not found | Younity h1 1 overflow 0 [['color-contrast', ['li:nth-child(1)']]]
+POST /api/auth/forgot-password 204
+request feedback 1
+firefox 162.0
+SCAN 1280 /login Sign in | Younity h1 1 overflow 0 []
+SCAN 320 /login Sign in | Younity h1 1 overflow 0 []
+SCAN 1280 /register/student Student registration | Younity h1 1 overflow 0 [['link-in-text-block', 2]]
+SCAN 320 /register/student Student registration | Younity h1 1 overflow 0 [['link-in-text-block', 2]]
+SCAN 1280 /register/organizer Organizer registration | Younity h1 1 overflow 0 [['link-in-text-block', 2]]
+SCAN 320 /register/organizer Organizer registration | Younity h1 1 overflow 0 [['link-in-text-block', 2]]
+SCAN 1280 /verify-email Email verification | Younity h1 1 overflow 0 []
+SCAN 320 /verify-email Email verification | Younity h1 1 overflow 0 []
+SCAN 1280 /forgot-password Page not found | Younity h1 1 overflow 0 []
+SCAN 320 /forgot-password Page not found | Younity h1 1 overflow 0 []
+SCAN 1280 /reset-password Page not found | Younity h1 1 overflow 0 [['link-in-text-block', 1]]
+SCAN 320 /reset-password Page not found | Younity h1 1 overflow 0 [['link-in-text-block', 1]]
+SCAN 1280 /terms Terms of Service | Younity h1 1 overflow 0 []
+SCAN 320 /terms Terms of Service | Younity h1 1 overflow 0 []
+SCAN 1280 /privacy Privacy Policy | Younity h1 1 overflow 0 []
+SCAN 320 /privacy Privacy Policy | Younity h1 1 overflow 0 []
+SCAN 1280 /help Help Center | Younity h1 1 overflow 0 []
+SCAN 320 /help Help Center | Younity h1 1 overflow 0 []
+SCAN 1280 /events Campus events | Younity h1 1 overflow 0 []
+SCAN 320 /events Campus events | Younity h1 1 overflow 0 []
+SCAN 1280 /missing Page not found | Younity h1 1 overflow 0 []
+SCAN 320 /missing Page not found | Younity h1 1 overflow 0 []
+SCAN 1280 /student/profile Student profile | Younity h1 1 overflow 0 []
+SCAN 320 /student/profile Student profile | Younity h1 1 overflow 0 []
+SCAN 1280 /student/friends Friends | Younity h1 1 overflow 0 []
+SCAN 320 /student/friends Friends | Younity h1 1 overflow 0 []
+SCAN 1280 /student/bookings My bookings | Younity h1 1 overflow 0 []
+SCAN 320 /student/bookings My bookings | Younity h1 1 overflow 0 []
+SCAN 1280 /organizer/ Organizer dashboard | Younity h1 1 overflow 0 []
+SCAN 320 /organizer/ Organizer dashboard | Younity h1 1 overflow 0 []
+SCAN 1280 /organizer/events My events | Younity h1 1 overflow 0 []
+SCAN 320 /organizer/events My events | Younity h1 1 overflow 0 []
+SCAN 1280 /organizer/events/new Create event | Younity h1 1 overflow 0 []
+SCAN 320 /organizer/events/new Create event | Younity h1 1 overflow 0 []
+SCAN 1280 /organizer/bookings Booking directory | Younity h1 1 overflow 0 []
+SCAN 320 /organizer/bookings Booking directory | Younity h1 1 overflow 0 []
+SCAN 1280 /admin/users Page not found | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 320 /admin/users Page not found | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 1280 /admin/events Event moderation | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 320 /admin/events Event moderation | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 1280 /admin/applications Application reviews | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+SCAN 320 /admin/applications Application reviews | Younity h1 1 overflow 0 [['label-content-name-mismatch', 1]]
+exception download failed (font-family: "Admin Symbols" style:normal weight:400 width:100 src index:0): status=2152398850
+user detail /admin/users/:id Page not found | Younity
+SCAN 1280 /reset-password Page not found | Younity h1 1 overflow 0 [['color-contrast', ['li:nth-child(1)']]]
+SCAN 320 /reset-password Page not found | Younity h1 1 overflow 0 [['color-contrast', ['li:nth-child(1)']]]
+POST /api/auth/forgot-password 204
+request feedback 1
+1280px /login [Sign in | Younity] 0 rules flagged, horizontal overflow=False
+320px /login [Sign in | Younity] 0 rules flagged, horizontal overflow=False
+1280px /register/student [Student registration | Younity] 1 rules flagged, horizontal overflow=False
+  link-in-text-block: [['a[href$="terms"]'], ['a[href$="privacy"]']]
+320px /register/student [Student registration | Younity] 1 rules flagged, horizontal overflow=False
+  link-in-text-block: [['a[href$="terms"]'], ['a[href$="privacy"]']]
+1280px /register/organizer [Organizer registration | Younity] 1 rules flagged, horizontal overflow=False
+  link-in-text-block: [['a[href$="terms"]'], ['a[href$="privacy"]']]
+320px /register/organizer [Organizer registration | Younity] 1 rules flagged, horizontal overflow=False
+  link-in-text-block: [['a[href$="terms"]'], ['a[href$="privacy"]']]
+1280px /verify-email [Email verification | Younity] 0 rules flagged, horizontal overflow=False
+320px /verify-email [Email verification | Younity] 0 rules flagged, horizontal overflow=False
+1280px /events [Campus events | Younity] 0 rules flagged, horizontal overflow=False
+320px /events [Campus events | Younity] 0 rules flagged, horizontal overflow=False
+1280px /forgot-password [Page not found | Younity] 0 rules flagged, horizontal overflow=False
+320px /forgot-password [Page not found | Younity] 0 rules flagged, horizontal overflow=False
+1280px /reset-password [Page not found | Younity] 1 rules flagged, horizontal overflow=False
+  link-in-text-block: [['a[href$="forgot-password"]']]
+320px /reset-password [Page not found | Younity] 1 rules flagged, horizontal overflow=False
+  link-in-text-block: [['a[href$="forgot-password"]']]
+1280px /help [Help Center | Younity] 0 rules flagged, horizontal overflow=False
+320px /help [Help Center | Younity] 0 rules flagged, horizontal overflow=False
+1280px /terms [Terms of Service | Younity] 0 rules flagged, horizontal overflow=False
+320px /terms [Terms of Service | Younity] 0 rules flagged, horizontal overflow=False
+1280px /privacy [Privacy Policy | Younity] 0 rules flagged, horizontal overflow=False
+320px /privacy [Privacy Policy | Younity] 0 rules flagged, horizontal overflow=False
+1280px /missing [Page not found | Younity] 0 rules flagged, horizontal overflow=False
+320px /missing [Page not found | Younity] 0 rules flagged, horizontal overflow=False
+font /assets/red-hat-text-latin-wght-normal-ZHr5wXre.woff2 200
+font /assets/material-symbols-outlined-Dtj49oTz.ttf 200
+font /assets/red-hat-display-latin-wght-normal-BX-N26TK.woff2 200
+font /assets/material-symbols-outlined-Dtj49oTz.ttf 304
+/admin/users [['Material Symbols Outlined', 'unloaded'], ['Admin Symbols', 'loaded']]
+/admin/events [['Material Symbols Outlined', 'unloaded'], ['Admin Symbols', 'loaded']]
+/register/student [['link-in-text-block', 'Fix any of the following:\n  The link has insufficient color contrast of 1.04:1 with the surrounding text. (Minimum contrast is 3:1, link text: #003bba, surrounding text: #434654)\n  The link has no styling (such as underline) to distinguish it from the surrounding text', ['a[href$="terms"]']]]
+/reset-password [['link-in-text-block', 'Fix any of the following:\n  The link has insufficient color contrast of 1.9:1 with the surrounding text. (Minimum contrast is 3:1, link text: #003bba, surrounding text: #181c20)\n  The link has no styling (such as underline) to distinguish it from the surrounding text', ['a[href$="forgot-password"]']]]
+/reset-password [['color-contrast', 'Fix any of the following:\n  Element has insufficient color contrast of 4.31 (foreground color: #64748b, background color: #f1f4f9, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1', ['li:nth-child(1)']]]

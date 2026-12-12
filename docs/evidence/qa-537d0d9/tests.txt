@@ -1,0 +1,34 @@
+api.test
+ Test Files  29 passed (29)
+      Tests  339 passed (339)
+web.test
+ Test Files  37 passed | 1 skipped (38)
+      Tests  597 passed | 9 skipped (606)
+e2e
+ Test Files  17 passed (17)
+      Tests  270 passed (270)
+admin.log
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+Verified live decisions, revisions, audit history and unsent email intents in PostgreSQL.
+auth.out
+PASS HTTPS health, anonymous session check and protected-route rejection
+PASS production HTML and bundled assets are served over HTTPS
+PASS student registration, preference persistence, duplicate-email validation, login and role protection
+PASS organizer creation, cookie login, verified pending session and approval enforcement
+PASS approval refresh grants organizer access; suspension rejects existing sessions
+PASS expired session rejected by the real JWT strategy
+PASS logout clears browser session cookies and session checks return no content
+s302
+PASS Real login with approved organizer
+PASS React picker shows all ten actual seeded categories
+PASS Save draft: genuine database-blocked pending controls
+PASS Keyboard save creates exactly one DRAFT with selected categoryIds
+PASS Reopen restores persisted title and category selection
+PASS Unsaved existing draft disables both Publish controls at 390px
+PASS Mobile keyboard save PATCH and bodyless publish preserve event ID in PostgreSQL
+PASS Direct Publish: genuine database-blocked pending controls
+PASS Keyboard direct publish creates exactly one PUBLISHED event
+PASS Real backend save 400 displays feedback and preserves entered values
+PASS Real backend publish 400 displays feedback and preserves entered values
+PASS Exactly two event rows; no duplicate writes or browser errors

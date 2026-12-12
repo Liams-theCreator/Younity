@@ -1,5 +1,13 @@
 # Browser compatibility
 
+## Target retest, 12 December 2026
+
+**#46 remains open.** All 18 runner stages passed separately on `537d0d99f50596b6d4412bdd648d0832a45975d5` in Google Chrome 159.0.8154.58, Mozilla Firefox 162.0 and Microsoft Edge 159.0.4402.55. A separate rapid admin navigation reproduced a Firefox font exception twice. Waiting for fonts before navigating succeeded. Footer subscription and three social buttons were inert across products.
+
+See the [case register](evidence/qa-537d0d9/README.md), [browser stages and network counts](evidence/qa-537d0d9/matrix.txt) and [session and resend traces](evidence/qa-537d0d9/sessions-resend.txt). These results cover the requested target. Remote main had advanced to `c6188e8`. Its partial exploratory results are separate.
+
+## Historical browser evidence
+
 Issue #46 targets the additional-browser minor module in ft_transcendence v21.2 §IV.2. §III.2 also requires the latest stable Chrome and a clean JavaScript console.
 
 The application source under test is main revision `febf789ed7c994d65f7f53b85f73d5e97cb3d4c9`. This branch adds acceptance tooling and evidence. Its commits leave application source identical to that revision. Each run prints its full checkout SHA, OS, Node version and browser version. PR #54 remains open and has no overlapping files with this change. Open PRs #56 and #57 are outside this released revision. Their eventual merges require affected journeys to be rerun.
