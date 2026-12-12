@@ -17,3 +17,19 @@ receivers:
     email_configs:
       - to: "__ALERT_EMAIL_TO__"
         send_resolved: true
+        headers:
+          Subject: |-
+            {{- if eq .Status "resolved" -}}
+            [RESOLVED] {{ or .CommonAnnotations.resolved_summary "Younity alert cleared" }}
+            {{- else -}}
+            [FIRING] {{ or .CommonAnnotations.summary "Younity alert firing" }}
+            {{- end -}}
+        html: |
+          {{ range .Alerts.Firing }}
+            <h2>{{ .Annotations.summary }}</h2>
+            <p>{{ .Annotations.description }}</p>
+          {{ end }}
+          {{ range .Alerts.Resolved }}
+            <h2>{{ or .Annotations.resolved_summary "Younity alert cleared" }}</h2>
+            <p>The monitoring check is passing again.</p>
+          {{ end }}

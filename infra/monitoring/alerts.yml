@@ -9,3 +9,16 @@ groups:
         annotations:
           summary: Younity API is down
           description: "Prometheus has been unable to scrape {{ $labels.instance }} for 30 seconds."
+          resolved_summary: Younity API is back online
+
+  - name: younity-postgres
+    rules:
+      - alert: YounityPostgresUnreachable
+        expr: pg_up{job="younity-postgres"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: Younity PostgreSQL is unreachable
+          description: "The PostgreSQL exporter has been unable to connect to the database for 30 seconds."
+          resolved_summary: Younity PostgreSQL is reachable again
