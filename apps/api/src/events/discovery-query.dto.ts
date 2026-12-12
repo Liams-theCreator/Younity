@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -21,6 +22,11 @@ function trimmed(value: unknown) {
 }
 
 export class DiscoveryQueryDto {
+  @ApiPropertyOptional({ enum: ['soonest', 'latest'], description: 'Order upcoming events by start date instead of matching interests first.' })
+  @IsOptional()
+  @IsIn(['soonest', 'latest'])
+  sort?: 'soonest' | 'latest';
+
   @ApiPropertyOptional({ maxLength: 255 })
   @Transform(({ value }) => trimmed(value))
   @IsOptional()

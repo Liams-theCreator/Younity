@@ -230,6 +230,28 @@
 .filterChip { background: #dce1ff; }
 .filterChip:hover { background: var(--border); }
 .clearFilters { text-decoration: underline; text-underline-offset: 3px; }
+.sort {
+  display: flex;
+  flex-wrap: nowrap;
+  margin-block: 0;
+  font-size: inherit;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+}
+
+.sort select {
+  width: clamp(140px, 48vw, 260px);
+  height: 48px;
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--link);
+  font: inherit;
+}
+
 .clearFilters:hover { background: var(--panel); }
 
 .results {

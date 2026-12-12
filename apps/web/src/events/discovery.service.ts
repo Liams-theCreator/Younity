@@ -81,6 +81,8 @@ export function discoveryQuery(params: URLSearchParams): URLSearchParams {
     const value = params.get(key)?.trim()
     if (value) query.set(key, value)
   }
+  const sort = params.get('sort')
+  if (sort === 'soonest' || sort === 'latest') query.set('sort', sort)
   const page = Number(params.get('page') ?? 1)
   query.set('page', Number.isSafeInteger(page) && page > 0 ? String(page) : '1')
   query.set('pageSize', '12')

@@ -150,7 +150,7 @@ export class EventsService {
     return this.prisma.$transaction(
       async (tx) => {
         const profile =
-          user?.role === UserRole.STUDENT && user.status === UserStatus.ACTIVE
+          !query.sort && user?.role === UserRole.STUDENT && user.status === UserStatus.ACTIVE
             ? await tx.studentProfile.findUnique({
                 where: { userId: user.id },
                 select: { interests: true },
@@ -177,7 +177,7 @@ export class EventsService {
           const groups = [
             ...interestGroups.map((interest) => ({
               where: { AND: [where, interest, { startDate: { gt: now } }] },
-              orderBy: { startDate: 'asc' } as const,
+              orderBy: { startDate: query.sort === 'latest' ? 'desc' : 'asc' } as const,
             })),
             {
               where: {

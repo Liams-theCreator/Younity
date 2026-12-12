@@ -120,6 +120,18 @@ describe('S3-07 proposed discovery contract', () => {
     expect(screen.getByLabelText('Keyword')).toHaveValue('')
   })
 
+  it('sorts across pages and resets to recommended when cleared', async () => {
+    mount('/events?format=HYBRID&page=2')
+    await screen.findByText('Page 2')
+    await userEvent.selectOptions(screen.getByLabelText('Sort upcoming events'), 'latest')
+    await screen.findByText('Page 1')
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await screen.findByText('Page 2')
+    expect(request.mock.calls.some(([p]) => String(p).includes('format=HYBRID&sort=latest&page=2'))).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getByLabelText('Sort upcoming events')).toHaveValue('')
+  })
+
   it('keeps filters during pagination and supports keyboard submission', async () => {
     mount('/events?format=HYBRID')
     await screen.findByRole('link', { name: `View event: ${event.title}` })

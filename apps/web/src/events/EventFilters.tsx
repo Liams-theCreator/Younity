@@ -69,6 +69,8 @@ export default function EventFilters({ id, search, categories, onApply }: EventF
       const value = draft[name].trim()
       if (value) next.set(name, value)
     }
+    const sort = applied.get('sort')
+    if (sort) next.set('sort', sort)
     onApply(next)
   }
 
@@ -141,6 +143,19 @@ export default function EventFilters({ id, search, categories, onApply }: EventF
           )
         })}
         <button type="reset" className={styles.clearFilters}>Clear filters</button>
+        <label className={styles.sort}>
+          Sort upcoming events
+          <select value={applied.get('sort') ?? ''} onChange={event => {
+            const next = new URLSearchParams(applied)
+            if (event.target.value) next.set('sort', event.target.value)
+            else next.delete('sort')
+            onApply(next)
+          }}>
+            <option value="">Recommended</option>
+            <option value="soonest">Soonest first</option>
+            <option value="latest">Latest first</option>
+          </select>
+        </label>
       </div>
     </form>
   )
