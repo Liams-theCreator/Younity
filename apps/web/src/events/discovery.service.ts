@@ -109,5 +109,5 @@ export async function getMyBooking(id: string, signal: AbortSignal, request: typ
   if (row.booking === null) return null
   const booking = object(row.booking)
   if (booking.status !== 'CONFIRMED' && booking.status !== 'CANCELLED') throw new EventsError('unavailable')
-  return { id: text(booking.id), status: booking.status }
+  return { id: text(booking.id), status: booking.status, ...(booking.checkedIn === true && { checkedIn: true }) }
 }

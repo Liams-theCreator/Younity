@@ -1,3 +1,4 @@
+import { PasswordResetController } from './password-reset.controller.js';
 import { jwtSettings } from '../config/jwt.js';
 import { Module } from '@nestjs/common';
 import { AuthController } from './auth.controller.js';
@@ -35,7 +36,7 @@ import { RegistrationModule } from './registration/registration.module.js';
 		}),
 		MailModule,
 	],
-	controllers: [AuthController],
+	controllers: [AuthController, PasswordResetController],
 	providers: [AuthService, JwtStrategy, JwtAuthGuard, RolesGuard, ResendRateLimitGuard],
 	exports: [PassportModule, JwtModule, JwtStrategy, JwtAuthGuard, RolesGuard, AuthService],
 })

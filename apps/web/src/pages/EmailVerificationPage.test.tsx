@@ -56,6 +56,8 @@ describe('EmailVerificationPage', () => {
     await user.type(screen.getByLabelText('Verification code'), '084217')
     await user.click(screen.getByRole('button', { name: 'Resend code' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('wait one minute')
+    expect(screen.getByRole('button', { name: /Resend code in/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Verify email' })).toBeEnabled()
     expect(screen.getByLabelText('Verification code')).toHaveValue('084217')
   })
 })

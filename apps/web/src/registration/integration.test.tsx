@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation, type Location as RouterLocation } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, onTestFinished, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { apiRequest } from '../api/client'
 
@@ -92,6 +92,8 @@ beforeEach(() => {
 
 describe('registration handoff to email verification', () => {
   it.each(['student', 'organizer'] as const)('retries failed delivery for the saved %s registration and preserves success after refresh', async (account) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    onTestFinished(() => { vi.useRealTimers() })
     mailFails = true
     const view = mount(account); await fill(account); await submitRegistration(account)
     expect(await screen.findByText(/Your account was created, but we could not send/)).toBeVisible()
@@ -100,9 +102,11 @@ describe('registration handoff to email verification', () => {
     // The waiting page can render before Location's effect records the handoff.
     await waitFor(() => expect(currentLocation).toMatchObject({
       pathname: '/verify-email',
-      state: { verification: { recoveryToken, deliveryFailed: true, resendAvailableAt: 0 } },
+      state: { verification: { recoveryToken, deliveryFailed: true, resendAvailableAt: expect.any(Number) } },
     }))
     const originalHandoff = currentLocation!
+    expect(screen.getByRole('button', { name: /Resend code in/ })).toBeDisabled()
+    act(() => { vi.advanceTimersByTime(60_000) })
     await userEvent.click(await screen.findByRole('button', { name: 'Resend code' }))
     expect(screen.queryByText(/Your account was created, but we could not send/)).not.toBeInTheDocument()
     expect(posts(`/api/auth/register/${account}`)).toHaveLength(1)
@@ -111,7 +115,7 @@ describe('registration handoff to email verification', () => {
     render(<MemoryRouter initialEntries={[originalHandoff]}><App /><Location /></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: 'Enter verification code' })).toBeVisible()
     await waitFor(() => expect(screen.queryByText(/Your account was created, but we could not send/)).not.toBeInTheDocument())
-    expect(screen.getByRole('button', { name: 'Resend code' })).toBeVisible()
+    expect(screen.getByRole('button', { name: /Resend code in/ })).toBeDisabled()
     expect(screen.queryByRole('heading', { name: 'Email verified' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to sign in' })).toBeVisible()
     expect(screen.queryByRole('button', { name: /edit.*email/i })).not.toBeInTheDocument()
@@ -175,11 +179,11 @@ describe('registration handoff to email verification', () => {
     expect(screen.queryByRole('button', { name: /edit.*email/i })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Registration email')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /edit.*email|request a verification email/i })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Resend code' })).toBeVisible()
+    expect(screen.getByRole('button', { name: /Resend code in/ })).toBeDisabled()
     const context = JSON.parse(sessionStorage.getItem('younity.emailVerification')!)
     expect(context.email).toBe(email)
     expect(context.deliveryFailed).toBe(false)
-    expect(context.resendAvailableAt).toBe(Date.parse(verificationStates.get(context.recoveryToken)!.expiresAt!))
+    expect(context.resendAvailableAt).toBeLessThanOrEqual(Date.now() + 60_000)
     expect(JSON.stringify(context)).not.toContain(password)
     expect(posts('/api/auth/login')).toHaveLength(0)
     await userEvent.click(screen.getByRole('link', { name: 'Back to sign in' }))

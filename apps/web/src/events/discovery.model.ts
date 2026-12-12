@@ -27,7 +27,7 @@ export type EventResults = {
   pageSize: number
   total: number
 }
-export type Booking = { id: string; status: 'CONFIRMED' | 'CANCELLED' } | null
+export type Booking = { id: string; status: 'CONFIRMED' | 'CANCELLED'; checkedIn?: boolean } | null
 
 export class EventsError extends Error {
   readonly kind: 'unavailable' | 'not-found' | 'session' | 'forbidden'

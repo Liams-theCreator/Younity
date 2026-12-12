@@ -31,6 +31,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   }
   async validate(payload: {
     sub?: unknown;
+    sessionVersion?: unknown;
     exp?: unknown;
   }): Promise<AuthenticatedUser & { sessionExpiresAt: number }> {
     if (
@@ -50,6 +51,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
         id: true,
         email: true,
         emailVerifiedAt: true,
+        sessionVersion: true,
         role: true,
         status: true,
         ownedOrganizations: {
@@ -61,7 +63,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       },
     });
 
-    if (user === null) {
+    if (user === null || (payload.sessionVersion ?? 0) !== (user.sessionVersion ?? 0)) {
       throw new UnauthorizedException();
     }
 
@@ -76,6 +78,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       });
     }
 
-    return { ...user, sessionExpiresAt: payload.exp * 1000 };
+    const { sessionVersion: _version, ...profile } = user;
+    return { ...profile, sessionExpiresAt: payload.exp * 1000 };
   }
 }

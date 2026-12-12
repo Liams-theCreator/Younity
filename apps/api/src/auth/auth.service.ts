@@ -32,6 +32,7 @@ export class AuthService implements OnModuleInit
 				id: true,
 				email: true,
 				passwordHash: true,
+				sessionVersion: true,
 				status: true,
 				emailVerifiedAt: true,
 			},
@@ -58,6 +59,7 @@ export class AuthService implements OnModuleInit
 		return {
 			id: user.id,
 			email: user.email,
+			sessionVersion: user.sessionVersion,
 		};
 	}
 
@@ -138,10 +140,11 @@ export class AuthService implements OnModuleInit
 
 	async login(email: string, password: string)
 	{
-		const user = await this.validateCredentials(email, password);
+		const { sessionVersion, ...user } = await this.validateCredentials(email, password);
 
 		const token = await this.jwtService.signAsync({
 			sub: String(user.id),
+			sessionVersion,
 		});
 
 		return {

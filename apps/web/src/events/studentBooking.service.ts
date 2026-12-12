@@ -7,6 +7,7 @@ const conflicts = new Map([
   ['Registration is closed', 'Registration is closed.'],
   ['Booking already exists', 'A booking already exists for this event.'],
   ['Only confirmed bookings can be cancelled', 'Only confirmed bookings can be cancelled.'],
+  ['Checked-in bookings cannot be cancelled', 'You’ve checked in. Your booking is still confirmed.'],
   ['Event uses external registration', 'This event now uses external registration.'],
   ['Booking changed concurrently. Reload and try again', 'Your booking changed during this request. Check its current status.'],
 ])

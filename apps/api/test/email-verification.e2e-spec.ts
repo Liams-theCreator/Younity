@@ -1,4 +1,4 @@
-import { randomUUID, createHmac } from 'node:crypto';
+import { randomUUID, createHash, createHmac } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -13,7 +13,7 @@ import { configureApplication } from '../src/config/application.js';
 import { validateEnvironment } from '../src/config/environment.js';
 
 const password = 'Verification-password-2026!';
-const mail = { sendVerificationEmail: vi.fn() };
+const mail = { sendPasswordResetEmail: vi.fn().mockResolvedValue(undefined), sendVerificationEmail: vi.fn() };
 const codeSecret = 'email-verification-e2e-fixture-key';
 const hash = (userId: string, code: string) => createHmac('sha256', codeSecret).update(userId + ':' + code).digest('hex');
 
@@ -73,6 +73,38 @@ describe('registration and email verification with PostgreSQL', () => {
       if (previousOrigin === undefined) delete process.env.FRONTEND_ORIGIN;
       else process.env.FRONTEND_ORIGIN = previousOrigin;
     }
+  });
+
+  it('resets a password once, expires links and revokes prior sessions', async () => {
+    const { credentials, user } = await register();
+    const { email } = credentials;
+    const post = (path: string, body: object) =>
+      request(app.getHttpServer()).post('/api/auth/' + path).send(body);
+    const forgot = () => post('forgot-password', { email });
+    await post('forgot-password', { email: input().email }).expect(204);
+    await forgot().expect(204);
+    expect(mail.sendPasswordResetEmail).not.toHaveBeenCalled();
+    await verify(lastCode()).expect(200);
+    const login = await post('login', { email, password }).expect(200);
+    const cookie = login.get('Set-Cookie')![0]!.split(';')[0]!;
+    await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', cookie).expect(200);
+    await forgot().expect(204);
+    await forgot().expect(204);
+    expect(mail.sendPasswordResetEmail).toHaveBeenCalledTimes(1);
+    const token = mail.sendPasswordResetEmail.mock.calls[0]![1];
+    const where = { id: user.id };
+    expect((await prisma.user.findUniqueOrThrow({ where })).resetTokenHash).toBe(createHash('sha256').update(token).digest('hex'));
+    const next = 'New-Password-2026!';
+    const reset = () => post('reset-password', { token, password: next });
+    await post('reset-password', { token, password: 'weak' }).expect(400);
+    expect((await Promise.all([reset(), reset()])).map(r => r.status).sort()).toEqual([204, 400]);
+    await reset().expect(400);
+    await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', cookie).expect(204);
+    await post('login', { email, password }).expect(401);
+    await post('login', { email, password: next }).expect(200);
+    await forgot().expect(204);
+    await prisma.user.update({ where, data: { resetExpiresAt: new Date(0) } });
+    await post('reset-password', { token: mail.sendPasswordResetEmail.mock.calls[1]![1], password }).expect(400);
   });
 
   it.each(['student', 'organizer'])('requires email verification before %s login and existing-cookie access', async (role) => {
