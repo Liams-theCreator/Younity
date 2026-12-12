@@ -156,3 +156,13 @@ describe('organization decision emails', () => {
     );
   });
 });
+
+it('sends the reset token in the frontend URL fragment', async () => {
+  vi.stubEnv('FRONTEND_ORIGIN', 'https://localhost:8443');
+  const token = 'a'.repeat(64);
+  await new MailService().sendPasswordResetEmail('student@example.test', token, 30);
+  expect(sendMail).toHaveBeenLastCalledWith(expect.objectContaining({
+    to: 'student@example.test',
+    text: expect.stringContaining(`https://localhost:8443/reset-password#${token}`),
+  }));
+});
