@@ -304,6 +304,7 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+.registration-shell .policies a { text-decoration: underline; text-underline-offset: 0.15em; }
 .registration-shell .policies {
   margin: 0 0 24px;
   padding: 16px;
