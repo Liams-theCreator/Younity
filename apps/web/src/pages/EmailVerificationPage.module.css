@@ -18,7 +18,6 @@
   overflow-wrap: anywhere;
 }
 .brand { width: fit-content; color: var(--text); font-size: 1.125rem; font-weight: 800; text-decoration: none; }
-.brand span { color: var(--primary); }
 .body, .resend { display: grid; gap: .875rem; }
 .heading { display: grid; gap: .75rem; }
 .icon {

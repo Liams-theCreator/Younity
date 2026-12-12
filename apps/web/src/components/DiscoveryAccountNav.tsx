@@ -1,3 +1,4 @@
+import YounityLogo from './YounityLogo'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
@@ -76,7 +77,7 @@ export default function DiscoveryAccountNav({ destination, signOut, showGuestAct
       aria-label="Account"
     >
       <Link to="/events" className={styles.brand} onClick={() => setOpen(false)}>
-        <ReferenceIcon name="school" /> Younity
+        <YounityLogo />
       </Link>
 
       {notifications && <div className={styles.notifications}>{notifications}</div>}

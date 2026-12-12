@@ -1,3 +1,4 @@
+import YounityLogo from '../components/YounityLogo'
 import { useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
 import { apiRequest } from '../api/client'
@@ -9,7 +10,7 @@ import styles from './EmailVerificationPage.module.css'
 function Frame({ title, children, verified = false }: { title: string; children: ReactNode; verified?: boolean }) {
   return <main className={styles.shell}>
     <section className={styles.card} aria-label="Email verification">
-      <Link className={styles.brand} to="/login">Younity<span>.</span></Link>
+      <Link className={styles.brand} to="/login"><YounityLogo /></Link>
       <div className={styles.body}>
         <header className={styles.heading}>
           <span className={styles.icon} data-verified={verified}><ReferenceIcon name={verified ? 'check' : 'mail'} /></span>

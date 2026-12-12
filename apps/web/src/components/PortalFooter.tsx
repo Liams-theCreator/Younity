@@ -1,3 +1,4 @@
+import YounityLogo from './YounityLogo'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import styles from './PortalFooter.module.css'
@@ -15,7 +16,7 @@ export default function PortalFooter({ description, home = '/events', children }
         <div className={styles.upper}>
           <div className={styles.identity}>
             <Link to={home} className={styles.brand}>
-              Younity
+              <YounityLogo />
             </Link>
             <p>{home === '/events' ? 'Campus events, connected.' : description}</p>
             <form className={styles.subscription} onSubmit={event => event.preventDefault()}>

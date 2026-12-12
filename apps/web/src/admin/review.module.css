@@ -11,8 +11,6 @@
 .navbar { position: sticky; top: 0; z-index: 20; background: #fffffffa; border-bottom: 1px solid #e2e7f0; backdrop-filter: blur(12px); color: #17243d; }
 .navInner { display: flex; align-items: center; gap: 32px; max-width: 1504px; min-height: 76px; margin: auto; padding: 12px 32px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: #17243d; text-decoration: none; font-size: 17px; font-weight: 800; letter-spacing: -.5px; white-space: nowrap; }
-.brandMark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #2854d9; color: #fff; box-shadow: 0 0 0 3px #2854d914; }
-.brandMark .icon { font-size: 21px; }
 .adminPill { margin-left: 4px; padding: 4px 6px; border: 1px solid #e2e8f0; border-radius: 4px; color: #526176; background: #f1f5f9; font-size: 9px; letter-spacing: .5px; }
 .navSections { display: flex; flex-wrap: wrap; gap: 4px; }
 .navSection { display: inline-flex; align-items: center; min-height: 44px; padding: 9px 12px; border-radius: 8px; color: #475569; text-decoration: none; font-size: 12px; font-weight: 700; }
@@ -277,7 +275,6 @@
 }
 
 .brand { color: inherit; font-size: 20px; }
-.brandMark { width: 36px; height: 36px; background: var(--primary); box-shadow: none; }
 .brandName { display: grid; gap: 3px; }
 .brandName small { color: var(--muted); font-size: 12px; font-weight: 550; letter-spacing: 0; }
 .navSections { display: grid; gap: 4px; width: 100%; }

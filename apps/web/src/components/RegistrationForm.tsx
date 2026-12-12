@@ -1,3 +1,4 @@
+import YounityLogo from './YounityLogo'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -40,7 +41,7 @@ export function RegistrationLayout({
       {headerContent ?? (!campusLayout && (
         <header className="registration-header">
           <Link className="brand" to="/login">
-            Younity<span aria-hidden="true">.</span>
+            <YounityLogo />
           </Link>
           <span className="registration-context">
             {variant === 'pending' ? 'Organizer verification' : 'Create an account'}

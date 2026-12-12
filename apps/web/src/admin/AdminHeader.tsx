@@ -1,3 +1,4 @@
+import YounityLogo from '../components/YounityLogo'
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../auth/useAuth'
@@ -10,8 +11,7 @@ export default function AdminHeader({ notifications }: { notifications?: ReactNo
     <header data-admin-navigation className={styles.navbar}>
       <nav className={styles.navInner} aria-label="Account">
         <Link to="/admin/applications" className={styles.brand} aria-label="Younity Admin">
-          <span className={styles.brandMark}><AdminIcon name="verified_user" /></span>
-          <span className={styles.brandName}>Younity <small>Admin workspace</small></span>
+          <span className={styles.brandName}><YounityLogo /><small>Admin workspace</small></span>
         </Link>
         <div className={styles.navSections}>
           <NavLink to="/admin/applications" className={styles.navSection}><AdminIcon name="fact_check" />Application reviews</NavLink>
