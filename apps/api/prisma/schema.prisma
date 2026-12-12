@@ -122,6 +122,9 @@ model User {
   firstName       String     @map("first_name") @db.VarChar(100)
   email           String     @unique @db.VarChar(255)
   passwordHash    String     @map("password_hash") @db.VarChar(255)
+  resetTokenHash  String? @unique @map("reset_token_hash") @db.VarChar(64)
+  resetExpiresAt  DateTime? @map("reset_expires_at") @db.Timestamp(6)
+  sessionVersion  Int @default(0) @map("session_version")
   role            UserRole
   status          UserStatus
   emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamp(6)
