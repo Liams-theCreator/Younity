@@ -606,7 +606,11 @@ def run(pw, product):
                 kind == "network" and path == "/api/email-verification/recovery-status"
                 and detail in ("POST net::ERR_ABORTED", "POST NS_BINDING_ABORTED")
                 and ("registration" in current or current == "student sign-in"))
-            if not ((kind == "http" and expected_http) or expected_console or cancelled_read or cancelled_recovery_read):
+            cancelled_logo_read = (
+                kind == "network" and detail == "GET NS_BINDING_ABORTED"
+                and path in ("/younity-mark.webp", "/younity-wordmark.webp"))
+            if not ((kind == "http" and expected_http) or expected_console
+                    or cancelled_read or cancelled_recovery_read or cancelled_logo_read):
                 unexpected.append(item)
         for item in unexpected:
             print("::error::Unexpected diagnostic " + " | ".join(item), flush=True)
