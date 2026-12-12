@@ -241,10 +241,9 @@
 }
 
 .sort select {
-  width: auto;
-  height: 40px;
+  width: clamp(140px, 48vw, 292px);
+  height: 48px;
   flex-shrink: 0;
-  min-height: 36px;
   padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 8px;
