@@ -175,6 +175,46 @@
           "legendFormat": "{{datname}}"
         }
       ]
+    },
+    {
+      "id": 6,
+  "title": "PostgreSQL availability",
+  "type": "stat",
+  "datasource": {
+    "type": "prometheus",
+    "uid": "younity-prometheus"
+  },
+  "gridPos": { "x": 0, "y": 16, "w": 6, "h": 8 },
+  "fieldConfig": {
+    "defaults": {
+      "unit": "short",
+      "mappings": [
+        {
+          "type": "value",
+          "options": {
+            "0": { "text": "Down", "color": "red" },
+            "1": { "text": "Up", "color": "green" }
+          }
+        }
+      ]
     }
+  },
+  "targets": [
+    {
+      "refId": "A",
+      "expr": "pg_up{job=\"younity-postgres\"}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "younity-prometheus"
+      },
+      "instant": true,
+      "range": false
+    }
+  ],
+  "options": {
+    "colorMode": "value",
+    "graphMode": "none"
+  }
+}
   ]
 }
