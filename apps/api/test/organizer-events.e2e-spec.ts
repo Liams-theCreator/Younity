@@ -347,6 +347,17 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
     expect(personalized.body).toMatchObject({ total: 2, items: [{ id: matched.body.id, availability: 'FULL' }] });
     const next = await list(studentCookie, 2).expect(200);
     expect(next.body).toMatchObject({ page: 2, total: 2, items: [{ id: sooner.body.id }] });
+    for (const [sort, first, second] of [
+      ['soonest', sooner.body.id, matched.body.id],
+      ['latest', matched.body.id, sooner.body.id],
+    ]) {
+      for (const session of [undefined, studentCookie]) {
+        const a = await list(session).query({ sort }).expect(200);
+        const b = await list(session, 2).query({ sort }).expect(200);
+        expect([a.body.items[0].id, b.body.items[0].id]).toEqual([first, second]);
+      }
+    }
+    await list().query({ sort: 'unknown' }).expect(400);
     const detail = await request(app.getHttpServer()).get(`/api/events/${matched.body.id}`).expect(200);
     expect(detail.body.event).toMatchObject({ availability: 'FULL', externalRegistrationUrl: null });
 
