@@ -70,13 +70,18 @@ describe('API foundation (e2e)', () => {
     await request(app.getHttpServer()).get('/api/docs/').expect(200);
   });
 
-  it('allows configured browser origins and excludes unknown origins', async () => {
-    await request(app.getHttpServer())
-      .options('/api/health')
-      .set('Origin', 'https://localhost')
-      .set('Access-Control-Request-Method', 'GET')
-      .expect(204)
-      .expect('Access-Control-Allow-Origin', 'https://localhost');
+  it.each(['https://localhost:8443', 'https://localhost'])(
+    'allows %s for local development', async (origin) => {
+      await request(app.getHttpServer())
+        .options('/api/health')
+        .set('Origin', origin)
+        .set('Access-Control-Request-Method', 'GET')
+        .expect(204)
+        .expect('Access-Control-Allow-Origin', origin);
+    },
+  );
+
+  it('excludes unknown origins', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/health')
       .set('Origin', 'https://untrusted.example')

@@ -39,7 +39,7 @@ export function validateEnvironment(
     throw new Error('CORS_ORIGINS is required in production');
   }
   const corsOrigins = (
-    env.CORS_ORIGINS ?? 'https://localhost,http://localhost:5173'
+    env.CORS_ORIGINS ?? 'https://localhost:8443,https://localhost,http://localhost:5173'
   )
     .split(',')
     .map((origin) => origin.trim());

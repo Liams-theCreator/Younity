@@ -330,6 +330,20 @@ describe('S3-07 response validation', () => {
     request.mockResolvedValue(Response.json({}))
     await expect(getMyBooking('event-1', new AbortController().signal, request)).rejects.toBeInstanceOf(EventsError)
   })
+  it('keeps valid filters when a shared URL exceeds API limits', () => {
+    const params = new URLSearchParams({
+      q: 'a'.repeat(255), category: 'b'.repeat(120), format: 'ONLINE', page: '1000000', sort: 'latest',
+    })
+    expect(discoveryQuery(params).get('page')).toBe('1000000')
+    expect(discoveryQuery(params).get('q')).toBe(params.get('q'))
+    expect(discoveryQuery(params).get('category')).toBe(params.get('category'))
+    params.set('q', 'a'.repeat(256))
+    params.set('category', 'b'.repeat(121))
+    params.set('format', 'unknown')
+    params.set('page', '1000001')
+    expect(discoveryQuery(params).toString()).toBe('sort=latest&page=1&pageSize=12')
+  })
+
   it('encodes IDs, normalizes pagination and strips unrecognized query fields', async () => {
     request.mockResolvedValue(Response.json({ booking: null }))
     await getMyBooking('a/b', new AbortController().signal, request)

@@ -29,7 +29,7 @@ services:
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-https://localhost:8443}
       NODE_ENV: development
       PORT: "3000"
-      CORS_ORIGINS: ${CORS_ORIGINS:-https://localhost,http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://localhost:8443,http://localhost:5173}
       DATABASE_URL: ${API_DATABASE_URL:?Set API_DATABASE_URL in root .env}
       ADMIN_DECISION_EMAIL_ENABLED: ${ADMIN_DECISION_EMAIL_ENABLED:-false}
       SMTP_HOST: ${SMTP_HOST:-smtp.resend.com}

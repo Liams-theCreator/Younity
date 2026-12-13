@@ -27,10 +27,10 @@ npm --prefix apps/web run build
 git diff --check
 ```
 
-The web build includes TypeScript checking. Database-dependent tests require a dedicated disposable PostgreSQL database and the environment required by the relevant test suite. Never point integration tests or fixture commands at a shared or production database.
+The web build includes TypeScript checking. On Debian or Ubuntu, install `python3-gi-cairo`, `gir1.2-pango-1.0` and `poppler-utils` for host-side ticket tests. Run database suites sequentially because some tests count the entire review queue. Individual concurrency tests still issue simultaneous requests. Database-dependent tests require a dedicated disposable PostgreSQL database and the environment required by the relevant test suite. Never point integration tests or fixture commands at a shared or production database.
 
 ```bash
-npm --prefix apps/api run test:e2e
+npm --prefix apps/api run test:e2e -- --maxWorkers=1
 ```
 
 Read [.github/workflows](../.github/workflows) for the exact service setup, database URLs, migration sequence and environment used in CI. Reproduce that setup before interpreting a missing database, SMTP or PDF dependency as an application failure. The workflows also cover HTTPS startup/auth journeys and browser compatibility; plain unit tests are not a substitute for them.
