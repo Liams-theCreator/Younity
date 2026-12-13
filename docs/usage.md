@@ -11,15 +11,14 @@ For a disposable local demo, the explicit demo seed creates active, verified acc
 ```bash
 export DEMO_ACCOUNT_PASSWORD="$(openssl rand -hex 24)"
 docker compose exec -T -e DEMO_ACCOUNT_PASSWORD api npm run db:demo-accounts
-printf '%s
-' "$DEMO_ACCOUNT_PASSWORD"
+printf '%s\n' "$DEMO_ACCOUNT_PASSWORD"
 ```
 
 Use admin@younity.test, organizer@younity.test or student@younity.test with that password. Keep it private. If any account already exists with different credentials or state, the command rolls back; reuse its original password or use a separate disposable database. It does not reset existing accounts. Unset DEMO_ACCOUNT_PASSWORD after recording it securely. Demo accounts bypass email verification, so use new registrations to test mail delivery.
 
 ## Visitor and student
 
-1. Open Events, choose filters and search. Open an event to inspect dates, location, registration method and availability.
+1. Open Events, choose filters and search. Recommended puts upcoming events matching student interests first. Choose Soonest first or Latest first to sort upcoming events by date instead. Keyword searches can include ended events after active results. Open an event to inspect dates, location and availability.
 2. Register as a student, enter the emailed verification code and finish preferences. Sign in again to verify the saved account.
 3. Use the profile menu to edit account details and discovery preferences. Friends are available from the student area.
 4. Reserve an eligible event through Younity. Capacity, deadline and account eligibility are enforced by the API. External registration follows the organizer's external link instead.

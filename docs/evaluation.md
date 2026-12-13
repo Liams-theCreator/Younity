@@ -1,6 +1,6 @@
 # Subject mapping and evaluation readiness
 
-Reference: [ft_transcendence v21.2](resources/ft-transcendence-v21.2.pdf), chapters II, III, IV and VI. This guide describes the documentation audit against main at 257a712. It is an evidence map, not an award of points or a claim that every requirement has been retested at that revision.
+Reference: [ft_transcendence v21.2](resources/ft-transcendence-v21.2.pdf), chapters II, III, IV and VI. Use this checklist with the final submission commit. Historical reports apply to the revisions they identify. Only demonstrated modules count toward the score.
 
 ## Mandatory requirements before module points
 

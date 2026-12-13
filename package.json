@@ -1,5 +1,0 @@
-{
-  "dependencies": {
-    "@nestjs/swagger": "^12.0.2"
-  }
-}

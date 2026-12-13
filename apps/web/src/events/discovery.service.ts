@@ -80,12 +80,16 @@ export function discoveryQuery(params: URLSearchParams): URLSearchParams {
   const query = new URLSearchParams()
   for (const key of ['q', 'category', 'format']) {
     const value = params.get(key)?.trim()
-    if (value) query.set(key, value)
+    if (!value) continue
+    if (key === 'format' && !formats.some(format => format === value)) continue
+    if (key === 'category' && value.length > 120) continue
+    if (key === 'q' && [...value].length > 255) continue
+    query.set(key, value)
   }
   const sort = params.get('sort')
   if (sort === 'soonest' || sort === 'latest') query.set('sort', sort)
   const page = Number(params.get('page') ?? 1)
-  query.set('page', Number.isSafeInteger(page) && page > 0 ? String(page) : '1')
+  query.set('page', Number.isSafeInteger(page) && page > 0 && page <= 1_000_000 ? String(page) : '1')
   query.set('pageSize', '12')
   return query
 }

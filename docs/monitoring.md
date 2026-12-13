@@ -5,9 +5,10 @@ the normal Younity stack and uses its PostgreSQL database and Resend SMTP settin
 
 ## Configure and start
 
-For a fresh checkout, run `cp -n .env.example .env` and fill in the application
-settings described in the [README](../README.md). For an existing checkout, keep
-your current `.env` and add any missing monitoring settings.
+For a fresh checkout, follow the [setup instructions](../README.md#instructions)
+and run `./run.sh` once to generate private application and monitoring credentials.
+Keep the generated `.env` and fill in the alert delivery settings below before
+starting monitoring. For existing deployments, preserve the original credentials.
 
 | Variable | Purpose |
 | --- | --- |
@@ -59,15 +60,15 @@ docker compose -f compose.yml -f compose.monitoring.yml up -d postgres-exporter
 Sign in at [Grafana](http://localhost:3001/login) and open
 [Younity Operations](http://localhost:3001/d/younity-operations/younity-operations).
 It shows API availability, requests per minute, 5xx responses per minute, p95
-response time, and PostgreSQL connections by database. Allow at least two
+response time, PostgreSQL connections by database and PostgreSQL availability. Allow at least two
 15-second scrapes for rate queries. Generate traffic between scrapes to see
 changes in the request and latency panels.
 
 ```sh
-curl -ks -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/categories
-curl -ks -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/monitoring-demo-missing
-curl -ks -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/metrics
-curl -ks -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/metrics/
+curl --cacert .local/certs/root.crt -sS -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/categories
+curl --cacert .local/certs/root.crt -sS -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/monitoring-demo-missing
+curl --cacert .local/certs/root.crt -sS -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/metrics
+curl --cacert .local/certs/root.crt -sS -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/metrics/
 ```
 
 Expect `200`, `404`, `404`, and `404`, respectively. Prometheus continues
@@ -87,7 +88,7 @@ select **Younity Prometheus** and run these queries.
 
 Start with API availability at **Up**, then stop only the API service. The rule
 waits for 30 seconds of scrape failure. Allow about a minute and look for a
-new email with `[FIRING:1]` in the subject in `ALERT_EMAIL_TO`.
+new email with `[FIRING]` in the subject in `ALERT_EMAIL_TO`.
 
 ```sh
 docker compose -f compose.yml -f compose.monitoring.yml stop api
