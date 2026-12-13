@@ -86,8 +86,9 @@ export class OrganizerEventsController {
   publishDraft(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
+    @Headers('if-match') version?: string,
   ) {
-    return this.organizerEventsService.publishDraft(user.id, id);
+    return this.organizerEventsService.publishDraft(user.id, id, version);
   }
 
   @Get(':id')

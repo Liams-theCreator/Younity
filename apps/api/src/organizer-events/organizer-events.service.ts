@@ -84,8 +84,15 @@ export class OrganizerEventsService {
     return this.createEvent(userId, dto, EventStatus.PUBLISHED);
   }
 
-  async publishDraft(userId: string, id: string) {
+  private checkVersion(updatedAt: Date, version?: string) {
+    if (version !== undefined && version !== JSON.stringify(updatedAt.toISOString())) {
+      throw new ConflictException('Event changed. Reload before continuing.');
+    }
+  }
+
+  async publishDraft(userId: string, id: string, version?: string) {
     const event = await this.findOne(userId, id);
+    this.checkVersion(event.updatedAt, version);
 
     if (event.removedAt) {
       throw new ConflictException('Removed events cannot be published');
@@ -245,9 +252,7 @@ export class OrganizerEventsService {
 
   async update(userId: string, id: string, dto: UpdateOrganizerEventDto, version?: string) {
     const event = await this.findOne(userId, id);
-    if (version !== undefined && version !== JSON.stringify(event.updatedAt.toISOString())) {
-      throw new ConflictException('Event changed. Reload before saving.');
-    }
+    this.checkVersion(event.updatedAt, version);
     if (event.status === EventStatus.PUBLISHED) {
       return this.updatePublished(userId, id, dto, version);
     }
@@ -327,14 +332,11 @@ export class OrganizerEventsService {
     const categoryIds = await this.validateCategoryIds(dto.categoryIds, db);
     return {
       ...data,
+      // Every write must advance the version, including same-millisecond edits.
+      updatedAt: new Date(Math.max(Date.now(), event.updatedAt.getTime() + 1)),
       ...(categoryIds === undefined
         ? {}
         : {
-          // Relation-only writes do not advance Prisma's parent @updatedAt.
-          // Always invalidate a competing read, even within one millisecond.
-          updatedAt: new Date(
-            Math.max(Date.now(), event.updatedAt.getTime() + 1),
-          ),
           categories: {
             deleteMany: {},
             create: categoryIds.map((id) => ({
@@ -360,8 +362,8 @@ export class OrganizerEventsService {
           include: { categories: { select: { categoryId: true } } },
         });
         if (!row) throw new NotFoundException('Event not found');
-        if (row.status !== EventStatus.PUBLISHED || row.removedAt ||
-            (version !== undefined && version !== JSON.stringify(row.updatedAt.toISOString()))) {
+        this.checkVersion(row.updatedAt, version);
+        if (row.status !== EventStatus.PUBLISHED || row.removedAt) {
           throw new ConflictException(
             'Event changed; reload it before saving again',
           );
