@@ -108,7 +108,7 @@ The Prisma schema and committed migrations define the database. IDs use UUIDs, d
 
 ## Modules
 
-The [subject](docs/resources/ft-transcendence-v21.2.pdf) requires 14 validated points. Six major modules at two points each and seven minor modules at one point each give **19 candidate points**. Up to five extra points count only after the mandatory requirements pass. Accessibility is tracked separately and excluded from this total. See the [demonstration guide](docs/evaluation.md).
+The [subject](docs/resources/ft-transcendence-v21.2.pdf) requires 14 validated points. The listed modules account for 19 candidate points. We propose continuous integration as a custom major under §IV.10, bringing the total to **21 candidate points** (7 majors × 2 + 7 minors × 1). Evaluators decide whether the custom module qualifies. The bonus remains capped at five points and requires full mandatory compliance. Accessibility is tracked separately and excluded from this total. See the [demonstration guide](docs/evaluation.md).
 
 | Candidate module | Points | Contributors | Purpose and implementation |
 | --- | ---: | --- | --- |
@@ -125,7 +125,28 @@ The [subject](docs/resources/ft-transcendence-v21.2.pdf) requires 14 validated p
 | Advanced permissions | 2 | Oussama, authorization contributors | Role guards and ownership checks separate student bookings, organizer tools and administrative review. |
 | User activity analytics | 1 | Oussama, Smail | Booking totals, utilization and recent activity help organizers track demand and cancellations. |
 | Prometheus and Grafana monitoring | 2 | Abdellah | Prometheus scrapes API and database metrics. Grafana displays them and Alertmanager reports outages and recovery. |
-| **Candidate total** | **19** | | |
+| [Continuous integration](#continuous-integration) | 2 proposed | Said, Oussama, Smail, Abdellah, Aadel | Verify migrations, cross-service behavior and HTTPS startup on each push and pull request. |
+| **Candidate total** | **21** | | |
+
+### Continuous integration
+
+**Custom major proposal · §IV.10 · 2 points**
+
+**Why we chose it.** Five developers changed the web client, API, database and startup scripts in parallel. A change to organizer approval can look correct on screen while leaving the organizer unable to publish. We wanted reviewers to see whether the same revision works across those boundaries before merging.
+
+**Technical challenges and implementation.** The [GitHub Actions workflow](.github/workflows/ci.yml) runs three jobs on pushes and pull requests.
+
+| Job | What it verifies |
+| --- | --- |
+| API | Apply migrations to an isolated PostgreSQL database, seed it and compare the resulting schema with Prisma. A difference fails the job. Run API tests and build the server. For a separate compatibility check, [prepare a pinned review backend](apps/api/scripts/prepare-admin-backend.mjs) and [exercise the admin screens](apps/api/scripts/admin-integration.mjs) against it. The job collects the integration log and persistence results in the `admin-review-acceptance` artifact. |
+| Web | Install locked dependencies, lint, run component tests and build the production client to catch interface and packaging regressions. |
+| Startup | Launch the application with [isolated Compose settings](tests/compose.startup.yml), discover the assigned HTTPS port and trust the generated Caddy certificate. Check the UI, API health and OpenAPI document, then run [registration and session checks](tests/auth-journeys.mjs) and verify database migrations. |
+
+**Value to Younity.** The team can distinguish a missing migration from a broken UI or a startup failure. For example, the HTTPS checks verify that a pending organizer cannot access approved-organizer endpoints and that logout clears the session cookie. Reviewers can trace a failure to a specific commit and job.
+
+**Why we propose a major.** The technical work combines database reconstruction and drift detection, testing against a second backend revision, and orchestration of a running HTTPS stack with isolated mail delivery and failure diagnostics. The claim covers the integration tooling itself. Browser compatibility and production monitoring have separate demonstrations.
+
+**How to demonstrate it.** Open [CI runs](https://github.com/Liams-theCreator/Younity/actions/workflows/ci.yml) for the submitted commit. Show the schema comparison, the admin integration results and the HTTPS startup log. Explain how a schema change without a migration would fail the comparison. [Example passing run](https://github.com/Liams-theCreator/Younity/actions/runs/49154016558) for commit `81cc6e2` includes all three jobs.
 
 ## Individual Contributions
 
