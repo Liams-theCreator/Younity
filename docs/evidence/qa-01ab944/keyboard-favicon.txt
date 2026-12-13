@@ -1,0 +1,21 @@
+chrome 159.0.8154.58
+PASS Tab Enter validation correction Shift+Tab
+edge 159.0.4402.55
+PASS Tab Enter validation correction Shift+Tab
+firefox 162.0
+PASS Tab Enter validation correction Shift+Tab
+immediate 0 [200, 200] [64, 64]
+immediate 1 [200, 200] [64, 64]
+immediate 2 [200, 200] [64, 64]
+immediate 3 [200, 200] [64, 64]
+immediate 4 ['net::ERR_ABORTED', 200, 200] [64, 64]
+settled 0 [200, 200, 200] [64, 64]
+settled 1 [200, 200, 200] [64, 64]
+settled 2 [200, 200, 200] [64, 64]
+settled 3 [200, 200, 200] [64, 64]
+settled 4 [200, 200, 200] [64, 64]
+spa 0 [200, 200, 200] [64, 64]
+spa 1 [200, 200, 200] [64, 64]
+spa 2 [200, 200, 200] [64, 64]
+spa 3 [200, 200, 200] [64, 64]
+spa 4 [200, 200, 200] [64, 64]

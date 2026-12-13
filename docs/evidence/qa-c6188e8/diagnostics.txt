@@ -1,0 +1,106 @@
+chrome 159.0.8154.58
+font trial 1 immediate
+POST /api/auth/login 200
+at departure /admin/applications symbols requested/completed 1 1
+arrival font loaded
+font trial 2 immediate
+POST /api/auth/login 200
+at departure /admin/applications symbols requested/completed 1 1
+arrival font loaded
+font trial 3 immediate
+POST /api/auth/login 200
+at departure /admin/applications symbols requested/completed 1 1
+arrival font loaded
+font trial 4 settled
+POST /api/auth/login 200
+at departure /admin/applications symbols requested/completed 1 1
+arrival font loaded
+POST /api/auth/login 200
+edge 159.0.4402.55
+font trial 1 immediate
+POST /api/auth/login 200
+at departure /admin/applications symbols requested/completed 1 1
+arrival font loaded
+font trial 2 immediate
+POST /api/auth/login 200
+at departure /admin/applications symbols requested/completed 1 1
+arrival font loaded
+font trial 3 immediate
+POST /api/auth/login 200
+at departure /admin/applications symbols requested/completed 1 1
+arrival font loaded
+font trial 4 settled
+POST /api/auth/login 200
+at departure /admin/applications symbols requested/completed 1 1
+arrival font loaded
+POST /api/auth/login 200
+firefox 162.0
+font trial 1 immediate
+POST /api/auth/login 200
+at departure /admin/applications symbols requested/completed 1 1
+arrival font loaded
+font trial 2 immediate
+POST /api/auth/login 200
+at departure /admin/applications symbols requested/completed 1 1
+arrival font loaded
+font trial 3 immediate
+POST /api/auth/login 200
+at departure /admin/applications symbols requested/completed 1 1
+font failed NS_BINDING_ABORTED
+pageerror download failed (font-family: "Admin Symbols" style:normal weight:400 width:100 src index:0): status=[truncated]
+arrival font loaded
+font trial 4 settled
+POST /api/auth/login 200
+at departure /admin/applications symbols requested/completed 2 2
+arrival font loaded
+POST /api/auth/login 200
+font failed NS_BINDING_ABORTED
+pageerror download failed (font-family: "Admin Symbols" style:normal weight:400 width:100 src index:0): status=[truncated]
+control link
+symbol request 1
+symbol complete
+POST /api/auth/login 200
+symbol request 2
+symbol complete
+final status loaded
+control link
+symbol request 1
+symbol complete
+POST /api/auth/login 200
+symbol request 2
+symbol complete
+final status loaded
+control hard
+symbol request 1
+symbol complete
+POST /api/auth/login 200
+symbol request 2
+symbol complete
+final status loaded
+control settled
+symbol request 1
+symbol complete
+POST /api/auth/login 200
+symbol request 2
+symbol complete
+final status loaded
+Firefox controlled 1800ms delay on second symbol request
+firefox 162.0
+mode document
+POST /api/auth/login 200
+before 2 loading
+font failed NS_BINDING_ABORTED
+after 3 loaded
+mode spa
+POST /api/auth/login 200
+before 2 loading
+after 2 loaded
+mode document
+POST /api/auth/login 200
+before 2 loading
+font failed NS_BINDING_ABORTED
+after 3 loaded
+mode settled
+POST /api/auth/login 200
+before 2 loading
+after 3 loaded

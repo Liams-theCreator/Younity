@@ -6,6 +6,7 @@ import type {
 
 export type AuthenticatedUser = {
   id: string;
+  rotation?: { sid: string; generation: number; sessionVersion: number };
   sessionExpiresAt?: number;
   email: string;
   role: UserRole;

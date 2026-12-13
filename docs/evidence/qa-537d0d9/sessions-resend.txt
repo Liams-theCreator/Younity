@@ -1,0 +1,127 @@
+chrome 159.0.8154.58 session
+POST /api/auth/login 200
+GET /organizer/events/new 200
+failed /api/categories net::ERR_ABORTED
+POST /api/organizer-event-images 201
+POST /api/organizer-events 201
+failed /api/organizer-events net::ERR_ABORTED
+failed /api/organizer-events/:id net::ERR_ABORTED
+failed /api/categories net::ERR_ABORTED
+saved reopened modified; seconds left 33.5
+before save /organizer/events/:id/edit cookie False
+PATCH /api/organizer-events/:id 401
+console error /api/organizer-events/:id Failed to load resource: the server responded with
+after save /login expired notice 1
+POST /api/auth/login 200
+reauth /organizer/
+GET /organizer/events/:id/edit 200
+failed /api/organizer-events/:id net::ERR_ABORTED
+original persisted, edit absent
+chrome 159.0.8154.58 mail
+POST /api/auth/register/student 201
+failed /api/email-verification/recovery-status net::ERR_ABORTED
+POST /api/email-verification/recovery-status 200
+0.0 Resend code in 60s True
+failed /api/email-verification/recovery-status net::ERR_ABORTED
+POST /api/email-verification/recovery-status 200
+0.7 Resend code in 60s True
+failed /api/email-verification/recovery-status net::ERR_ABORTED
+POST /api/email-verification/recovery-status 200
+2.2 Resend code in 58s True
+early direct retry 429
+60.1 Resend code False
+POST /api/email-verification/retry 200
+61.4 Resend code in 59s True
+replacement delivered True
+POST /api/email-verification/verify-email 400
+console error /api/email-verification/verify-email Failed to load resource: the server responded with
+verification destination /verify-email
+POST /api/email-verification/verify-email 200
+failed /api/student/preferences net::ERR_ABORTED
+verification destination /student/preferences
+edge 159.0.4402.55 session
+POST /api/auth/login 200
+GET /organizer/events/new 200
+failed /api/categories net::ERR_ABORTED
+POST /api/organizer-event-images 201
+POST /api/organizer-events 201
+failed /api/organizer-events net::ERR_ABORTED
+failed /api/organizer-events/:id net::ERR_ABORTED
+failed /api/categories net::ERR_ABORTED
+saved reopened modified; seconds left 33.6
+before save /organizer/events/:id/edit cookie False
+PATCH /api/organizer-events/:id 401
+console error /api/organizer-events/:id Failed to load resource: the server responded with
+after save /login expired notice 1
+POST /api/auth/login 200
+reauth /organizer/
+GET /organizer/events/:id/edit 200
+failed /api/organizer-events/:id net::ERR_ABORTED
+original persisted, edit absent
+edge 159.0.4402.55 mail
+POST /api/auth/register/student 201
+failed /api/email-verification/recovery-status net::ERR_ABORTED
+0.0 Resend code in 60s True
+POST /api/email-verification/recovery-status 200
+failed /api/email-verification/recovery-status net::ERR_ABORTED
+POST /api/email-verification/recovery-status 200
+0.7 Resend code in 60s True
+failed /api/email-verification/recovery-status net::ERR_ABORTED
+POST /api/email-verification/recovery-status 200
+2.2 Resend code in 59s True
+early direct retry 429
+61.2 Resend code False
+POST /api/email-verification/retry 200
+62.4 Resend code in 59s True
+replacement delivered True
+POST /api/email-verification/verify-email 400
+console error /api/email-verification/verify-email Failed to load resource: the server responded with
+verification destination /verify-email
+POST /api/email-verification/verify-email 200
+failed /api/student/preferences net::ERR_ABORTED
+verification destination /student/preferences
+firefox 162.0 session
+POST /api/auth/login 200
+failed /api/organizer/dashboard NS_BINDING_ABORTED
+failed /api/organizer/dashboard NS_BINDING_ABORTED
+GET /organizer/events/new 200
+failed /api/categories NS_BINDING_ABORTED
+POST /api/organizer-event-images 201
+POST /api/organizer-events 201
+failed /api/organizer-events NS_BINDING_ABORTED
+failed /api/organizer-events/:id NS_BINDING_ABORTED
+failed /api/categories NS_BINDING_ABORTED
+saved reopened modified; seconds left 32.7
+before save /organizer/events/:id/edit cookie False
+PATCH /api/organizer-events/:id 401
+after save /login expired notice 1
+POST /api/auth/login 200
+reauth /organizer/
+failed /api/organizer/dashboard NS_BINDING_ABORTED
+GET /organizer/events/:id/edit 200
+failed /api/notifications NS_BINDING_ABORTED
+failed /api/organizer/dashboard NS_BINDING_ABORTED
+failed /api/notifications/unread-count NS_BINDING_ABORTED
+failed /api/organizer-events/:id NS_BINDING_ABORTED
+failed /api/categories NS_BINDING_ABORTED
+original persisted, edit absent
+firefox 162.0 mail
+POST /api/auth/register/student 201
+failed /api/email-verification/recovery-status NS_BINDING_ABORTED
+0.0 Resend code in 60s True
+POST /api/email-verification/recovery-status 200
+failed /api/email-verification/recovery-status NS_BINDING_ABORTED
+POST /api/email-verification/recovery-status 200
+0.7 Resend code in 60s True
+failed /api/email-verification/recovery-status NS_BINDING_ABORTED
+POST /api/email-verification/recovery-status 200
+2.3 Resend code in 59s True
+60.3 Resend code False
+POST /api/email-verification/retry 200
+61.6 Resend code in 59s True
+replacement delivered True
+POST /api/email-verification/verify-email 400
+verification destination /verify-email
+POST /api/email-verification/verify-email 200
+failed /api/student/preferences NS_BINDING_ABORTED
+verification destination /student/preferences

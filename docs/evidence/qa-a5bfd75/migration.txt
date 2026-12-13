@@ -1,0 +1,10 @@
+PostgreSQL 19 · baseline 18 migrations, candidate 19
+Upgrade applied only 20261212000000_session_rotation
+All 21 baseline application table counts and digests matched
+before 21 3 users
+after 21 3 users
+    indexdef: 'CREATE UNIQUE INDEX session_rotations_pkey ON public.session_rotations USING btree (id)'
+    indexdef: 'CREATE INDEX "session_rotations_expiresAt_idx" ON public.session_rotations USING btree ("expiresAt")'
+clean 21 0 users
+    indexdef: 'CREATE UNIQUE INDEX session_rotations_pkey ON public.session_rotations USING btree (id)'
+    indexdef: 'CREATE INDEX "session_rotations_expiresAt_idx" ON public.session_rotations USING btree ("expiresAt")'

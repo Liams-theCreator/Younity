@@ -1,0 +1,14 @@
+release/unit
+Test Files  29 passed (29)
+Tests  339 passed (339)
+release/e2e
+Test Files  17 passed (17)
+Tests  278 passed (278)
+wunit4
+Test Files  38 passed | 1 skipped (39)
+Tests  611 passed | 9 skipped (620)
+release/live
+Test Files  1 passed (1)
+Tests  9 passed (9)
+API and web builds and lint completed
+Compose config validation passed. Docker daemon permission denied.

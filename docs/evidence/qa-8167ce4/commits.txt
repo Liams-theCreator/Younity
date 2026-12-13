@@ -1,0 +1,7 @@
+8167ce4 Finish auth responses and reconnect notifications on session renewal
+7541c8b Share the loaded symbol face across registration and admin navigation
+9d208a5 Warn before expiry, sync tabs and restore account-scoped edits with save preconditions
+6ebed6f Rotate live sessions atomically, limit renewals and revoke on logout
+2c0ccf9 Reset recovery form and isolate pending results on fragment navigation
+158b2f2 Correct route titles, admin name, link affordances and password contrast with regression probes
+a01938c Preserve Phase 1 and 2 QA reports and evidence from ab403bb

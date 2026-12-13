@@ -1,0 +1,21 @@
+9d208a5
+replace font NS_BINDING_ABORTED
+replace fetch NS_BINDING_ABORTED
+replace fetch NS_BINDING_ABORTED
+replace fetch NS_BINDING_ABORTED
+replace error download failed (font-family: "Admin Symbols" style:normal weight:400 width:100 src index:
+replace 5 [['Red Hat Display Variable', 'unloaded'], ['Red Hat Display Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'loaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Material Symbols Outlined', 'unloaded'], ['Admin Symbols', 'loaded']]
+link 4 [['Red Hat Display Variable', 'unloaded'], ['Red Hat Display Variable', 'loaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'loaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Material Symbols Outlined', 'loaded'], ['Admin Symbols', 'loaded']]
+settled 4 [['Red Hat Display Variable', 'unloaded'], ['Red Hat Display Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'loaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Material Symbols Outlined', 'unloaded'], ['Admin Symbols', 'loaded']]
+7541c8b
+replace fetch NS_BINDING_ABORTED
+replace fetch NS_BINDING_ABORTED
+replace 3 [['Red Hat Display Variable', 'unloaded'], ['Red Hat Display Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'loaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Material Symbols Outlined', 'loaded']]
+link 3 [['Red Hat Display Variable', 'unloaded'], ['Red Hat Display Variable', 'loaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'loaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Material Symbols Outlined', 'loaded']]
+settled 3 [['Red Hat Display Variable', 'unloaded'], ['Red Hat Display Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'loaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Material Symbols Outlined', 'loaded']]
+8167ce4
+replace fetch NS_BINDING_ABORTED
+replace 3 [['Red Hat Display Variable', 'unloaded'], ['Red Hat Display Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'loaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Material Symbols Outlined', 'loaded']]
+link 3 [['Red Hat Display Variable', 'unloaded'], ['Red Hat Display Variable', 'loaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'loaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Material Symbols Outlined', 'loaded']]
+settled fetch NS_BINDING_ABORTED
+settled 3 [['Red Hat Display Variable', 'unloaded'], ['Red Hat Display Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'loaded'], ['Red Hat Text Variable', 'unloaded'], ['Red Hat Text Variable', 'unloaded'], ['Material Symbols Outlined', 'loaded']]

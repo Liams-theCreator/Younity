@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, HttpException, HttpStatus, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -65,7 +66,7 @@ export class EmailVerificationService {
 
       const accessToken = continuation && registrationUserId === user.id &&
         (user.role === UserRole.STUDENT || user.role === UserRole.ORGANIZER)
-        ? await this.jwt.signAsync({ sub: user.id }, { expiresIn: continuation.ttlSeconds })
+        ? await this.jwt.signAsync({ sub: user.id, sid: randomUUID() }, { expiresIn: continuation.ttlSeconds })
         : undefined;
       return { message: 'Email verified successfully.', ...(accessToken && { accessToken }) };
     });

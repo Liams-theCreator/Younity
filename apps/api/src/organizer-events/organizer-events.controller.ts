@@ -3,7 +3,7 @@ import {
   Controller,
   Delete,
   Get,
-  Header,
+  Header, Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -86,8 +86,9 @@ export class OrganizerEventsController {
   publishDraft(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
+    @Headers('if-match') version?: string,
   ) {
-    return this.organizerEventsService.publishDraft(user.id, id);
+    return this.organizerEventsService.publishDraft(user.id, id, version);
   }
 
   @Get(':id')
@@ -110,8 +111,9 @@ export class OrganizerEventsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: UpdateOrganizerEventDto,
+    @Headers('if-match') version?: string,
   ) {
-    return this.organizerEventsService.update(user.id, id, dto);
+    return this.organizerEventsService.update(user.id, id, dto, version);
   }
 
   @Delete(':id')

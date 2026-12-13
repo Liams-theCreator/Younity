@@ -1,5 +1,17 @@
 # Accessibility audit for issue 45
 
+## Phase 3 · 13 December 2026
+
+**#45 remains open.** Recovery and admin titles, label matching, link cues and password guidance passed focused checks. Chrome 159, Firefox 162 and Edge 159 showed at least 28.596 seconds remaining and supported keyboard renewal and draft restoration. Human keyboard and screen-reader review remains outstanding. See the [8167ce4 report and evidence](evidence/qa-8167ce4/README.md).
+
+## Target retest, 12 December 2026
+
+**#45 remains open.** On `537d0d99f50596b6d4412bdd648d0832a45975d5`, a 35-second isolated session expired without advance warning in Chrome 159, Firefox 162 and Edge 159. Saving the reopened draft returned 401. Sign-in led to the dashboard. The saved version survived and the edited title was lost. The Compose default on this revision is 1,800 seconds. The historical 900-second figure below belongs to an earlier run.
+
+The [case register and redacted evidence](evidence/qa-537d0d9/README.md) cover §III.2–3 and §IV.2. Registration and reset links, password guidance contrast, admin branding and recovery and user-management titles failed checks. All 126 base snapshots fit horizontally. Chrome keyboard automation completed signup, booking, publishing and admin review. [Orca speech excerpts](evidence/qa-537d0d9/speech.txt) cover these journeys and registration errors in all three products. Human sign-off is outstanding. The earlier criterion inventory is historical and does not establish current AA conformance.
+
+## Historical audit
+
 Tested on 3 December 2026. The release baseline was `806060246c4844f024d043d71a9d8763b83897fa`. The web fixes under test are in `ce7ad0b`. The four core journeys worked by keyboard with real accounts, mail, API writes and PostgreSQL. One confirmed timing issue prevents a WCAG 2.1 AA conformance claim. The audit targets the two-point major module in [subject §IV.2](resources/ft-transcendence-v21.2.pdf) and the [WCAG 2.1 Recommendation](https://www.w3.org/TR/WCAG21/).
 
 ## Reproduce the audit

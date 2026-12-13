@@ -1,0 +1,152 @@
+Supplement only | c6188e84a06a10e987a792d43c8dfcd85a40e846
+api2.test
+ Test Files  29 passed (29)
+      Tests  339 passed (339)
+e2e2
+ Test Files  17 passed (17)
+      Tests  270 passed (270)
+web.test
+ Test Files  37 passed | 1 skipped (38)
+      Tests  598 passed | 9 skipped (607)
+chrome.run
+chrome 159.0.8154.58
+PASS chrome admin login
+PASS chrome student registration, verification, onboarding and profile
+PASS chrome student sign-in
+PASS chrome organizer registration, proof review, corrections and approval
+PASS chrome event cover, schedule, draft, reopen and publish
+PASS chrome equivalent event fixtures
+PASS chrome draft deletion, published edit and external registration
+PASS chrome discovery filters, pagination, failure, retry and mobile details
+PASS chrome reserve published event
+PASS chrome HTTPS realtime inbox, recipient isolation and reconnect
+PASS chrome PDF ticket contents
+PASS chrome online meeting, cancellation and new physical booking
+PASS chrome physical ticket
+PASS chrome scan actual ticket and detect repeat
+PASS chrome admin removal, public visibility and booking history
+PASS chrome admin user management
+PASS chrome declined application and verification recovery
+PASS chrome diagnostic audit
+firefox.run
+firefox 153.8.0
+PASS firefox admin login
+PASS firefox student registration, verification, onboarding and profile
+PASS firefox student sign-in
+FAIL firefox TimeoutError decision line 129
+edge.run
+edge 159.0.4402.55
+PASS edge admin login
+PASS edge student registration, verification, onboarding and profile
+PASS edge student sign-in
+PASS edge organizer registration, proof review, corrections and approval
+PASS edge event cover, schedule, draft, reopen and publish
+PASS edge equivalent event fixtures
+PASS edge draft deletion, published edit and external registration
+PASS edge discovery filters, pagination, failure, retry and mobile details
+PASS edge reserve published event
+FAIL edge TimeoutError login line 64
+scan
+1280px /login [Sign in | Younity] 0 rules flagged, horizontal overflow=False
+320px /login [Sign in | Younity] 0 rules flagged, horizontal overflow=False
+1280px /register/student [Student registration | Younity] 1 rules flagged, horizontal overflow=False
+320px /register/student [Student registration | Younity] 1 rules flagged, horizontal overflow=False
+1280px /register/organizer [Organizer registration | Younity] 1 rules flagged, horizontal overflow=False
+320px /register/organizer [Organizer registration | Younity] 1 rules flagged, horizontal overflow=False
+1280px /verify-email [Email verification | Younity] 0 rules flagged, horizontal overflow=False
+320px /verify-email [Email verification | Younity] 0 rules flagged, horizontal overflow=False
+1280px /events [Campus events | Younity] 0 rules flagged, horizontal overflow=False
+320px /events [Campus events | Younity] 0 rules flagged, horizontal overflow=False
+1280px /forgot-password [Page not found | Younity] 0 rules flagged, horizontal overflow=False
+320px /forgot-password [Page not found | Younity] 0 rules flagged, horizontal overflow=False
+1280px /reset-password [Page not found | Younity] 1 rules flagged, horizontal overflow=False
+320px /reset-password [Page not found | Younity] 1 rules flagged, horizontal overflow=False
+1280px /help [Help Center | Younity] 0 rules flagged, horizontal overflow=False
+320px /help [Help Center | Younity] 0 rules flagged, horizontal overflow=False
+1280px /terms [Terms of Service | Younity] 0 rules flagged, horizontal overflow=False
+320px /terms [Terms of Service | Younity] 0 rules flagged, horizontal overflow=False
+1280px /privacy [Privacy Policy | Younity] 0 rules flagged, horizontal overflow=False
+320px /privacy [Privacy Policy | Younity] 0 rules flagged, horizontal overflow=False
+1280px /missing [Page not found | Younity] 0 rules flagged, horizontal overflow=False
+320px /missing [Page not found | Younity] 0 rules flagged, horizontal overflow=False
+chrome.s2
+chrome 159.0.8154.58 session
+POST /api/auth/login 200
+POST /api/organizer-event-images 201
+POST /api/organizer-events 201
+saved reopened modified; seconds left 33.3
+before save /organizer/events/:id/edit cookie False
+PATCH /api/organizer-events/:id 401
+after save /login expired notice 1
+POST /api/auth/login 200
+reauth /organizer/
+original persisted, edit absent
+firefox.s2
+firefox 153.8.0 session
+POST /api/auth/login 200
+POST /api/organizer-event-images 201
+POST /api/organizer-events 201
+saved reopened modified; seconds left 29.7
+before save /organizer/events/:id/edit cookie True
+PATCH /api/organizer-events/:id 401
+after save /login expired notice 1
+POST /api/auth/login 200
+reauth /organizer/
+original persisted, edit absent
+edge.s2
+edge 159.0.4402.55 session
+POST /api/auth/login 200
+POST /api/organizer-event-images 201
+POST /api/organizer-events 201
+saved reopened modified; seconds left 32.5
+before save /organizer/events/:id/edit cookie False
+PATCH /api/organizer-events/:id 401
+after save /login expired notice 1
+POST /api/auth/login 200
+reauth /organizer/
+original persisted, edit absent
+chrome.mail
+chrome 159.0.8154.58 mail
+POST /api/auth/register/student 201
+0.0 Resend code in 60s True
+POST /api/email-verification/recovery-status 200
+POST /api/email-verification/recovery-status 200
+0.8 Resend code in 60s True
+POST /api/email-verification/recovery-status 200
+1.7 Resend code in 59s True
+early direct retry 429
+60.4 Resend code False
+POST /api/email-verification/retry 200
+61.6 Resend code in 59s True
+replacement delivered True
+POST /api/email-verification/verify-email 400
+verification destination /verify-email
+POST /api/email-verification/verify-email 200
+verification destination /student/preferences
+edge.mail
+edge 159.0.4402.55 mail
+POST /api/auth/register/student 201
+0.0 Resend code in 60s True
+POST /api/email-verification/recovery-status 200
+POST /api/email-verification/recovery-status 200
+0.9 Resend code in 60s True
+POST /api/email-verification/recovery-status 200
+1.9 Resend code in 59s True
+early direct retry 429
+60.4 Resend code False
+POST /api/email-verification/retry 200
+61.6 Resend code in 59s True
+replacement delivered True
+POST /api/email-verification/verify-email 400
+verification destination /verify-email
+POST /api/email-verification/verify-email 200
+verification destination /student/preferences
+firefox.m2
+firefox 153.8.0 mail
+POST /api/auth/register/student 201
+POST /api/email-verification/recovery-status 200
+0.0 Resend code in 60s True
+POST /api/email-verification/recovery-status 200
+0.9 Resend code in 60s True
+POST /api/email-verification/recovery-status 200
+playwright._impl._errors.TimeoutError: Page.go_back: Timeout 8500ms exceeded.

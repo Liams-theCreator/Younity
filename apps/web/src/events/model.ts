@@ -101,7 +101,7 @@ export type OrganizerDashboard = {
   drafts: DraftSummary[]
   recentBookings: { id: string; participantName: string; eventTitle: string; status: 'CONFIRMED' | 'CANCELLED'; updatedAt: string }[]
 }
-export type EventContext = { request: typeof fetch; signal: AbortSignal }
+export type EventContext = { version?: string; request: typeof fetch; signal: AbortSignal }
 export type EventServices = {
   // Integration-owned setting for new events; the form does not expose a selector.
   registrationMode?: Exclude<RegistrationMode, ''>

@@ -10,6 +10,11 @@ import styles from './LoginPage.module.css'
 
 export default function PasswordResetPage({ reset = false }: { reset?: boolean }) {
   const token = useLocation().hash.slice(1)
+  // Remount both password fields and isolate late responses to the old form.
+  return <RecoveryForm key={reset ? 'reset:' + token : 'request'} reset={reset} token={token} />
+}
+
+function RecoveryForm({ reset, token }: { reset: boolean; token: string }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
@@ -53,7 +58,7 @@ export default function PasswordResetPage({ reset = false }: { reset?: boolean }
           <h1 className={layout.title}>{reset ? 'Choose a new password' : 'Forgot your password?'}</h1>
           <div className={styles.formArea}>
             {invalid ? (
-              <p role="alert">This link is invalid or has expired. <Link to="/forgot-password">Request a new link</Link></p>
+              <p role="alert">This link is invalid or has expired. <Link className="underline" to="/forgot-password">Request a new link</Link></p>
             ) : done ? (
               <p role="status">{reset
                 ? 'Your password has been changed. Sign in with your new password.'

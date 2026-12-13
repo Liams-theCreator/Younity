@@ -970,6 +970,26 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
     ).toMatchObject({ status: 'DRAFT', title: base.title });
   });
 
+  it('rejects edits and publication from a tab with an older draft', async () => {
+    const draft = await createDraft();
+    const id = draft.body.id;
+    const previous = await prisma.event.update({
+      where: { id },
+      data: { updatedAt: new Date(Date.now() + 10000) },
+    });
+    const version = JSON.stringify(previous.updatedAt.toISOString());
+    const url = path(id);
+    const changed = await request(app.getHttpServer()).patch(url).set('Cookie', cookie)
+      .set('If-Match', version).send({ title: 'Reviewed in another tab' }).expect(200);
+    expect(Date.parse(changed.body.updatedAt)).toBeGreaterThan(previous.updatedAt.getTime());
+    await request(app.getHttpServer()).patch(url).set('Cookie', cookie)
+      .set('If-Match', version).send({ title: 'Lost update' }).expect(409);
+    await request(app.getHttpServer()).post(url + '/publish').set('Cookie', cookie)
+      .set('If-Match', version).expect(409);
+    expect(await prisma.event.findUniqueOrThrow({ where: { id } }))
+      .toMatchObject({ status: 'DRAFT', title: 'Reviewed in another tab' });
+  });
+
   it.each(['edit', 'publish'])(
     'rejects a concurrent category change during %s',
     async (action) => {

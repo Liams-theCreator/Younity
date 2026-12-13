@@ -3,6 +3,14 @@
 @import "@fontsource-variable/red-hat-text/wght.css";
 @import "@fontsource-variable/red-hat-text/wght-italic.css";
 
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('./assets/material-symbols-outlined.ttf') format('truetype');
+}
+
 :root {
   --type-body: "Red Hat Text Variable", system-ui, sans-serif;
   --type-heading: "Red Hat Display Variable", var(--type-body);
@@ -116,7 +124,7 @@ label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
 .password-bars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
 .password-bars span { height: 6px; border-radius: 999px; background: #dce1eb; }
 .password-bars .is-filled { background: var(--primary); }
-.password-checks { display: flex; flex-wrap: wrap; gap: 8px 16px; list-style: none; padding: 0; margin: 0; font-size: 11px; color: #64748b; }
+.password-checks { display: flex; flex-wrap: wrap; gap: 8px 16px; list-style: none; padding: 0; margin: 0; font-size: 11px; color: var(--muted); }
 .password-checks li { display: inline-flex; gap: 4px; align-items: baseline; }
 .password-checks .is-met { color: #047857; }
 .password-guidance-note { margin: 10px 0 0; font-size: 11px; color: var(--muted); }

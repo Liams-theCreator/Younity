@@ -46,3 +46,11 @@
   cursor: pointer;
 }
 .state button:hover { background: #edf3ff; }
+dialog.state { margin: auto; }
+dialog.state::backdrop { background: rgb(15 23 42 / 55%); }
+.state h2 { font-size: 1.25rem; font-weight: 800; }
+.state button + button { margin-inline-start: .5rem; }
+.reminder {
+  position: fixed; bottom: 1rem; right: 1rem; z-index: 100;
+  color: white; background: #173eae; border-radius: .625rem; padding: .75rem;
+}
