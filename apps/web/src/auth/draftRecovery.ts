@@ -1,5 +1,7 @@
 import type { EventValues } from '../events/model'
 
+const retentionMs = 15 * 60_000
+
 type Edit = {
   owner: string | number
   event?: string
@@ -22,15 +24,16 @@ export class DraftRecovery {
 
   expire() {
     if (!this.active) return
-    this.deadline = Date.now() + 15 * 60_000
+    this.deadline = Date.now() + retentionMs
     this.pending = this.active
+    this.active = undefined
     clearTimeout(this.timeout)
-    this.timeout = setTimeout(() => { this.pending = undefined }, 15 * 60_000)
+    this.timeout = setTimeout(() => { this.pending = undefined }, retentionMs)
   }
 
   clear() {
     clearTimeout(this.timeout)
-    this.deadline = Date.now() + 15 * 60_000
+    this.deadline = 0
     this.pending = this.active = undefined
   }
 

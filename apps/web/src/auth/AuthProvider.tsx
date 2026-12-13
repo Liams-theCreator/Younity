@@ -18,6 +18,14 @@ import { DraftRecovery } from './draftRecovery'
 import SessionWarning from './SessionWarning'
 import { apiRequest } from '../api/client'
 
+// Serialize writes to the shared cookie across tabs. The API still arbitrates
+// generation conflicts for clients without Web Locks.
+function changeSession<T>(operation: () => Promise<T>): Promise<T> {
+  return navigator.locks
+    ? navigator.locks.request('younity-session', operation)
+    : operation()
+}
+
 const loadingState: AuthState = {
   status: 'loading',
   user: null,
@@ -110,7 +118,7 @@ export default function AuthProvider({
     }
 
     const currentRequest = ++requestId.current
-    const operation = login(credentials)
+    const operation = changeSession(() => login(credentials))
 
     pendingLogin.current = operation
 
@@ -152,7 +160,7 @@ export default function AuthProvider({
           await loginToFinish.catch(() => undefined)
         }
 
-        await logout()
+        await changeSession(() => logout())
         channel.current?.postMessage('logout')
 
         if (currentRequest === requestId.current) {
@@ -227,6 +235,14 @@ export default function AuthProvider({
 
   useEffect(() => {
     void loadSession()
+    function restore(event: PageTransitionEvent) {
+      // A frozen document may have missed logout or account changes.
+      if (event.persisted) {
+        recovery.expire()
+        void refreshSession()
+      }
+    }
+    window.addEventListener('pageshow', restore)
     if (typeof BroadcastChannel !== 'undefined') {
       channel.current = new BroadcastChannel('younity-session')
       channel.current.onmessage = ({ data }) => {
@@ -239,6 +255,7 @@ export default function AuthProvider({
     }
 
     return () => {
+      window.removeEventListener('pageshow', restore)
       channel.current?.close()
       recovery.clear()
       requestId.current += 1
@@ -247,12 +264,15 @@ export default function AuthProvider({
 
   const check = useCallback(() => refreshSession({ background: true }), [refreshSession])
   async function extend() {
-    if (!state.user || pendingLogout.current) return
-    const result = await apiRequest('/api/auth/extend', {
-      method: 'POST', headers: { 'X-Session-User': String(state.user.id) },
-    })
+    const user = state.user
+    if (!user?.timing || pendingLogout.current) return
+    const headers = {
+      'X-Session-User': String(user.id),
+      'X-Session-Extensions': String(user.timing.extensions),
+    }
+    const result = await changeSession(() => apiRequest('/api/auth/extend', { method: 'POST', headers }))
     if (result.ok) channel.current?.postMessage('extended')
-    else if (result.status !== 401 && result.status !== 403) throw new Error()
+    else if (![401, 403, 409].includes(result.status)) throw new Error()
     await check()
   }
 

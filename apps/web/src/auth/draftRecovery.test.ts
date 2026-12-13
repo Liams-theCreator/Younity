@@ -31,3 +31,23 @@ it('forgets abandoned edits and clears interrupted saves on logout', () => {
   tab.clear()
   expect(tab.read('a')).toBeUndefined()
 })
+
+it('discards the previous account even if it signs back in', () => {
+  const tab = new DraftRecovery()
+  tab.track({ owner: 'a', event: 'first', values: emptyEvent, uncertain: false })
+  tab.expire()
+  tab.restrictTo('b')
+  tab.restrictTo('a')
+  expect(tab.read('a')).toBeUndefined()
+})
+
+it('does not restart the retention window on repeated expiry checks', () => {
+  vi.useFakeTimers()
+  const tab = new DraftRecovery()
+  tab.track({ owner: 'a', values: emptyEvent, uncertain: false })
+  tab.expire()
+  vi.advanceTimersByTime(14 * 60_000)
+  tab.expire()
+  vi.advanceTimersByTime(60_000)
+  expect(tab.read('a')).toBeUndefined()
+})

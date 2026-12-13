@@ -38,6 +38,7 @@ def exercise(page):
     expect(dialog).to_be_hidden()
     expect(other.get_by_role("alertdialog")).to_be_hidden()
     expect(title).to_have_value("Unsaved session edit")
+    assert api.get(BASE + "/api/auth/me").headers["x-session-extensions"] == "9"
     print("keyboard extension and second tab PASS", flush=True)
     expect(dialog).to_be_visible(timeout=20000)
     page.keyboard.press("Escape")
@@ -58,6 +59,20 @@ def exercise(page):
                       headers={"If-Match": '"' + event["updatedAt"] + '"'})
     assert stale.status == 409
     print("expiry, denied save, reauthentication, restore, explicit save, conflict PASS")
+    enter(title, "Discard on logout")
+    second = page.context.new_page()
+    go(second, "/organizer/events")
+    second.locator("header details summary").first.click()
+    button(second, "Sign out").click()
+    page.wait_for_url("**/login")
+    expect(title).to_have_count(0)
+    enter(page.get_by_label("Email Address", exact=True), "student@younity.test")
+    enter(page.get_by_label("Password", exact=True), os.environ["DEMO_ACCOUNT_PASSWORD"])
+    button(page, "Sign In to Younity").click()
+    page.wait_for_url("**/student/dashboard")
+    expect(page.get_by_text("Discard on logout")).to_have_count(0)
+    assert api.get(events + "/" + event["id"]).status == 403
+    print("cross-tab logout and different account isolation PASS")
 
 
 if __name__ == "__main__":

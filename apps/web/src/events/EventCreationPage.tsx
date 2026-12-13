@@ -56,10 +56,8 @@ function Editor({
 }) {
   const { requestProtected, user, recovery } = useAuth()
   const owner = user?.id
-  const [edit] = useState(() => {
-    const pending = owner && recovery?.read(owner)
-    return pending && pending.event === initial?.id ? pending : undefined
-  })
+  const snapshot = owner && recovery?.read(owner)
+  const edit = snapshot && snapshot.event === initial?.id ? snapshot : undefined
   const conflict = edit && (edit.uncertain || edit.version !== initial?.updatedAt)
   const [values, setValues] = useState<EventValues>(() =>
     edit ? edit.values : initial
