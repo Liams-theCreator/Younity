@@ -81,6 +81,8 @@ export async function login(
       throw new LoginError('SERVICE_UNAVAILABLE')
     }
 
+    // Finish the login response before a redirect can interrupt its body.
+    await response.text()
     const user = await getSession(request)
 
     if (user === null) {
@@ -112,6 +114,8 @@ export async function logout(
       throw new LogoutError('SERVICE_UNAVAILABLE')
     }
 
+    // Finish the logout response before a redirect can interrupt its body.
+    await response.text()
     const user = await getSession(request)
 
     if (user !== null) {
