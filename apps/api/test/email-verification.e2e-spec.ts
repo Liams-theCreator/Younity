@@ -1,3 +1,6 @@
+import { once } from 'node:events';
+import WebSocket from 'ws';
+import { NotificationDeliveryService } from '../src/notifications/notification-delivery.service.js';
 import { randomUUID, createHash, createHmac } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -50,7 +53,7 @@ describe('registration and email verification with PostgreSQL', () => {
     app = module.createNestApplication();
     app.use(cookieParser());
     configureApplication(app, validateEnvironment());
-    await app.init();
+    await app.listen(0, '127.0.0.1');
     prisma = app.get(PrismaService);
     jwt = app.get(JwtService);
   });
@@ -75,6 +78,53 @@ describe('registration and email verification with PostgreSQL', () => {
     }
   });
 
+  it.each(['logout', 'suspension', 'reset', 'rotation', 'expiry', 'legacy logout'])(
+    'blocks delivery on an established socket after %s',
+    async reason => {
+      const { user } = await register();
+      await verify(lastCode()).expect(200);
+      const origin = 'https://localhost:8443';
+      const claims = reason === 'legacy logout' ? { sub: user.id } : { sub: user.id, sid: randomUUID() };
+      const cookie = 'access_token=' + await jwt.signAsync(claims, { expiresIn: reason === 'expiry' ? 3 : 120 });
+      const http = request(app.getHttpServer());
+      const address = await app.getUrl();
+      const ws = new WebSocket(address.replace('http:', 'ws:') + '/api/socket.io/?EIO=4&transport=websocket',
+        { origin, headers: { Cookie: cookie } });
+      const received: string[] = [];
+      ws.on('message', data => {
+        if (Buffer.isBuffer(data)) received.push(data.toString('utf8'));
+      });
+      const publish = () => app.get(NotificationDeliveryService).publish([{ userId: user.id, notificationId: randomUUID() }]);
+      const extend = () => http.post('/api/auth/extend').set('Origin', origin).set('X-Session-User', user.id).set('Cookie', cookie);
+      try {
+        await once(ws, 'open');
+        ws.send('40');
+        await vi.waitFor(() => expect(received.some(frame => frame.startsWith('40'))).toBe(true));
+        publish();
+        await vi.waitFor(() => expect(received.some(frame => frame.includes('notification.created'))).toBe(true));
+        const closed = once(ws, 'close');
+        if (reason === 'suspension') {
+          await prisma.user.update({ where: { id: user.id }, data: { status: 'SUSPENDED' } });
+          await extend().expect(403);
+        } else if (reason === 'reset') {
+          await prisma.user.update({ where: { id: user.id }, data: { sessionVersion: { increment: 1 } } });
+          await extend().expect(401);
+        } else if (reason === 'rotation') {
+          await extend().expect(204);
+        } else if (reason !== 'expiry') {
+          if (reason === 'legacy logout') await extend().expect(403);
+          await http.post('/api/auth/logout').set('Cookie', cookie).expect(204);
+          await extend().expect(401);
+        }
+        if (reason !== 'expiry') publish();
+        await closed;
+        expect(received.filter(frame => frame.includes('notification.created'))).toHaveLength(1);
+      } finally {
+        ws.terminate();
+      }
+    },
+  );
+
   it('rotates only live sessions, permits ten renewals and revokes the chain on logout', async () => {
     const { credentials, user } = await register();
     await verify(lastCode()).expect(200);
@@ -84,12 +134,19 @@ describe('registration and email verification with PostgreSQL', () => {
     const extend = (value: string, origin = 'https://localhost:8443') =>
       http.post('/api/auth/extend').set('Cookie', value).set('Origin', origin).set('X-Session-User', user.id);
     await extend(cookie, 'https://example.test').expect(403);
+    await http.post('/api/auth/extend').set('Cookie', cookie).set('X-Session-User', user.id).expect(403);
+    await http.post('/api/auth/extend').set('Cookie', cookie).set('Origin', 'https://localhost:8443')
+      .set('X-Session-User', randomUUID()).expect(403);
+    await extend('access_token=invalid').expect(401);
     const expired = await jwt.signAsync({ sub: user.id, sid: randomUUID() }, { expiresIn: -1 });
     await extend('access_token=' + expired).expect(401);
+    await http.post('/api/auth/logout').set('Cookie', cookie).set('Origin', 'https://example.test').expect(403);
     const race = await Promise.all([extend(cookie), extend(cookie)]);
-    expect(race.map(r => r.status).sort()).toEqual([204, 401]);
+    expect(race.map(r => r.status).sort((a, b) => a - b)).toEqual([204, 401]);
     await extend(cookie).expect(401);
     cookie = race.find(r => r.status === 204)!.get('Set-Cookie')![0]!.split(';')[0]!;
+    await extend(cookie).set('X-Session-Extensions', '10').expect(409);
+    await http.get('/api/auth/admin-check').set('Cookie', cookie).expect(403);
     for (let i = 1; i < 10; ++i) {
       const next = await extend(cookie).expect(204);
       cookie = next.get('Set-Cookie')![0]!.split(';')[0]!;
@@ -122,7 +179,7 @@ describe('registration and email verification with PostgreSQL', () => {
     const next = 'New-Password-2026!';
     const reset = () => post('reset-password', { token, password: next });
     await post('reset-password', { token, password: 'weak' }).expect(400);
-    expect((await Promise.all([reset(), reset()])).map(r => r.status).sort()).toEqual([204, 400]);
+    expect((await Promise.all([reset(), reset()])).map(r => r.status).sort((a, b) => a - b)).toEqual([204, 400]);
     await reset().expect(400);
     await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', cookie).expect(204);
     await request(app.getHttpServer()).post('/api/auth/extend').set('Cookie', cookie)

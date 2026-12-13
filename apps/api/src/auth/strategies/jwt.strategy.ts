@@ -1,3 +1,4 @@
+import { legacySessionKey, MAX_SESSION_EXTENSIONS } from '../session-cookie.js';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
@@ -82,13 +83,16 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
 
     const { sessionVersion: _version, ...profile } = user;
     const sessionExpiresAt = payload.exp * 1000;
-    if (payload.sid === undefined) return { ...profile, sessionExpiresAt };
-    if (typeof payload.sid !== 'string' || !isUUID(payload.sid)) throw new UnauthorizedException();
-    const generation = payload.generation ?? 0;
-    const row = await this.prisma.sessionRotation.findUnique({ where: { id: payload.sid } });
-    if (generation < 0 || (row?.generation ?? 0) !== generation || sessionExpiresAt <= Date.now()) {
+    if (payload.sid !== undefined && (typeof payload.sid !== 'string' || !isUUID(payload.sid))) {
       throw new UnauthorizedException();
     }
+    const id = payload.sid ?? legacySessionKey(user.id, payload.exp);
+    const generation = payload.generation ?? 0;
+    const row = await this.prisma.sessionRotation.findUnique({ where: { id } });
+    if (!Number.isInteger(generation) || generation > MAX_SESSION_EXTENSIONS || generation < 0 || (row?.generation ?? 0) !== generation || sessionExpiresAt <= Date.now()) {
+      throw new UnauthorizedException();
+    }
+    if (payload.sid === undefined) return { ...profile, sessionExpiresAt };
     return { ...profile, sessionExpiresAt, rotation: { sid: payload.sid, generation, sessionVersion: _version } };
   }
 }

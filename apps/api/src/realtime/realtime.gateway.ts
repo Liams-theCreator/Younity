@@ -1,4 +1,4 @@
-import type { OnModuleDestroy } from '@nestjs/common';
+import { Logger, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { WebSocketGateway, type OnGatewayConnection, type OnGatewayInit } from '@nestjs/websockets';
@@ -22,6 +22,7 @@ const roomFor = (userId: string) => `user:${userId}`;
 
 @WebSocketGateway({ path: '/api/socket.io', transports: ['websocket'] })
 export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnModuleDestroy {
+  private readonly logger = new Logger(RealtimeGateway.name);
   private unsubscribe?: () => void;
 
   constructor(
@@ -46,8 +47,27 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnMo
     });
 
     this.unsubscribe = this.delivery.subscribe(({ userId, notificationId }) => {
-      server.to(roomFor(userId)).emit('notification.created', { id: notificationId });
+      // A room identifies recipients, but a handshake can outlive authorization.
+      void this.deliver(server, origins, userId, notificationId).catch(() => {
+        this.logger.error('Unable to deliver realtime notification');
+      });
     });
+  }
+
+  private async deliver(server: RealtimeServer, origins: ReadonlySet<string>, userId: string, id: string) {
+    const sockets = await server.local.in(roomFor(userId)).fetchSockets();
+    await Promise.all(sockets.map(async socket => {
+      try {
+        const current = await this.authorize(socket, origins);
+        if (current.id === userId && current.sessionExpiresAt > Date.now()) {
+          socket.emit('notification.created', { id });
+          return;
+        }
+      } catch {
+        // Invalid credentials and unavailable authorization both fail closed.
+      }
+      socket.disconnect(true);
+    }));
   }
 
   onModuleDestroy(): void {
@@ -80,7 +100,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnMo
   }
 
   private async authorize(
-    socket: RealtimeSocket,
+    socket: Pick<RealtimeSocket, 'handshake'>,
     origins: ReadonlySet<string>,
   ): Promise<SessionData['user']> {
     const { origin, cookie } = socket.handshake.headers;

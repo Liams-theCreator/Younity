@@ -1,3 +1,4 @@
+import { legacySessionKey, MAX_SESSION_EXTENSIONS } from './session-cookie.js';
 import { PrismaService } from '../prisma/prisma.service.js'
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
@@ -142,25 +143,27 @@ export class AuthService implements OnModuleInit
 	// A row survives until every token signed for this session has expired.
 	async revoke(token?: string) {
 		if (!token) return;
-		let claims: { sid?: string; exp: number };
+		let claims: { sub?: string; sid?: string; exp: number };
 		try {
 			claims = await this.jwtService.verifyAsync(token, { algorithms: ['HS256'], ignoreExpiration: true });
 		} catch { return; }
-		if (!claims.sid) return;
+		if (!claims.sub || !Number.isFinite(claims.exp)) return;
+		const id = claims.sid ?? legacySessionKey(claims.sub, claims.exp);
 		await this.prisma.sessionRotation.upsert({
-			where: { id: claims.sid },
-			create: { id: claims.sid, generation: -1, expiresAt: new Date(claims.exp * 1000) },
+			where: { id },
+			create: { id, generation: -1, expiresAt: new Date(claims.exp * 1000) },
 			update: { generation: -1 },
 		});
 	}
 
 	async extend(user: AuthenticatedUser, ttl: number) {
-		if (!user.rotation || !user.sessionExpiresAt || user.rotation.generation >= 10) {
+		if (!user.rotation || !user.sessionExpiresAt || user.rotation.generation >= MAX_SESSION_EXTENSIONS) {
 			throw new ForbiddenException();
 		}
 		const { sid, generation, sessionVersion } = user.rotation;
+		const expiresAt = user.sessionExpiresAt;
 		const now = Date.now();
-		if (now >= user.sessionExpiresAt) throw new UnauthorizedException();
+		if (now >= expiresAt) throw new UnauthorizedException();
 		const exp = Math.floor(now / 1000) + ttl;
 		const token = await this.jwtService.signAsync(
 			{ iat: Math.floor(now / 1000), sub: user.id, sid, generation: generation + 1, sessionVersion },
@@ -168,9 +171,18 @@ export class AuthService implements OnModuleInit
 		);
 		// Serialize against simultaneous renewal and logout, including the first rotation.
 		await this.prisma.$transaction(async tx => {
+			// Recheck under a shared lock. An account change may have committed
+			// between passport validation and this transaction.
+			const eligible = await tx.$queryRaw<{ id: string }[]>`
+				SELECT id FROM users WHERE id = ${user.id}::uuid
+				AND session_version = ${sessionVersion} AND status <> 'SUSPENDED'
+				AND email_verified_at IS NOT NULL AND role::text = ${user.role}
+				FOR SHARE
+			`;
+			if (!eligible.length) throw new UnauthorizedException();
 			if (generation === 0) {
 				await tx.sessionRotation.createMany({
-					data: [{ id: sid, generation, expiresAt: new Date(user.sessionExpiresAt!) }],
+					data: [{ id: sid, generation, expiresAt: new Date(expiresAt) }],
 					skipDuplicates: true,
 				});
 			}
@@ -178,7 +190,7 @@ export class AuthService implements OnModuleInit
 				where: { id: sid, generation, expiresAt: { gt: new Date() } },
 				data: { generation: generation + 1, expiresAt: new Date(exp * 1000) },
 			});
-			if (!changed.count || Date.now() >= user.sessionExpiresAt!) throw new UnauthorizedException();
+			if (!changed.count || Date.now() >= expiresAt) throw new UnauthorizedException();
 		});
 		return token;
 	}
