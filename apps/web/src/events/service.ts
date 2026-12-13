@@ -9,7 +9,6 @@ const base = '/api/organizer-events'
 export const organizerEventRules = {
   titleMaxLength: 255,
   categoryRequired: true,
-  automaticDeadlineRequired: true,
   draftCoreRequired: true,
   futureStartRequired: true,
   capacityMax: baselineRules.capacityMax,

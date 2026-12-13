@@ -43,7 +43,6 @@ export type EventRules = {
   titleMaxLength: number
   descriptionMaxLength?: number
   categoryRequired: boolean
-  automaticDeadlineRequired: boolean
   draftCoreRequired?: boolean
   futureStartRequired?: boolean
   capacityMax?: number
@@ -55,7 +54,6 @@ export const baselineRules: EventRules = {
   capacityMax: 1000,
   titleMaxLength: 255,
   categoryRequired: false,
-  automaticDeadlineRequired: false,
 }
 export type CategoryOption = { id: string; label: string }
 export type ListedEventView = 'published' | 'past'

@@ -58,7 +58,7 @@ export function validateEvent(
     timestamp(values.endDate) <= timestamp(values.startDate)
   )
     errors.endDate = 'The end must be after the start.'
-  if ((values.registrationMode === 'AUTOMATIC' || rules.draftCoreRequired) && values.registrationDeadline) {
+  if (values.registrationDeadline) {
     const deadline = registrationDeadlineTime(values.registrationDeadline, values.startDate)
     if (!Number.isFinite(deadline))
       errors.registrationDeadline = 'Enter a valid date.'
@@ -109,12 +109,8 @@ export function validateEvent(
       errors.onlineUrl = 'Enter the online event link.'
     if (values.registrationMode === 'EXTERNAL' && !values.externalRegistrationUrl.trim())
       errors.externalRegistrationUrl = 'Enter the external registration link.'
-    if (
-      values.registrationMode === 'AUTOMATIC' &&
-      rules.automaticDeadlineRequired &&
-      !values.registrationDeadline
-    )
-      errors.registrationDeadline = 'Enter the registration deadline.'
+    if (!values.registrationDeadline)
+      errors.registrationDeadline = 'Registration deadline is required'
   }
   return errors
 }

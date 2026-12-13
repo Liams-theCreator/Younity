@@ -754,20 +754,29 @@ describe('OrganizerEventsService', () => {
       },
     );
 
-    it.each([undefined, null])(
-      'requires an explicit automatic deadline for both publish paths: %j',
-      async (registrationDeadline) => {
+    it.each([
+      ['AUTOMATIC', undefined],
+      ['AUTOMATIC', null],
+      ['EXTERNAL', undefined],
+      ['EXTERNAL', null],
+    ] as const)(
+      'requires a deadline on both publish paths in %s mode when the deadline is %s',
+      async (registrationMode, registrationDeadline) => {
+        const fields = {
+          registrationMode,
+          externalRegistrationUrl:
+            registrationMode === 'EXTERNAL' ? 'https://example.com/register' : null,
+        };
         await expect(
-          service.publish('owner', { ...completeForm, registrationDeadline }),
-        ).rejects.toThrow(
-          'registrationDeadline is required for automatic registration',
-        );
+          service.publish('owner', { ...completeForm, ...fields, registrationDeadline }),
+        ).rejects.toThrow('registrationDeadline is required');
         prisma.event.findFirst.mockResolvedValue({
           ...draft,
+          ...fields,
           registrationDeadline: registrationDeadline ?? null,
         });
         await expect(service.publishDraft('owner', 'event')).rejects.toThrow(
-          'registrationDeadline is required for automatic registration',
+          'registrationDeadline is required',
         );
         expect(prisma.event.create).not.toHaveBeenCalled();
         expect(prisma.event.update).not.toHaveBeenCalled();
@@ -800,11 +809,10 @@ describe('OrganizerEventsService', () => {
       expect(prisma.event.create).not.toHaveBeenCalled();
     });
 
-    it('allows external publication without an automatic deadline on both paths', async () => {
+    it('allows external publication with a valid deadline on both paths', async () => {
       const fields = {
         registrationMode: 'EXTERNAL' as const,
         externalRegistrationUrl: 'https://example.com/register',
-        registrationDeadline: null,
       };
       prisma.event.create.mockResolvedValue({
         ...draft,
@@ -821,13 +829,13 @@ describe('OrganizerEventsService', () => {
         service.publish('owner', { ...completeForm, ...fields }),
       ).resolves.toMatchObject({
         status: 'PUBLISHED',
-        registrationDeadline: null,
+        registrationDeadline: draft.registrationDeadline,
       });
       await expect(
         service.publishDraft('owner', 'event'),
       ).resolves.toMatchObject({
         status: 'PUBLISHED',
-        registrationDeadline: null,
+        registrationDeadline: draft.registrationDeadline,
       });
     });
 

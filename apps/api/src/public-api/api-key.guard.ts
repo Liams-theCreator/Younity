@@ -21,7 +21,7 @@ export const DraftOrganizer = createParamDecorator(
 
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService) { }
 
   async canActivate(ctx: ExecutionContext) {
     const http = ctx.switchToHttp();

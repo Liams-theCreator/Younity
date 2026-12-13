@@ -567,13 +567,8 @@ export class OrganizerEventsService {
         'onlineUrl is required for online and hybrid events',
       );
     }
-    if (
-      dto.registrationMode === RegistrationMode.AUTOMATIC &&
-      !dto.registrationDeadline
-    ) {
-      throw new BadRequestException(
-        'registrationDeadline is required for automatic registration',
-      );
+    if (!dto.registrationDeadline) {
+      throw new BadRequestException('registrationDeadline is required');
     }
     if (!dto.categoryIds?.length) {
       throw new BadRequestException(
