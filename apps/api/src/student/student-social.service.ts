@@ -243,20 +243,34 @@ export class StudentSocialService {
   }
 
   async accept(recipient: string, requestId: string) {
-    const result = await this.prisma.studentFriendship.updateMany({
-      where: {
-        id: requestId,
-        OR: [{ firstId: recipient }, { secondId: recipient }],
-        sentById: { not: recipient },
-        acceptedAt: null,
-        first: eligibleStudent,
-        second: eligibleStudent,
-      },
-      data: { acceptedAt: new Date() },
+    const delivery = await this.prisma.$transaction(async (tx) => {
+      const [accepted] = await tx.studentFriendship.updateManyAndReturn({
+        where: {
+          id: requestId,
+          OR: [{ firstId: recipient }, { secondId: recipient }],
+          sentById: { not: recipient },
+          acceptedAt: null,
+          first: eligibleStudent,
+          second: eligibleStudent,
+        },
+        select: { sentById: true },
+        data: { acceptedAt: new Date() },
+      });
+      if (!accepted) {
+        throw new NotFoundException('An incoming friend request could not be found.');
+      }
+      const user = await tx.user.findUniqueOrThrow({
+        where: { id: recipient },
+        select: { firstName: true, lastName: true },
+      });
+      const notification = await this.notifications.create({
+        userId: accepted.sentById,
+        type: 'FRIEND_REQUEST_ACCEPTED',
+        title: 'Friend request accepted',
+        message: `${user.firstName} ${user.lastName} accepted your friend request.`,
+      }, tx);
+      return { userId: accepted.sentById, notificationId: notification.id };
     });
-    if (!result.count)
-      throw new NotFoundException(
-        'An incoming friend request could not be found.',
-      );
+    this.delivery.publish([delivery]);
   }
 }

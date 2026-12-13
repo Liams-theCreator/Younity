@@ -154,7 +154,7 @@ describe("Notification inbox", () => {
     act(() => socket.handlers.get("notification.created")?.());
     expect(await screen.findByText(live.title)).toBeInTheDocument();
 
-    const missed = { ...fixture, id: "notification-3", title: "Missed update" };
+    const missed = { ...fixture, id: "notification-3", type: "FRIEND_REQUEST_ACCEPTED" as const, title: "Friend request accepted" };
     items = [missed, ...items];
     expect(screen.queryByText(missed.title)).not.toBeInTheDocument();
     act(() => {

@@ -6,7 +6,7 @@ Reference: [ft_transcendence v21.2](resources/ft-transcendence-v21.2.pdf), chapt
 
 | Requirement | Project evidence / remaining action |
 | --- | --- |
-| Team roles and individual contributions | Root README records all five developers: Smail is Product Owner, Abdellah is Project Manager and Said is Technical Lead. Confirm meeting frequency and contribution attribution. |
+| Team roles and individual contributions | Root README records all five developers: Smail is Product Owner, Abdellah is Project Manager and Said is Technical Lead. See Project Management for sprint planning, coordination channels and handoffs. |
 | Frontend, backend and database | apps/web, apps/api and PostgreSQL with committed Prisma migrations. |
 | Container startup in one command | ./run.sh; verify on a fresh machine with configured SMTP and trusted local HTTPS. |
 | Secure authentication and validation | API guards, DTO validation, password hashing, secure session cookies and client validation. Demonstrate negative cases. |
@@ -35,7 +35,8 @@ Do not count a module solely because a library is installed. Demonstrate every c
 | Advanced permissions (§IV.3) | 2 | Administrative user operations, roles, restricted views and server authorization. [Guide](admin-user-management.md). |
 | Activity analytics (§IV.3) | 1 | Organizer metrics driven by real booking activity, cancellation and organization isolation. [Demo](organizer-activity-analytics.md). |
 | Monitoring (§IV.7) | 2 | Prometheus, exporters, Grafana, alerts and persistent monitoring storage. [Guide](monitoring.md). |
-| **Candidate total** | **19** | Subject minimum: 14; actual credit depends on complete evidence and evaluator acceptance. |
+| Continuous integration (§IV.10, proposed major) | 2 | Show schema drift detection, isolated admin integration and trusted HTTPS startup for the submitted revision. [Rationale and demo](../README.md#continuous-integration). |
+| **Candidate total** | **21** | 19 from listed modules plus 2 proposed. The minimum is 14 validated points and the bonus is capped at 5. |
 
 Accessibility is not included in this total: the [audit](accessibility-audit.md) records a conformance limitation. Do not claim complete WCAG 2.1 AA until unresolved criteria have been addressed and retested. Basic accessibility remains mandatory regardless of module credit. Organization registration alone does not earn the full organization-system module, and friends/presence alone do not earn the chat/user-interaction module.
 
