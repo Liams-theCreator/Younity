@@ -11,7 +11,7 @@ import type { Request, Response } from 'express';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { canManageDrafts, hashDraftKey, organizerAccess } from './draft-key.js';
 
-export const DRAFT_KEY_LIMIT = 6;
+export const DRAFT_KEY_LIMIT = 60;
 type DraftRequest = Request & { draftOrganizerId: string };
 
 export const DraftOrganizer = createParamDecorator(
