@@ -1,41 +1,51 @@
 # Improve accessibility, secure session renewal and recover organizer drafts
 
-Related issues [#45](https://github.com/Liams-theCreator/Younity/issues/45) and [#46](https://github.com/Liams-theCreator/Younity/issues/46) remain open.
+Related issues [#45](https://github.com/Liams-theCreator/Younity/issues/45) and [#46](https://github.com/Liams-theCreator/Younity/issues/46) remain open. Review against d1df8b1. Phase 5 validated 01ab944 and adds documentation only. See the [operational report](evidence/qa-01ab944/README.md) and [Phase 4 security review](evidence/qa-a5bfd75/README.md).
 
-## Summary
+## Changes
 
-- Correct recovery and admin titles, admin branding, inline link cues and password guidance contrast. Share one symbol font face.
-- Reset password form state on fragment changes and isolate late responses during history navigation.
-- Warn before session expiry, offer keyboard extension, synchronize tabs and restore unsaved organizer values after reauthentication.
-- Check the version of an edited or published event and stop stale writes. Never automatically replay interrupted saves.
+- Correct recovery and admin titles, admin brand naming, inline link differentiation and password guidance contrast. Share the symbol font face.
+- Remount the recovery form when its fragment changes. Clear stale fields and errors, isolate old responses and keep token consumption on the server.
+- Warn 30 seconds before session expiry. Provide a keyboard action, dismissal and reminder. Coordinate login, extension and logout across tabs. Recheck the session on back-forward cache restoration.
+- Recover unsaved edits after same-owner reauthentication. Check event ownership and version for edits and publication. Reject stale versions with 409. Never replay an uncertain save automatically.
+- Add regression probes, live socket coverage and historical evidence. No new production dependency or external integration.
 
-## Architecture and security
+## Security and architecture
 
-The browser receives remaining time and extension count from the session probe. Session cookies remain HttpOnly, Secure and SameSite=Lax. A same-origin renewal request checks the user, locks current account state and rotates the signed cookie by advancing its database generation. No refresh token is stored in the browser. Ten extensions allow up to eleven configured intervals per chain. Explicit logout revokes the chain and disconnects local sockets. Real-time notification delivery checks authorization again. An idle connection on another process may remain open until the next delivery or expiry.
+An authenticated probe returns remaining time and renewal count. POST renewal checks the frontend Origin, expected user, account eligibility, session version and unexpired generation. A shared user-row lock and atomic generation update protect against stale authorization and competing renewals. The browser uses Web Locks where supported, broadcasts change events and re-reads the session. The API remains authoritative. Cookies stay HttpOnly, Secure and SameSite=Lax. No refresh token or draft is written to browser storage.
 
-Pending edits are retained in tab memory for 15 minutes and scoped to the organizer and event. Explicit logout and account changes clear them. A changed version or uncertain save requires review. Refresh, tab closure, incomplete uploads and unapplied picker state can lose work. Older API clients that omit If-Match lack the browser's stale-version protection.
+Logout revokes the session chain and closes local sockets. Pre-upgrade cookies cannot renew and can be revoked via a derived key. Socket delivery revalidates the original credential, addressing the prior handshake-only authorization gap. Extra database reads per recipient and login cleanup need load monitoring. Suspension blocks use while suspended. Reactivation can restore use of an otherwise live cookie.
 
-## Deployment and rollback
+**Two-instance result.** Login and rotation worked across A and B. Five competing renewal trials and three browser tab pairs had exactly one winner each. Logout defeated concurrent renewal in all five trials. A socket on B stayed open after logout on A, then disconnected without receiving the next notification. A's in-process publisher did not fan out to B. Use a single instance initially. No guarantee of immediate distributed disconnect or cluster-wide realtime delivery.
 
-1. Review the [migration rehearsal and security assessment](evidence/qa-a5bfd75/README.md). Back up the target database and verify restore. Check HTTPS proxy and websocket routing, exact FRONTEND_ORIGIN, permitted CORS origins, secrets and the existing 1,800-second default.
-2. Install locked dependencies and run the build in each app. Verify Prisma client generation. Drain incompatible API and socket instances. From apps/api check `npm run db:status`, apply `npm run db:migrate:deploy` once and check status again. The only new object group is session_rotations with a UUID primary key, generation, expiration and expiry index.
-3. Start the compatible API fleet, then publish the web build. Verify session probes, cookies, admin and organizer permissions, renewal, logout and notification isolation. Watch database load, login cleanup, 401/403/409 responses and reconnect rates.
-4. Prefer a forward repair. Old validators ignore revocations. Before any downgrade, drain traffic, invalidate all outstanding credentials with coordinated signing-key rotation, disconnect sockets and require fresh login. Retain the additive table.
+Pending edits live in one tab for up to 15 minutes after expiry. Logout and account changes clear them. Reload, closure, ordinary navigation, deletion, unfinished uploads and unapplied picker changes can lose work. Older clients omitting If-Match lack the browser's stale-version check.
 
-## Tests and review
+## Regression results
 
-Both builds and linters completed. API passed 339 unit and 278 integration tests. Web passed 611 default cases and all nine conditional cases via the separate real HTTP/PostgreSQL runner. Both clean and populated migration paths passed. See [automated results](evidence/qa-a5bfd75/tests.txt), [timing](evidence/qa-a5bfd75/time.txt) and [browser diagnostics](evidence/qa-a5bfd75/journeys.txt). Compose configuration validated. Docker runtime parity is unverified because daemon access was denied.
+- Production builds, type compilation, lint, Prisma validation and schema diff passed. API passed 339 unit and 278 integration tests. Web passed 611 default cases and all nine separately gated live cases. The isolated admin dependency passed 32 tests. Eleven startup unit tests passed.
+- PostgreSQL 17.12 passed clean installation, populated upgrade, failed migration repair, persistence across restart and credential-invalidating rollback. Both Compose configurations validated. Docker runtime checks remain blocked by socket permissions.
+- Chrome 159, Firefox 162 and Edge 159 each passed 18 business journeys, 18 focused route and width scans and timed recovery. CI's Playwright 1.62.0 diagnostic audits passed. An additional Chrome audit with 1.66.0 failed on a cancelled favicon GET. All 15 destination icons decoded in navigation controls. No diagnostic filter changed.
+- The 40-second tests used isolated settings. Earlier [ten-extension runs](evidence/qa-a5bfd75/extensions.txt) passed on all products. No human accessibility or external integration sign-off. Caddy logged cancelled reads. The pg deprecation and Vite chunk advisory remain.
 
-## Manual verification before deployment
+## Deployment checklist
 
-- [ ] With keyboard and screen readers, check titles, link cues, reset history, dialog announcement, extension, dismissal, final warning and focus return.
-- [ ] Time default-length sessions, sleep and resume, simultaneous tab changes, interrupted saves and uploads, draft deletion and different-account sign-in on shared devices.
-- [ ] Validate target PostgreSQL 17, HTTPS proxy and migration recovery in staging. Exercise logout, revoked cookies, suspension and realtime delivery across instances and under load.
-- [ ] Review browser request cancellations, pg deprecation and bundle advisory. Verify physical camera, audio, mobile devices and external mail with approved fixtures.
-- [ ] Confirm the 15-minute pending-edit window, cumulative session ceiling and reactivation policy. Decide whether to remove inactive footer controls or supply approved subscription consent, provider and failure handling plus official Instagram, X and LinkedIn URLs.
+- [ ] Obtain security and product decisions below. Run the [Docker and staging procedure](evidence/qa-01ab944/operations.md) on an authorized host. Validate backups and restore, persistent volumes, private metrics, TLS, websocket upgrades, exact FRONTEND_ORIGIN, CORS and approved secrets.
+- [ ] Install locked dependencies and build both apps. Generate Prisma client. Check the target with `npm run db:status` in apps/api. The only new migration is 20261212000000_session_rotation. It adds session_rotations with a UUID primary key, required generation and expiration, plus an expiry index. No user backfill.
+- [ ] Drain old API and socket processes. Apply `npm run db:migrate:deploy` once and check status and indexes. Start only compatible API instances, then serve the matching web assets. Never mix validators that ignore rotation with the new ones.
+- [ ] Smoke-test health, fresh and legacy login, protected roles, renewal, logout, revocation, draft conflicts and reconnect. Check notification isolation, 401/403/409 rates, database load and shutdown time before admitting traffic.
 
-This draft does not authorize a merge, deployment or issue closure.
+## Rollback checklist
 
-**Reviewer note.** On a5bfd75 all 18 functional journeys passed on each of Chrome 159, Firefox 162 and Edge 159. Firefox and Edge passed the diagnostic audit. Chrome failed that audit on a cancelled favicon read during navigation. A settled decode succeeded in all three. Keep this observation open.
+- [ ] Halt traffic and disconnect sockets. Prefer forward repair. Inspect failed migration history and actual DDL before resolving. Preserve data and revocation records.
+- [ ] **Before any downgrade, replace the signing key across all validators and force fresh authentication.** The isolated baseline accepted a previously revoked cookie when given the unchanged key. After key replacement it rejected that cookie and accepted fresh login. Treat restoration of older database state as another invalidation event.
+- [ ] Leave the additive table intact. Verify old credentials fail, new sessions work and event data is preserved before reopening. Do not reset the database or return an old signing key to service.
 
-All three products completed ten successive keyboard renewals and the final warning. Vite also logged writes to closed websocket peers. Verify proxy draining and graceful process shutdown in staging. Several temporary API processes required forced shutdown after SIGTERM.
+## Reviewer checklist and approvals
+
+- [ ] Security reviews cumulative lifetime, reactivation and distributed guarantees. The unchanged 1,800-second interval and ten explicit renewals allow up to 5.5 hours per chain.
+- [ ] Product and privacy approve pending-edit retention, shared-device behavior and communication of loss scenarios.
+- [ ] Product approves removal or supplies newsletter ownership, consent, unsubscribe, failure handling and official Instagram, X and LinkedIn URLs. Current actions remain inert. See [decision options](phase-5-decisions.md).
+- [ ] Perform the [human checklist](evidence/qa-01ab944/human-checklist.md), including keyboard focus, NVDA, VoiceOver, timing, validation, reflow and contrast. Verify sleep and resume, interrupted saves, physical camera, audio and approved mail delivery separately.
+- [ ] Review browser cancellations and check proxy failure, reconnection and graceful shutdown under representative load. Local Caddy shutdown succeeded. Prior Vite shutdown delays remain a staging check.
+
+This draft requests review only. It does not authorize merge, deployment or issue closure.

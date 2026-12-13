@@ -1,0 +1,31 @@
+aunit
+Test Files  29 passed (29)
+Tests  339 passed (339)
+e2e
+Test Files  17 passed (17)
+Tests  278 passed (278)
+wunit
+Test Files  38 passed | 1 skipped (39)
+Tests  611 passed | 9 skipped (620)
+deptest
+Test Files  1 passed (1)
+Tests  32 passed (32)
+live
+Test Files  1 passed (1)
+Tests  9 passed (9)
+Verified live decisions, revisions, audit history and unsent email intents in PostgreSQL.
+rootlog
+Ran 11 tests in 0.501s
+OK
+The schema at prisma/schema.prisma is valid 🚀
+Database schema is up to date!
+No difference detected.
+PostgreSQL 17.12
+Clean 19 migrations. Upgrade 18 + 1.
+before 21 tables categories=10 events=1 organization_applications=1 organizations=1 student_profiles=1 users=3
+after 21 tables categories=10 events=1 organization_applications=1 organizations=1 student_profiles=1 users=3
+all counts and digests match [ { count: '2' } ]
+Error: P3018
+Database error code: 42P07
+Applying migration `20261212000000_session_rotation`
+All migrations have been successfully applied.
