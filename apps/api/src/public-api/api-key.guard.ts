@@ -11,7 +11,7 @@ import type { Request, Response } from 'express';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { canManageDrafts, hashDraftKey, organizerAccess } from './draft-key.js';
 
-export const DRAFT_KEY_LIMIT = 60;
+export const DRAFT_KEY_LIMIT = 6;
 type DraftRequest = Request & { draftOrganizerId: string };
 
 export const DraftOrganizer = createParamDecorator(
@@ -21,7 +21,7 @@ export const DraftOrganizer = createParamDecorator(
 
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService) { }
 
   async canActivate(ctx: ExecutionContext) {
     const http = ctx.switchToHttp();

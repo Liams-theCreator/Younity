@@ -39,7 +39,7 @@ let session: Record<string, unknown> | null
 function services() {
   return {
     registrationMode: 'AUTOMATIC',
-    rules: { ...baselineRules, categoryRequired: true, automaticDeadlineRequired: true },
+    rules: { ...baselineRules, categoryRequired: true },
     categories: vi
       .fn<NonNullable<EventServices['categories']>>()
       .mockResolvedValue([{ id: 'category-fixture', label: 'Robotics' }]),
@@ -287,7 +287,7 @@ describe('creation reference design and write handoff', () => {
     expect(externalRegistration).not.toBeChecked()
     expect(screen.queryByRole('textbox', { name: 'External registration link' })).not.toBeInTheDocument()
     await next()
-    expect(await screen.findByRole('alert')).toHaveTextContent('Enter the registration deadline.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Registration deadline is required')
     const deadlinePicker = screen.getByRole('button', { name: /^Registration deadline/ })
     expect(deadlinePicker).toHaveTextContent('Open calendar')
     await userEvent.click(deadlinePicker)
@@ -298,6 +298,10 @@ describe('creation reference design and write handoff', () => {
     expect(screen.getByRole('button', { name: /^Registration deadline/ })).toHaveFocus()
     expect(deadlinePicker).toHaveTextContent('9 Dec 2035')
     expect(deadlinePicker).toHaveTextContent('Change date')
+    await userEvent.click(externalRegistration)
+    expect(deadlinePicker).toHaveTextContent('9 Dec 2035')
+    await userEvent.click(externalRegistration)
+    expect(deadlinePicker).toHaveTextContent('9 Dec 2035')
     await next()
     expect(screen.getByRole('heading', { name: 'Event Banner Image' })).toHaveFocus()
     expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled()
@@ -405,7 +409,7 @@ describe('creation reference design and write handoff', () => {
     mount(organizerEventService, `/organizer/events/${id}/edit`)
     const checkbox = await screen.findByRole('checkbox', { name: 'Use an external registration link' })
     expect(checkbox).toBeChecked()
-    expect(screen.queryByLabelText(/Registration deadline/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Registration deadline/ })).toHaveTextContent('Choose a date')
     expect(screen.getByRole('textbox', { name: 'External registration link' })).toHaveValue(url)
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
     await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({
@@ -422,7 +426,6 @@ describe('creation reference design and write handoff', () => {
   })
   it('saves a blank external draft and requires an HTTP(S) link to publish', async () => {
     const service = services()
-    service.draft.mockResolvedValue({ ...draft, values: { ...values, registrationDeadline: '' } })
     await openDraft(service)
     const user = userEvent.setup()
     const checkbox = screen.getByRole('checkbox', { name: 'Use an external registration link' })
@@ -448,6 +451,37 @@ describe('creation reference design and write handoff', () => {
         registrationMode: 'EXTERNAL', externalRegistrationUrl: 'https://example.test/register',
       }),
     }), expect.anything()))
+  })
+  it.each(['AUTOMATIC', 'EXTERNAL'] as const)('requires a deadline only when publishing in %s mode', async (registrationMode) => {
+    const service = services()
+    service.draft.mockResolvedValue({
+      ...draft,
+      values: {
+        ...values,
+        registrationMode,
+        registrationDeadline: '',
+        externalRegistrationUrl: registrationMode === 'EXTERNAL' ? 'https://example.test/register' : '',
+      },
+    })
+    await openDraft(service)
+    const user = userEvent.setup()
+    const deadline = screen.getByRole('button', { name: /^Registration deadline/ })
+    expect(deadline).toHaveTextContent('Choose a date')
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(service.saveDraft).toHaveBeenCalledWith(expect.objectContaining({
+      values: expect.objectContaining({ registrationMode, registrationDeadline: '' }),
+    }), expect.anything())
+    const publish = screen.getByRole('button', { name: 'Publish' })
+    await user.click(publish)
+    expect(deadline).toHaveAccessibleDescription('Registration deadline is required')
+    expect(service.publish).not.toHaveBeenCalled()
+    await user.click(deadline)
+    await user.keyboard('{ArrowLeft}{Enter}')
+    expect(deadline).toHaveTextContent('9 Dec 2026')
+    await user.click(publish)
+    expect(service.publish).toHaveBeenCalledWith(expect.objectContaining({
+      values: expect.objectContaining({ registrationMode, registrationDeadline: '2026-12-09' }),
+    }), expect.anything())
   })
   it('allows partial saving but does not guess registration settings for new events', async () => {
     const service = services()
@@ -980,25 +1014,24 @@ describe('frontend field rules pending S3-01 confirmation', () => {
     })
     expect(safeImageUrl('https://user:password@example.test/image.png')).toBeNull()
   })
-  it('uses supplied deadline/category policy and ignores inactive mode fields', () => {
+  it('requires the deadline independently of category policy and validates supplied external deadlines', () => {
     expect(
       validateEvent({ ...values, registrationDeadline: '', categoryIds: [] }, 'publish', {
         ...baselineRules,
-        automaticDeadlineRequired: true,
         categoryRequired: true,
       }),
-    ).toMatchObject({ registrationDeadline: expect.any(String), categoryIds: expect.any(String) })
+    ).toMatchObject({ registrationDeadline: 'Registration deadline is required', categoryIds: expect.any(String) })
     expect(
       validateEvent(
         {
           ...values,
           registrationMode: 'EXTERNAL',
-          registrationDeadline: 'invalid-hidden-value',
+          registrationDeadline: 'invalid-date',
           externalRegistrationUrl: 'https://example.test/register',
         },
         'publish',
       ),
-    ).toEqual({})
+    ).toEqual({ registrationDeadline: 'Enter a valid date.' })
   })
 })
 

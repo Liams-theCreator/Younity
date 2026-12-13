@@ -867,11 +867,11 @@ function Editor({
                       Use an external registration link
                     </label>
                   )}
-                  {(values.registrationMode === 'AUTOMATIC' || (rules.draftCoreRequired && values.registrationDeadline)) &&
+                  {values.registrationMode &&
                     <RegistrationDeadlinePicker
                       value={values.registrationDeadline}
                       max={values.startDate.slice(0, 10)}
-                      required={values.registrationMode === 'AUTOMATIC' && rules.automaticDeadlineRequired}
+                      required
                       disabled={busy}
                       error={errors.registrationDeadline}
                       onChange={(value) => update('registrationDeadline', value)}

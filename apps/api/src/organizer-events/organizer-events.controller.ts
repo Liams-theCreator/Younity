@@ -67,7 +67,7 @@ export class OrganizerEventsController {
   @ApiOperation({
     summary: 'Create and publish an event from a completed form',
     description:
-      'Sets PUBLISHED directly. Requires at least one existing category in categoryIds, a future start date, location for in-person/hybrid events, onlineUrl for online/hybrid events, registrationDeadline for automatic registration, and externalRegistrationUrl for external registration.',
+      'Sets PUBLISHED directly. Requires at least one existing category in categoryIds, a future start date, location for in-person/hybrid events, onlineUrl for online/hybrid events, registrationDeadline in either registration mode, and externalRegistrationUrl for external registration.',
   })
   publish(
     @CurrentUser() user: AuthenticatedUser,
@@ -81,7 +81,7 @@ export class OrganizerEventsController {
   @ApiOperation({
     summary: 'Publish the saved event draft without changing its fields',
     description:
-      'No body required. Validates the persisted form and changes DRAFT to PUBLISHED. Returns 409 for an already published event or a concurrent change.',
+      'No body required. Validates the persisted form and requires registrationDeadline in either registration mode before changing DRAFT to PUBLISHED. Returns 409 for an already published event or a concurrent change.',
   })
   publishDraft(
     @CurrentUser() user: AuthenticatedUser,

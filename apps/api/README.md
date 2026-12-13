@@ -79,10 +79,9 @@ integer. Unknown fields, including ownership and status fields, are rejected.
 Both publish routes validate the complete event, require a future `startDate`,
 and enforce format and registration requirements: in-person events need
 `location`, online events need `onlineUrl`, hybrid events need both, and external
-registration needs a valid HTTP(S) `externalRegistrationUrl`. AUTOMATIC registration
-requires an explicit `registrationDeadline`; the API never substitutes `startDate`.
-The existing deadline date-order rule applies whenever a deadline is supplied,
-including EXTERNAL events. EXTERNAL events may omit the deadline.
+registration needs a valid HTTP(S) `externalRegistrationUrl`. Both AUTOMATIC and
+EXTERNAL registration require an explicit `registrationDeadline` at or before
+`startDate` when publishing.
 Direct publish requires at least one existing category in the request; saved-draft
 publish requires at least one persisted category link. An invalid direct publish
 creates no event; a rejected saved-draft publish leaves it DRAFT and unchanged.

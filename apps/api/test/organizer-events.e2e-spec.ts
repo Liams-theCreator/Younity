@@ -1001,22 +1001,48 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
     },
   );
 
-  it('publishes external registration without a deadline on both paths', async () => {
+  it.each(['AUTOMATIC', 'EXTERNAL'])('requires a deadline on both publish paths in %s mode', async (registrationMode) => {
     const fields = {
-      registrationMode: 'EXTERNAL',
-      registrationDeadline: null,
-      externalRegistrationUrl: 'https://example.test/register',
+      registrationMode,
+      externalRegistrationUrl:
+        registrationMode === 'EXTERNAL' ? 'https://example.test/register' : null,
     };
-    await request(app.getHttpServer())
+    const form = { ...base, categoryIds, ...fields };
+    const missing = { ...form, registrationDeadline: undefined };
+    const rejected = await request(app.getHttpServer())
       .post('/api/organizer-events/publish')
       .set('Cookie', cookie)
-      .send({ ...base, categoryIds, ...fields })
-      .expect(201);
-    const draft = await createDraft(fields);
+      .send(missing)
+      .expect(400);
+    expect(rejected.body.message).toBe('registrationDeadline is required');
+    const draft = await createDraft({ ...fields, registrationDeadline: undefined });
+    expect(draft.body.registrationDeadline).toBeNull();
+    const draftPath = path(draft.body.id);
+    const rejectedDraft = await request(app.getHttpServer())
+      .post(`${draftPath}/publish`)
+      .set('Cookie', cookie)
+      .expect(400);
+    expect(rejectedDraft.body.message).toBe('registrationDeadline is required');
     await request(app.getHttpServer())
-      .post(`${path(draft.body.id)}/publish`)
+      .patch(draftPath)
+      .set('Cookie', cookie)
+      .send({ registrationDeadline: base.registrationDeadline })
+      .expect(200);
+    const publishedDraft = await request(app.getHttpServer())
+      .post(`${draftPath}/publish`)
       .set('Cookie', cookie)
       .expect(200);
+    expect(publishedDraft.body).toMatchObject({
+      status: 'PUBLISHED', registrationMode, registrationDeadline: base.registrationDeadline,
+    });
+    const published = await request(app.getHttpServer())
+      .post('/api/organizer-events/publish')
+      .set('Cookie', cookie)
+      .send(form)
+      .expect(201);
+    expect(published.body).toMatchObject({
+      status: 'PUBLISHED', registrationMode, registrationDeadline: base.registrationDeadline,
+    });
   });
 
   it.each([
