@@ -214,7 +214,6 @@ def fixture_events(page, prefix):
     assert draft.ok
     external = dict(payload, title=prefix + " external", registrationMode="EXTERNAL",
                     externalRegistrationUrl="https://example.test/event-registration")
-    external.pop("registrationDeadline")
     response = api.post(BASE + "/api/organizer-events/publish", data=external)
     assert response.ok
     return physical, response.json()["id"]
