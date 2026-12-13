@@ -42,6 +42,12 @@ def audit(page, axe):
         expect(page).to_have_title(title + " | Younity")
         expect(page.get_by_role("link", name="Younity Admin workspace")).to_be_visible()
         page.evaluate("document.fonts.ready")
+        icon = page.locator("header nav a span[aria-hidden=true]").first
+        assert icon.evaluate("""el => {
+          const family = getComputedStyle(el).fontFamily
+          return family.includes('Material Symbols Outlined') &&
+            [...document.fonts].some(f => family.includes(f.family) && f.status === 'loaded')
+        }""")
         scan(page, axe, path)
     page.get_by_role("row").nth(1).get_by_role("link").first.click()
     expect(page).to_have_title("User details | Younity")

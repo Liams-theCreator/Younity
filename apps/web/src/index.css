@@ -3,6 +3,14 @@
 @import "@fontsource-variable/red-hat-text/wght.css";
 @import "@fontsource-variable/red-hat-text/wght-italic.css";
 
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('./assets/material-symbols-outlined.ttf') format('truetype');
+}
+
 :root {
   --type-body: "Red Hat Text Variable", system-ui, sans-serif;
   --type-heading: "Red Hat Display Variable", var(--type-body);
