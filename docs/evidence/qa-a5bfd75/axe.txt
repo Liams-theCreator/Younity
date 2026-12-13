@@ -1,0 +1,65 @@
+chrome 159.0.8154.58
+/register/student 1280 PASS
+/register/student 320 PASS
+/register/organizer 1280 PASS
+/register/organizer 320 PASS
+/forgot-password 1280 PASS
+/forgot-password 320 PASS
+/reset-password 1280 PASS
+/reset-password 320 PASS
+/login 1280 PASS
+/login 320 PASS
+/reset-password 1280 PASS
+/reset-password 320 PASS
+fragment transitions and history PASS
+/admin/applications 1280 PASS
+/admin/applications 320 PASS
+/admin/events 1280 PASS
+/admin/events 320 PASS
+/admin/users 1280 PASS
+/admin/users 320 PASS
+diagnostics []
+
+firefox 162.0
+/register/student 1280 PASS
+/register/student 320 PASS
+/register/organizer 1280 PASS
+/register/organizer 320 PASS
+/forgot-password 1280 PASS
+/forgot-password 320 PASS
+/reset-password 1280 PASS
+/reset-password 320 PASS
+/login 1280 PASS
+/login 320 PASS
+/reset-password 1280 PASS
+/reset-password 320 PASS
+fragment transitions and history PASS
+/admin/applications 1280 PASS
+/admin/applications 320 PASS
+/admin/events 1280 PASS
+/admin/events 320 PASS
+/admin/users 1280 PASS
+/admin/users 320 PASS
+diagnostics []
+
+edge 159.0.4402.55
+/register/student 1280 PASS
+/register/student 320 PASS
+/register/organizer 1280 PASS
+/register/organizer 320 PASS
+/forgot-password 1280 PASS
+/forgot-password 320 PASS
+/reset-password 1280 PASS
+/reset-password 320 PASS
+/login 1280 PASS
+/login 320 PASS
+/reset-password 1280 PASS
+/reset-password 320 PASS
+fragment transitions and history PASS
+/admin/applications 1280 PASS
+/admin/applications 320 PASS
+/admin/events 1280 PASS
+/admin/events 320 PASS
+/admin/users 1280 PASS
+/admin/users 320 PASS
+diagnostics []

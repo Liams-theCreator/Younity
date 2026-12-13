@@ -6,7 +6,7 @@ import type { Notification } from "./model";
 
 const auth = vi.hoisted(() => ({
   status: "authenticated",
-  user: { id: "student-1" },
+  user: { id: "student-1" } as { id: string; timing?: { extensions: number } },
   requestProtected: vi.fn(),
 }));
 
@@ -306,4 +306,15 @@ describe("Notification inbox", () => {
       }),
     ).toHaveFocus();
   });
+});
+
+it("reconnects the inbox after session rotation without remounting the page", async () => {
+  auth.user.timing = { extensions: 10 };
+  const { rerender } = render(<TestApp />);
+  await openInbox();
+  auth.user.timing = { extensions: 9 };
+  rerender(<TestApp />);
+  await waitFor(() => expect(socket.connect).toHaveBeenCalledTimes(2));
+  expect(socket.disconnect).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(fixture.title)).toBeVisible();
 });

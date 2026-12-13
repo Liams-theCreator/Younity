@@ -1,0 +1,20 @@
+chrome 159.0.8154.58
+warning ms 29087
+keyboard extension and second tab PASS
+expiry, denied save, reauthentication, restore, explicit save, conflict PASS
+cross-tab logout and different account isolation PASS
+diagnostics [('fetch', 'net::ERR_ABORTED'), ('fetch', 'net::ERR_ABORTED'), ('fetch', 'net::ERR_ABORTED')]
+
+firefox 162.0
+warning ms 29375
+keyboard extension and second tab PASS
+expiry, denied save, reauthentication, restore, explicit save, conflict PASS
+cross-tab logout and different account isolation PASS
+diagnostics []
+
+edge 159.0.4402.55
+warning ms 29510
+keyboard extension and second tab PASS
+expiry, denied save, reauthentication, restore, explicit save, conflict PASS
+cross-tab logout and different account isolation PASS
+diagnostics []

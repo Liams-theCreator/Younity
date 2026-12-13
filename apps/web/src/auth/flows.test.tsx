@@ -959,3 +959,17 @@ describe('AUTH-05 frontend journeys', () => {
     expect(session).toBeNull()
   })
 })
+
+it('rechecks the account when restored from the back-forward cache', async () => {
+  session = student
+  function Account() {
+    return <div>{useAuth().status}</div>
+  }
+  render(<AuthProvider><Account /></AuthProvider>)
+  await screen.findByText('authenticated')
+  session = null
+  await act(async () => {
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+  })
+  await screen.findByText('anonymous')
+})

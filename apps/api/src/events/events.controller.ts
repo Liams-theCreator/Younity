@@ -41,3 +41,16 @@ export class EventsController {
     return this.events.detail(eventId);
   }
 }
+
+@ApiTags('Public organizations')
+@Controller('organizations')
+export class PublicOrganizationsController {
+  constructor(@Inject(EventsService) private readonly events: EventsService) {}
+
+  @Get(':organizationId')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Read an organization and its public past events' })
+  detail(@Param('organizationId', new ParseUUIDPipe()) organizationId: string) {
+    return this.events.organizationHistory(organizationId);
+  }
+}

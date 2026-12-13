@@ -1,0 +1,35 @@
+chrome 159.0.8154.58
+POST /api/auth/login 200
+create 201
+reopened saved true
+modified true ms to expiry 39115
+samples 102 matches 0 editor before save true
+PATCH /api/organizer-events/:id 401
+console error Failed to load resource: the server respon
+redirect /login, notice 1
+POST /api/auth/login 200
+reauth /organizer/
+saved intact true edit retained false
+edge 159.0.4402.55
+POST /api/auth/login 200
+create 201
+reopened saved true
+modified true ms to expiry 39088
+samples 102 matches 0 editor before save true
+PATCH /api/organizer-events/:id 401
+console error Failed to load resource: the server respon
+redirect /login, notice 1
+POST /api/auth/login 200
+reauth /organizer/
+saved intact true edit retained false
+firefox 162.0
+POST /api/auth/login 200
+create 201
+reopened saved true
+modified true ms to expiry 38907
+samples 99 matches 0 editor before save true
+PATCH /api/organizer-events/:id 401
+redirect /login, notice 1
+POST /api/auth/login 200
+reauth /organizer/
+saved intact true edit retained false

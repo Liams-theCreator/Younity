@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { Link, MemoryRouter } from 'react-router'
 import { expect, it, vi } from 'vitest'
 import { apiRequest } from '../api/client'
 import PasswordResetPage from './PasswordResetPage'
@@ -32,4 +32,22 @@ it('checks confirmation before submitting the emailed token', async () => {
   await screen.findByText(/password has been changed/)
   expect(apiRequest).toHaveBeenCalledWith('/api/auth/reset-password',
     expect.objectContaining({ body: JSON.stringify({ token, password }) }))
+})
+
+it('isolates pending replies and both fields when switching between reset links', async () => {
+  let finish!: (response: Response) => void
+  vi.mocked(apiRequest).mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  render(<MemoryRouter initialEntries={['/reset-password#' + 'a'.repeat(64)]}>
+    <Link to={'#' + 'b'.repeat(64)}>Switch</Link>
+    <PasswordResetPage reset />
+  </MemoryRouter>)
+  for (const label of ['New password', 'Confirm new password']) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value: 'StrongPass123!' } })
+  }
+  fireEvent.click(screen.getByText('Save new password'))
+  fireEvent.click(screen.getByText('Switch'))
+  await act(async () => finish(new Response(null, { status: 400 })))
+  expect(screen.getByLabelText('New password')).toHaveValue('')
+  expect(screen.getByLabelText('Confirm new password')).toHaveValue('')
+  expect(screen.getByText('Save new password')).toBeEnabled()
 })

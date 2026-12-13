@@ -30,15 +30,10 @@ const interestSlugs: Record<Interests, string> = {
   CAREER_FAIRS_NETWORKING: 'career-fairs-networking',
 };
 
-const publicAfterEndMs = 48 * 60 * 60 * 1000;
-
-function publicEvents(now: Date): Prisma.EventWhereInput {
-  return {
-    status: { in: [EventStatus.PUBLISHED, EventStatus.FULL] },
-    removedAt: null,
-    endDate: { gte: new Date(now.getTime() - publicAfterEndMs) },
-  };
-}
+const publicEvents = {
+  status: { in: [EventStatus.PUBLISHED, EventStatus.FULL, EventStatus.COMPLETED] },
+  removedAt: null,
+} satisfies Prisma.EventWhereInput;
 
 const categoryFields = { id: true, name: true, slug: true } as const;
 const summaryFields = {
@@ -69,6 +64,7 @@ type SummaryRow = Prisma.EventGetPayload<{ select: typeof summaryFields }>;
 
 function availability(event: SummaryRow, now: Date) {
   if (
+    event.endDate <= now ||
     event.startDate <= now ||
     (event.registrationDeadline && event.registrationDeadline <= now) ||
     (event.registrationMode === RegistrationMode.AUTOMATIC &&
@@ -91,6 +87,7 @@ function summary(event: SummaryRow, now: Date) {
     title: event.title,
     startDate: event.startDate,
     endDate: event.endDate,
+    ended: event.endDate <= now,
     format: event.format,
     location: event.location,
     imageUrl: event.imageUrl,
@@ -121,7 +118,8 @@ function filters(query: DiscoveryQueryDto, now: Date): Prisma.EventWhereInput {
 
   const keyword = q ? contains(q) : undefined;
   return {
-    ...publicEvents(now),
+    ...publicEvents,
+    ...(keyword ? {} : { endDate: { gt: now } }),
     format,
     categories: category
       ? { some: { category: { slug: category } } }
@@ -176,7 +174,7 @@ export class EventsService {
         if (skip < total) {
           const groups = [
             ...interestGroups.map((interest) => ({
-              where: { AND: [where, interest, { startDate: { gt: now } }] },
+              where: { AND: [where, interest, { startDate: { gt: now }, endDate: { gt: now } }] },
               orderBy: { startDate: query.sort === 'latest' ? 'desc' : 'asc' } as const,
             })),
             {
@@ -185,15 +183,12 @@ export class EventsService {
               },
               orderBy: { startDate: 'asc' } as const,
             },
-            {
-              where: {
-                AND: [
-                  where,
-                  { startDate: { lte: now }, endDate: { lte: now } },
-                ],
-              },
-              orderBy: { endDate: 'desc' } as const,
-            },
+            ...(query.q
+              ? [{
+                  where: { AND: [where, { endDate: { lte: now } }] },
+                  orderBy: { endDate: 'desc' } as const,
+                }]
+              : []),
           ];
           for (const group of groups) {
             if (skip > 0) {
@@ -232,7 +227,7 @@ export class EventsService {
   async detail(id: string) {
     const now = new Date();
     const event = await this.prisma.event.findFirst({
-      where: { id, ...publicEvents(now) },
+      where: { id, ...publicEvents },
       select: {
         ...summaryFields,
         description: true,
@@ -246,10 +241,38 @@ export class EventsService {
         ...summary(event, now),
         description: event.description,
         externalRegistrationUrl:
-          event.registrationMode === RegistrationMode.EXTERNAL
+          event.endDate > now && event.registrationMode === RegistrationMode.EXTERNAL
             ? event.externalRegistrationUrl
             : null,
       },
+    };
+  }
+
+  async organizationHistory(id: string) {
+    const now = new Date();
+    const organization = await this.prisma.organization.findFirst({
+      where: {
+        id,
+        OR: [
+          { verificationStatus: 'APPROVED' },
+          { events: { some: publicEvents } },
+        ],
+      },
+      select: {
+        id: true,
+        orgName: true,
+        events: {
+          where: { ...publicEvents, endDate: { lte: now } },
+          select: summaryFields,
+          orderBy: [{ endDate: 'desc' }, { id: 'asc' }],
+        },
+      },
+    });
+    if (!organization) throw new NotFoundException('Organization not found');
+
+    return {
+      organization: { id: organization.id, name: organization.orgName },
+      pastEvents: organization.events.map((event) => summary(event, now)),
     };
   }
 }

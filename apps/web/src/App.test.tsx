@@ -10,6 +10,7 @@ import {
   vi,
 } from 'vitest'
 import App from './App'
+import RouteAccessibility from './auth/RouteAccessibility'
 import { apiRequest } from './api/client'
 import type { Booking, EventDetail } from './events/discovery.model'
 
@@ -42,6 +43,7 @@ it('loads the live moderation collection when an admin opens Events in the defau
   })).mockResolvedValueOnce(Response.json([]))
   render(<MemoryRouter initialEntries={['/admin/events']}><App /></MemoryRouter>)
   const title = await screen.findByRole('heading', { name: 'Event moderation' })
+  expect(screen.getByRole('link', { name: 'Younity Admin workspace' })).toBeVisible()
   expect(document.title).toBe('Event moderation | Younity')
   screen.getByRole('button', { name: 'Skip to main content' }).focus()
   await userEvent.keyboard('{Enter}')
@@ -130,7 +132,7 @@ describe('S4-05 protected pages', () => {
       format: 'HYBRID', location: 'Campus library', imageUrl: null,
       categories: [{ id: 'design', name: 'Design', slug: 'design' }],
       registrationMode: 'AUTOMATIC', registrationDeadline: '2099-12-11T10:00:00Z',
-      availability: 'OPEN', externalRegistrationUrl: null,
+      ended: false, availability: 'OPEN', externalRegistrationUrl: null,
     }
     let booking: Booking = null
     vi.mocked(apiRequest).mockImplementation(async (input, options) => {
@@ -466,4 +468,15 @@ describe('merged registration and login routes', () => {
       }),
     ).toBeInTheDocument()
   })
+})
+
+it.each([
+  ['/forgot-password', 'Forgot password'],
+  ['/reset-password#invalid', 'Reset password'],
+  ['/admin/users', 'User management'],
+  ['/admin/users/fixture', 'User details'],
+  ['/missing', 'Page not found'],
+])('describes %s in the browser title', (path, title) => {
+  render(<MemoryRouter initialEntries={[path]}><RouteAccessibility /></MemoryRouter>)
+  expect(document.title).toBe(`${title} | Younity`)
 })

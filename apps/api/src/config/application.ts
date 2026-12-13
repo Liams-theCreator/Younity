@@ -44,6 +44,7 @@ export function configureApplication(
 
   app.enableCors({
     origin: environment.corsOrigins,
+    exposedHeaders: ['X-Session-Remaining', 'X-Session-Extensions'],
     credentials: true,
   });
 

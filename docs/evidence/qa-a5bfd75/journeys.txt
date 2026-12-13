@@ -1,0 +1,114 @@
+chrome 159.0.8154.58
+PASS chrome admin login
+PASS chrome student registration, verification, onboarding and profile
+PASS chrome student sign-in
+PASS chrome organizer registration, proof review, corrections and approval
+PASS chrome event cover, schedule, draft, reopen and publish
+PASS chrome equivalent event fixtures
+PASS chrome draft deletion, published edit and external registration
+PASS chrome discovery filters, pagination, failure, retry and mobile details
+PASS chrome reserve published event
+PASS chrome HTTPS realtime inbox, recipient isolation and reconnect
+PASS chrome PDF ticket contents
+PASS chrome online meeting, cancellation and new physical booking
+PASS chrome physical ticket
+PASS chrome scan actual ticket and detect repeat
+PASS chrome admin removal, public visibility and booking history
+PASS chrome public ended event and organization history
+PASS chrome admin user management
+PASS chrome declined application and verification recovery
+::error::Unexpected diagnostic event cover, schedule, draft, reopen and publish | network | /younity-favicon.png | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | HTTPS realtime inbox, recipient isolation and reconnect | network | /api/student/social/presence | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | PDF ticket contents | network | /api/student/social/presence | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | admin removal, public visibility and booking history | network | /api/events | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | admin removal, public visibility and booking history | network | /api/student/social/presence | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | discovery filters, pagination, failure, retry and mobile details | console | /api/events | Failed to load resource: the server responded with a status of 503 (Service Unavailable)
+DIAGNOSTIC | chrome | discovery filters, pagination, failure, retry and mobile details | http | /api/events | 503
+DIAGNOSTIC | chrome | discovery filters, pagination, failure, retry and mobile details | network | /api/events | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | draft deletion, published edit and external registration | network | /api/notifications | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | draft deletion, published edit and external registration | network | /api/notifications/unread-count | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | event cover, schedule, draft, reopen and publish | network | /younity-favicon.png | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | online meeting, cancellation and new physical booking | network | /api/notifications | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | online meeting, cancellation and new physical booking | network | /api/notifications/unread-count | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | online meeting, cancellation and new physical booking | network | /api/student/social/presence | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | physical ticket | network | /api/student/social/presence | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | public ended event and organization history | network | /api/events | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | reserve published event | network | /api/student/social/presence | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | student registration, verification, onboarding and profile | network | /api/auth/me | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | student registration, verification, onboarding and profile | network | /api/notifications | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | student registration, verification, onboarding and profile | network | /api/student/social/presence | GET net::ERR_ABORTED
+DIAGNOSTIC | chrome | student sign-in | network | /api/events | GET net::ERR_ABORTED
+::error::Unexpected browser diagnostics (see diagnostic records)
+::error::chrome AssertionError in run line 640
+FAIL chrome AssertionError run line 640
+
+firefox 162.0
+PASS firefox admin login
+PASS firefox student registration, verification, onboarding and profile
+PASS firefox student sign-in
+PASS firefox organizer registration, proof review, corrections and approval
+PASS firefox event cover, schedule, draft, reopen and publish
+PASS firefox equivalent event fixtures
+PASS firefox draft deletion, published edit and external registration
+PASS firefox discovery filters, pagination, failure, retry and mobile details
+PASS firefox reserve published event
+PASS firefox HTTPS realtime inbox, recipient isolation and reconnect
+PASS firefox PDF ticket contents
+PASS firefox online meeting, cancellation and new physical booking
+PASS firefox physical ticket
+PASS firefox scan actual ticket and detect repeat
+PASS firefox admin removal, public visibility and booking history
+PASS firefox public ended event and organization history
+PASS firefox admin user management
+PASS firefox declined application and verification recovery
+PASS firefox diagnostic audit
+DIAGNOSTIC | firefox | HTTPS realtime inbox, recipient isolation and reconnect | network | /api/student/social/presence | GET NS_BINDING_ABORTED
+DIAGNOSTIC | firefox | PDF ticket contents | network | /api/student/social/presence | GET NS_BINDING_ABORTED
+DIAGNOSTIC | firefox | admin removal, public visibility and booking history | network | /api/student/social/presence | GET NS_BINDING_ABORTED
+DIAGNOSTIC | firefox | discovery filters, pagination, failure, retry and mobile details | http | /api/events | 503
+DIAGNOSTIC | firefox | draft deletion, published edit and external registration | network | /api/notifications | GET NS_BINDING_ABORTED
+DIAGNOSTIC | firefox | draft deletion, published edit and external registration | network | /api/notifications/unread-count | GET NS_BINDING_ABORTED
+DIAGNOSTIC | firefox | online meeting, cancellation and new physical booking | network | /api/student/social/presence | GET NS_BINDING_ABORTED
+DIAGNOSTIC | firefox | physical ticket | network | /api/student/social/presence | GET NS_BINDING_ABORTED
+DIAGNOSTIC | firefox | reserve published event | network | /api/student/social/presence | GET NS_BINDING_ABORTED
+DIAGNOSTIC | firefox | student registration, verification, onboarding and profile | network | /api/auth/me | GET NS_BINDING_ABORTED
+DIAGNOSTIC | firefox | student registration, verification, onboarding and profile | network | /api/categories | GET NS_BINDING_ABORTED
+DIAGNOSTIC | firefox | student registration, verification, onboarding and profile | network | /api/events | GET NS_BINDING_ABORTED
+DIAGNOSTIC | firefox | student registration, verification, onboarding and profile | network | /api/student/social/presence | GET NS_BINDING_ABORTED
+DIAGNOSTIC | firefox | student sign-in | network | /api/events | GET NS_BINDING_ABORTED
+
+edge 159.0.4402.55
+PASS edge admin login
+PASS edge student registration, verification, onboarding and profile
+PASS edge student sign-in
+PASS edge organizer registration, proof review, corrections and approval
+PASS edge event cover, schedule, draft, reopen and publish
+PASS edge equivalent event fixtures
+PASS edge draft deletion, published edit and external registration
+PASS edge discovery filters, pagination, failure, retry and mobile details
+PASS edge reserve published event
+PASS edge HTTPS realtime inbox, recipient isolation and reconnect
+PASS edge PDF ticket contents
+PASS edge online meeting, cancellation and new physical booking
+PASS edge physical ticket
+PASS edge scan actual ticket and detect repeat
+PASS edge admin removal, public visibility and booking history
+PASS edge public ended event and organization history
+PASS edge admin user management
+PASS edge declined application and verification recovery
+PASS edge diagnostic audit
+DIAGNOSTIC | edge | HTTPS realtime inbox, recipient isolation and reconnect | network | /api/student/social/presence | GET net::ERR_ABORTED
+DIAGNOSTIC | edge | PDF ticket contents | network | /api/notifications/unread-count | GET net::ERR_ABORTED
+DIAGNOSTIC | edge | PDF ticket contents | network | /api/student/social/presence | GET net::ERR_ABORTED
+DIAGNOSTIC | edge | admin removal, public visibility and booking history | network | /api/events | GET net::ERR_ABORTED
+DIAGNOSTIC | edge | admin removal, public visibility and booking history | network | /api/student/social/presence | GET net::ERR_ABORTED
+DIAGNOSTIC | edge | discovery filters, pagination, failure, retry and mobile details | console | /api/events | Failed to load resource: the server responded with a status of 503 (Service Unavailable)
+DIAGNOSTIC | edge | discovery filters, pagination, failure, retry and mobile details | http | /api/events | 503
+DIAGNOSTIC | edge | discovery filters, pagination, failure, retry and mobile details | network | /api/events | GET net::ERR_ABORTED
+DIAGNOSTIC | edge | draft deletion, published edit and external registration | network | /api/notifications | GET net::ERR_ABORTED
+DIAGNOSTIC | edge | draft deletion, published edit and external registration | network | /api/notifications/unread-count | GET net::ERR_ABORTED
+DIAGNOSTIC | edge | online meeting, cancellation and new physical booking | network | /api/student/social/presence | GET net::ERR_ABORTED
+DIAGNOSTIC | edge | physical ticket | network | /api/student/social/presence | GET net::ERR_ABORTED
+DIAGNOSTIC | edge | reserve published event | network | /api/student/social/presence | GET net::ERR_ABORTED
+DIAGNOSTIC | edge | student registration, verification, onboarding and profile | network | /api/auth/me | GET net::ERR_ABORTED
+DIAGNOSTIC | edge | student registration, verification, onboarding and profile | network | /api/student/social/presence | GET net::ERR_ABORTED

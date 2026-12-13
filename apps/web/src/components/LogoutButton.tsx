@@ -24,6 +24,7 @@ export default function LogoutButton({ notifications }: { notifications?: ReactN
   const { status, destination, signOut } = useAuth()
   const { pathname } = useLocation()
   const eventsRoute = useMatch('/events/*')
+  const organizationRoute = useMatch('/organizations/:organizationId')
   const adminApplicationsRoute = useMatch('/admin/applications/*')
   const adminEventsRoute = useMatch('/admin/events')
   const adminUsersRoute = useMatch('/admin/users/*')
@@ -31,7 +32,7 @@ export default function LogoutButton({ notifications }: { notifications?: ReactN
   const organizerDashboardRoute = useMatch('/organizer/')
   const organizerEventsRoute = useMatch('/organizer/events/*')
 
-  if (eventsRoute) {
+  if (eventsRoute || organizationRoute) {
     return (
       <DiscoveryAccountNav key={pathname} destination={destination}
         signOut={status === 'authenticated' ? signOut : undefined}

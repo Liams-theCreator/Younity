@@ -18,6 +18,12 @@ export default function LoginPage() {
     auth.status === 'authenticated' &&
     auth.destination !== null
   ) {
+    const edit = auth.recovery?.read(auth.user.id)
+    if (auth.destination === '/organizer/' && edit) {
+      return <Navigate replace to={edit.event
+        ? '/organizer/events/' + encodeURIComponent(edit.event) + '/edit'
+        : '/organizer/events/new'} />
+    }
     return <Navigate to={auth.destination === '/student/dashboard' && eventPath ? eventPath : auth.destination} replace />
   }
 

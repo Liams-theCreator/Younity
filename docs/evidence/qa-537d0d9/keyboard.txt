@@ -1,0 +1,238 @@
+chrome 159.0.8154.58
+zoom [1, 1280, 763, 1265]
+zoom [1.100000023841858, 1164, 694, 1150]
+zoom [1.25, 1024, 610, 1012]
+zoom [1.5, 853, 509, 843]
+zoom [1.75, 731, 436, 723]
+zoom [2, 640, 381, 632]
+zoom [2.5, 512, 305, 506]
+zoom [3, 426, 254, 421]
+zoom [4, 320, 190, 316]
+focus firstName
+TAB ['firstName', 'text', '3px none rgb(24, 28, 32)', True, True]
+TAB ['lastName', 'text', '3px none rgb(24, 28, 32)', True, True]
+TAB ['university', 'select-one', '3px none rgb(24, 28, 32)', True, True]
+TAB ['email', 'email', '3px none rgb(24, 28, 32)', True, True]
+TAB ['password', 'password', '3px none rgb(24, 28, 32)', True, True]
+TAB ['visibility', 'button', '3px solid rgb(40, 84, 217)', False, True]
+TAB ['confirmPassword', 'password', '3px none rgb(24, 28, 32)', True, True]
+TAB ['acceptedPolicies', 'checkbox', '3px solid rgb(40, 84, 217)', False, True]
+TAB ['Terms', '', '3px solid rgb(40, 84, 217)', False, True]
+TAB ['Privacy Policy', '', '3px solid rgb(40, 84, 217)', False, True]
+TAB ['Create student account', 'submit', '3px solid rgb(40, 84, 217)', False, True]
+invalid firstName 6 0
+reverse A
+KEY /help 1280 Younity True /events /events  requests 8 tabs 1
+KEY /help 1280 Subscribe True None /help  requests 0 tabs 1
+KEY /help 1280 Events True /events /events  requests 8 tabs 1
+KEY /help 1280 Discovery True /events#discovery /events discovery requests 8 tabs 1
+KEY /help 1280 Organizers True /register/organizer /register/organizer  requests 3 tabs 1
+KEY /help 1280 Help Center True /help /help  requests 0 tabs 1
+KEY /help 1280 Privacy True /privacy /privacy  requests 1 tabs 1
+KEY /help 1280 Terms True /terms /terms  requests 1 tabs 1
+KEY /help 1280 Instagram True None /help  requests 0 tabs 1
+KEY /help 1280 X True None /help  requests 0 tabs 1
+KEY /help 1280 LinkedIn True None /help  requests 0 tabs 1
+KEY /events 1280 Younity True /events /events  requests 0 tabs 1
+KEY /events 1280 Subscribe True None /events  requests 0 tabs 1
+KEY /events 1280 Events True /events /events  requests 0 tabs 1
+KEY /events 1280 Discovery True #_r_2_ /events _r_2_ requests 1 tabs 1
+KEY /events 1280 Organizers True /register/organizer /register/organizer  requests 2 tabs 1
+KEY /events 1280 Help Center True /help /help  requests 1 tabs 1
+KEY /events 1280 Privacy True /privacy /privacy  requests 1 tabs 1
+KEY /events 1280 Terms True /terms /terms  requests 1 tabs 1
+KEY /events 1280 Instagram True None /events  requests 0 tabs 1
+KEY /events 1280 X True None /events  requests 0 tabs 1
+KEY /events 1280 LinkedIn True None /events  requests 0 tabs 1
+KEY /help 320 Younity True /events /events  requests 8 tabs 1
+KEY /help 320 Subscribe True None /help  requests 0 tabs 1
+KEY /help 320 Events True /events /events  requests 8 tabs 1
+KEY /help 320 Discovery True /events#discovery /events discovery requests 8 tabs 1
+KEY /help 320 Organizers True /register/organizer /register/organizer  requests 3 tabs 1
+KEY /help 320 Help Center True /help /help  requests 0 tabs 1
+KEY /help 320 Privacy True /privacy /privacy  requests 1 tabs 1
+KEY /help 320 Terms True /terms /terms  requests 1 tabs 1
+KEY /help 320 Instagram True None /help  requests 0 tabs 1
+KEY /help 320 X True None /help  requests 0 tabs 1
+KEY /help 320 LinkedIn True None /help  requests 0 tabs 1
+KEY /events 320 Younity True /events /events  requests 0 tabs 1
+KEY /events 320 Subscribe True None /events  requests 0 tabs 1
+KEY /events 320 Events True /events /events  requests 0 tabs 1
+KEY /events 320 Discovery True #_r_2_ /events _r_2_ requests 1 tabs 1
+KEY /events 320 Organizers True /register/organizer /register/organizer  requests 2 tabs 1
+KEY /events 320 Help Center True /help /help  requests 1 tabs 1
+KEY /events 320 Privacy True /privacy /privacy  requests 1 tabs 1
+KEY /events 320 Terms True /terms /terms  requests 1 tabs 1
+KEY /events 320 Instagram True None /events  requests 0 tabs 1
+KEY /events 320 X True None /events  requests 0 tabs 1
+KEY /events 320 LinkedIn True None /events  requests 0 tabs 1
+chrome 159.0.8154.58 dialog
+POST /api/auth/login 200
+failed /api/organizer-events net::ERR_ABORTED
+dialog 1
+inside BUTTON True
+inside BODY False
+inside BUTTON True
+restored True
+edge 159.0.4402.55
+zoom [1, 1272, 766, 1257]
+zoom [1.100000023841858, 1156, 696, 1143]
+zoom [1.25, 1018, 613, 1006]
+zoom [1.5, 848, 511, 838]
+zoom [1.75, 727, 438, 718]
+zoom [2, 636, 383, 628]
+zoom [2.5, 509, 306, 503]
+zoom [3, 424, 255, 419]
+zoom [4, 318, 191, 314]
+focus firstName
+TAB ['firstName', 'text', '3px none rgb(24, 28, 32)', True, True]
+TAB ['lastName', 'text', '3px none rgb(24, 28, 32)', True, True]
+TAB ['university', 'select-one', '3px none rgb(24, 28, 32)', True, True]
+TAB ['email', 'email', '3px none rgb(24, 28, 32)', True, True]
+TAB ['password', 'password', '3px none rgb(24, 28, 32)', True, True]
+TAB ['visibility', 'button', '3px solid rgb(40, 84, 217)', False, True]
+TAB ['confirmPassword', 'password', '3px none rgb(24, 28, 32)', True, True]
+TAB ['acceptedPolicies', 'checkbox', '3px solid rgb(40, 84, 217)', False, True]
+TAB ['Terms', '', '3px solid rgb(40, 84, 217)', False, True]
+TAB ['Privacy Policy', '', '3px solid rgb(40, 84, 217)', False, True]
+TAB ['Create student account', 'submit', '3px solid rgb(40, 84, 217)', False, True]
+invalid firstName 6 0
+reverse A
+KEY /help 1280 Younity True /events /events  requests 8 tabs 1
+KEY /help 1280 Subscribe True None /help  requests 0 tabs 1
+KEY /help 1280 Events True /events /events  requests 8 tabs 1
+KEY /help 1280 Discovery True /events#discovery /events discovery requests 8 tabs 1
+KEY /help 1280 Organizers True /register/organizer /register/organizer  requests 3 tabs 1
+KEY /help 1280 Help Center True /help /help  requests 0 tabs 1
+KEY /help 1280 Privacy True /privacy /privacy  requests 1 tabs 1
+KEY /help 1280 Terms True /terms /terms  requests 1 tabs 1
+KEY /help 1280 Instagram True None /help  requests 0 tabs 1
+KEY /help 1280 X True None /help  requests 0 tabs 1
+KEY /help 1280 LinkedIn True None /help  requests 0 tabs 1
+KEY /events 1280 Younity True /events /events  requests 0 tabs 1
+KEY /events 1280 Subscribe True None /events  requests 0 tabs 1
+KEY /events 1280 Events True /events /events  requests 0 tabs 1
+KEY /events 1280 Discovery True #_r_2_ /events _r_2_ requests 1 tabs 1
+KEY /events 1280 Organizers True /register/organizer /register/organizer  requests 2 tabs 1
+KEY /events 1280 Help Center True /help /help  requests 1 tabs 1
+KEY /events 1280 Privacy True /privacy /privacy  requests 1 tabs 1
+KEY /events 1280 Terms True /terms /terms  requests 1 tabs 1
+KEY /events 1280 Instagram True None /events  requests 0 tabs 1
+KEY /events 1280 X True None /events  requests 0 tabs 1
+KEY /events 1280 LinkedIn True None /events  requests 0 tabs 1
+KEY /help 320 Younity True /events /events  requests 8 tabs 1
+KEY /help 320 Subscribe True None /help  requests 0 tabs 1
+KEY /help 320 Events True /events /events  requests 8 tabs 1
+KEY /help 320 Discovery True /events#discovery /events discovery requests 8 tabs 1
+KEY /help 320 Organizers True /register/organizer /register/organizer  requests 3 tabs 1
+KEY /help 320 Help Center True /help /help  requests 0 tabs 1
+KEY /help 320 Privacy True /privacy /privacy  requests 1 tabs 1
+KEY /help 320 Terms True /terms /terms  requests 1 tabs 1
+KEY /help 320 Instagram True None /help  requests 0 tabs 1
+KEY /help 320 X True None /help  requests 0 tabs 1
+KEY /help 320 LinkedIn True None /help  requests 0 tabs 1
+KEY /events 320 Younity True /events /events  requests 0 tabs 1
+KEY /events 320 Subscribe True None /events  requests 0 tabs 1
+KEY /events 320 Events True /events /events  requests 0 tabs 1
+KEY /events 320 Discovery True #_r_2_ /events _r_2_ requests 1 tabs 1
+KEY /events 320 Organizers True /register/organizer /register/organizer  requests 2 tabs 1
+KEY /events 320 Help Center True /help /help  requests 1 tabs 1
+KEY /events 320 Privacy True /privacy /privacy  requests 1 tabs 1
+KEY /events 320 Terms True /terms /terms  requests 1 tabs 1
+KEY /events 320 Instagram True None /events  requests 0 tabs 1
+KEY /events 320 X True None /events  requests 0 tabs 1
+KEY /events 320 LinkedIn True None /events  requests 0 tabs 1
+edge 159.0.4402.55 dialog
+POST /api/auth/login 200
+failed /api/organizer-events net::ERR_ABORTED
+dialog 1
+inside BUTTON True
+inside BODY False
+inside BUTTON True
+restored True
+firefox 162.0
+zoom [1, 1270, 755, 1270]
+zoom [1.0909090909090908, 1164, 692, 1164]
+zoom [1.2, 1058, 629, 1058]
+zoom [1.3043478260869565, 974, 579, 974]
+zoom [1.3953488372093024, 910, 541, 910]
+zoom [1.5, 847, 503, 847]
+zoom [1.5789473684210527, 804, 478, 804]
+zoom [1.7142857142857142, 741, 440, 741]
+zoom [1.8181818181818181, 699, 415, 699]
+zoom [1.875, 677, 403, 677]
+zoom [2, 635, 378, 635]
+zoom [2.2222222222222223, 572, 340, 572]
+zoom [2.4, 529, 315, 529]
+zoom [2.608695652173913, 487, 289, 487]
+zoom [2.857142857142857, 445, 264, 445]
+zoom [3, 423, 252, 423]
+zoom [4, 318, 189, 318]
+focus firstName
+TAB ['firstName', 'text', 'rgb(24, 28, 32) 3px', True, True]
+TAB ['lastName', 'text', 'rgb(24, 28, 32) 3px', True, True]
+TAB ['university', 'select-one', 'rgb(24, 28, 32) 3px', True, True]
+TAB ['email', 'email', 'rgb(24, 28, 32) 3px', True, True]
+TAB ['password', 'password', 'rgb(24, 28, 32) 3px', True, True]
+TAB ['visibility', 'button', 'rgb(40, 84, 217) solid 3px', False, True]
+TAB ['confirmPassword', 'password', 'rgb(24, 28, 32) 3px', True, True]
+TAB ['acceptedPolicies', 'checkbox', 'rgb(40, 84, 217) solid 3px', False, True]
+TAB ['Terms', '', 'rgb(40, 84, 217) solid 3px', False, True]
+TAB ['Privacy Policy', '', 'rgb(40, 84, 217) solid 3px', False, True]
+TAB ['Create student account', 'submit', 'rgb(40, 84, 217) solid 3px', False, True]
+invalid firstName 6 0
+reverse A
+KEY /help 1280 Younity True /events /events  requests 6 tabs 1
+KEY /help 1280 Subscribe True None /help  requests 0 tabs 1
+KEY /help 1280 Events True /events /events  requests 6 tabs 1
+KEY /help 1280 Discovery True /events#discovery /events discovery requests 6 tabs 1
+KEY /help 1280 Organizers True /register/organizer /register/organizer  requests 1 tabs 1
+KEY /help 1280 Help Center True /help /help  requests 0 tabs 1
+KEY /help 1280 Privacy True /privacy /privacy  requests 0 tabs 1
+KEY /help 1280 Terms True /terms /terms  requests 0 tabs 1
+KEY /help 1280 Instagram True None /help  requests 0 tabs 1
+KEY /help 1280 X True None /help  requests 0 tabs 1
+KEY /help 1280 LinkedIn True None /help  requests 0 tabs 1
+KEY /events 1280 Younity True /events /events  requests 0 tabs 1
+KEY /events 1280 Subscribe True None /events  requests 0 tabs 1
+KEY /events 1280 Events True /events /events  requests 0 tabs 1
+KEY /events 1280 Discovery True #_r_2_ /events _r_2_ requests 0 tabs 1
+KEY /events 1280 Organizers True /register/organizer /register/organizer  requests 1 tabs 1
+KEY /events 1280 Help Center True /help /help  requests 0 tabs 1
+KEY /events 1280 Privacy True /privacy /privacy  requests 0 tabs 1
+KEY /events 1280 Terms True /terms /terms  requests 0 tabs 1
+KEY /events 1280 Instagram True None /events  requests 0 tabs 1
+KEY /events 1280 X True None /events  requests 0 tabs 1
+KEY /events 1280 LinkedIn True None /events  requests 0 tabs 1
+KEY /help 320 Younity True /events /events  requests 6 tabs 1
+KEY /help 320 Subscribe True None /help  requests 0 tabs 1
+KEY /help 320 Events True /events /events  requests 6 tabs 1
+KEY /help 320 Discovery True /events#discovery /events discovery requests 6 tabs 1
+KEY /help 320 Organizers True /register/organizer /register/organizer  requests 1 tabs 1
+KEY /help 320 Help Center True /help /help  requests 0 tabs 1
+KEY /help 320 Privacy True /privacy /privacy  requests 0 tabs 1
+KEY /help 320 Terms True /terms /terms  requests 0 tabs 1
+KEY /help 320 Instagram True None /help  requests 0 tabs 1
+KEY /help 320 X True None /help  requests 0 tabs 1
+KEY /help 320 LinkedIn True None /help  requests 0 tabs 1
+KEY /events 320 Younity True /events /events  requests 0 tabs 1
+KEY /events 320 Subscribe True None /events  requests 0 tabs 1
+KEY /events 320 Events True /events /events  requests 0 tabs 1
+KEY /events 320 Discovery True #_r_2_ /events _r_2_ requests 0 tabs 1
+KEY /events 320 Organizers True /register/organizer /register/organizer  requests 1 tabs 1
+KEY /events 320 Help Center True /help /help  requests 0 tabs 1
+KEY /events 320 Privacy True /privacy /privacy  requests 0 tabs 1
+KEY /events 320 Terms True /terms /terms  requests 0 tabs 1
+KEY /events 320 Instagram True None /events  requests 0 tabs 1
+KEY /events 320 X True None /events  requests 0 tabs 1
+KEY /events 320 LinkedIn True None /events  requests 0 tabs 1
+firefox 162.0 dialog
+POST /api/auth/login 200
+failed /api/organizer/dashboard NS_BINDING_ABORTED
+failed /api/organizer/dashboard NS_BINDING_ABORTED
+failed /api/organizer-events NS_BINDING_ABORTED
+dialog 1
+inside BUTTON True
+inside BODY False
+inside BUTTON True
+restored True

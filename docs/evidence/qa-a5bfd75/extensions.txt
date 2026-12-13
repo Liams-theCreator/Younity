@@ -1,0 +1,42 @@
+chrome 159.0.8154.58
+decoded favicon width 64
+extensions left 10 warning ms 29318
+extensions left 9 warning ms 29187
+extensions left 8 warning ms 28503
+extensions left 7 warning ms 29042
+extensions left 6 warning ms 28578
+extensions left 5 warning ms 29157
+extensions left 4 warning ms 28702
+extensions left 3 warning ms 29251
+extensions left 2 warning ms 28828
+extensions left 1 warning ms 29388
+extensions left 0 warning ms 28880
+PASS ten keyboard renewals and final warning
+firefox 162.0
+decoded favicon width 64
+extensions left 10 warning ms 28908
+extensions left 9 warning ms 29753
+extensions left 8 warning ms 29225
+extensions left 7 warning ms 28972
+extensions left 6 warning ms 29733
+extensions left 5 warning ms 29512
+extensions left 4 warning ms 29314
+extensions left 3 warning ms 29117
+extensions left 2 warning ms 28941
+extensions left 1 warning ms 29711
+extensions left 0 warning ms 29492
+PASS ten keyboard renewals and final warning
+edge 159.0.4402.55
+decoded favicon width 64
+extensions left 10 warning ms 29318
+extensions left 9 warning ms 29175
+extensions left 8 warning ms 29006
+extensions left 7 warning ms 29548
+extensions left 6 warning ms 29081
+extensions left 5 warning ms 28631
+extensions left 4 warning ms 29205
+extensions left 3 warning ms 28755
+extensions left 2 warning ms 29338
+extensions left 1 warning ms 28921
+extensions left 0 warning ms 29473
+PASS ten keyboard renewals and final warning

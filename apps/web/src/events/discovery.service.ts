@@ -2,7 +2,7 @@ import { apiRequest } from '../api/client'
 import { safeImageUrl } from './validation'
 import {
   EventsError, formats, type Category, type EventSummary,
-  type EventDetail, type EventResults, type Booking,
+  type EventDetail, type EventResults, type Booking, type OrganizationHistory,
 } from './discovery.model'
 
 function object(value: unknown): Record<string, unknown> {
@@ -44,15 +44,16 @@ function summary(value: unknown): EventSummary {
   if (Date.parse(endDate) <= Date.parse(startDate) ||
       (row.registrationMode === 'AUTOMATIC' && registrationDeadline === null &&
         row.availability !== 'CLOSED')) throw new EventsError('unavailable')
+  const ended = typeof row.ended === 'boolean' ? row.ended : Date.parse(endDate) <= Date.now()
   // Whitelist public properties. onlineUrl and unknown private fields never reach views.
   return {
     id: text(row.id), title: text(row.title),
     organization: { id: text(organization.id), name: text(organization.name) },
-    startDate, endDate, format: row.format as EventSummary['format'],
+    startDate, endDate, ended, format: row.format as EventSummary['format'],
     location: nullableText(row.location), categories: tags,
     imageUrl: typeof row.imageUrl === 'string' ? safeImageUrl(row.imageUrl) : null,
     registrationMode: row.registrationMode as EventSummary['registrationMode'],
-    registrationDeadline, availability: row.availability as EventSummary['availability'],
+    registrationDeadline, availability: ended ? 'CLOSED' : row.availability as EventSummary['availability'],
   }
 }
 function externalUrl(value: unknown): string {
@@ -101,9 +102,19 @@ export async function getCategories(signal: AbortSignal): Promise<Category[]> {
 }
 export async function getEvent(id: string, signal: AbortSignal): Promise<EventDetail> {
   const row = object(object(await read(`/api/events/${encodeURIComponent(id)}`, signal)).event)
+  const event = summary(row)
   return {
-    ...summary(row), description: text(row.description),
-    externalRegistrationUrl: row.registrationMode === 'EXTERNAL' ? externalUrl(row.externalRegistrationUrl) : null,
+    ...event, description: text(row.description),
+    externalRegistrationUrl: !event.ended && event.registrationMode === 'EXTERNAL' ? externalUrl(row.externalRegistrationUrl) : null,
+  }
+}
+export async function getOrganizationHistory(id: string, signal: AbortSignal): Promise<OrganizationHistory> {
+  const row = object(await read(`/api/organizations/${encodeURIComponent(id)}`, signal))
+  const organization = object(row.organization)
+  if (!Array.isArray(row.pastEvents)) throw new EventsError('unavailable')
+  return {
+    organization: { id: text(organization.id), name: text(organization.name) },
+    pastEvents: row.pastEvents.map(summary),
   }
 }
 export async function getMyBooking(id: string, signal: AbortSignal, request: typeof fetch): Promise<Booking> {

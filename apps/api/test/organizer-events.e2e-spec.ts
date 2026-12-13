@@ -244,7 +244,7 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
     await request(app.getHttpServer()).get(`/api/events/${randomUUID()}`).expect(404);
   });
 
-  it('keeps events public for 48 hours after ending and returns missing automatic deadlines as closed', async () => {
+  it('archives ended events while preserving public links, search and organization history', async () => {
     const marker = randomUUID();
     const now = Date.now();
     const hour = 60 * 60 * 1000;
@@ -267,39 +267,59 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
     }
 
     const recent = await fixture(-47);
-    const mostRecent = await fixture(-2, 60);
-    const expired = await fixture(-49);
+    const mostRecent = await fixture(-1 / 60, 60);
+    const completed = await fixture(-49);
+    await prisma.event.update({ where: { id: completed.id }, data: { status: 'COMPLETED' } });
     const older = await fixture(-72);
     const ongoing = await fixture(1, 4);
     const upcoming = await fixture(48);
+    const removed = await fixture(-3);
+    await prisma.event.update({ where: { id: removed.id }, data: { removedAt: new Date() } });
+    const draft = await createDraft({ title: marker });
+
+    const feed = await request(app.getHttpServer()).get('/api/events').query({ pageSize: 100 }).expect(200);
+    const feedIds = feed.body.items.map((item: { id: string }) => item.id);
+    expect(feedIds).toEqual(expect.arrayContaining([upcoming.id, ongoing.id]));
+    for (const { id } of [mostRecent, removed, older]) expect(feedIds).not.toContain(id);
 
     const list = await request(app.getHttpServer())
       .get('/api/events')
       .query({ q: marker })
       .expect(200);
     expect(list.body).toMatchObject({
-      total: 4,
-      items: [upcoming, ongoing, mostRecent, recent].map(({ id }) => ({
-        id, registrationMode: 'AUTOMATIC', registrationDeadline: null, availability: 'CLOSED',
+      total: 6,
+      items: [upcoming, ongoing, mostRecent, recent, completed, older].map(({ id, endDate }) => ({
+        id, ended: endDate.getTime() <= now, registrationMode: 'AUTOMATIC', registrationDeadline: null, availability: 'CLOSED',
       })),
     });
     const secondPage = await request(app.getHttpServer())
       .get('/api/events')
-      .query({ q: marker, page: 2, pageSize: 2 })
+      .query({ q: marker, page: 2, pageSize: 2, format: 'ONLINE' })
       .expect(200);
     expect(secondPage.body).toMatchObject({
-      total: 4,
+      total: 6,
       items: [{ id: mostRecent.id }, { id: recent.id }],
     });
-    for (const { id } of [upcoming, ongoing, mostRecent, recent]) {
+    for (const { id, endDate } of [upcoming, ongoing, mostRecent, recent, completed, older]) {
       const detail = await request(app.getHttpServer()).get(`/api/events/${id}`).expect(200);
       expect(detail.body.event).toMatchObject({
+        ended: endDate.getTime() <= now,
         registrationDeadline: null,
         availability: 'CLOSED',
       });
+      expect(detail.body.event).not.toHaveProperty('onlineUrl');
     }
-    for (const { id } of [expired, older]) {
+    for (const { id } of [removed, draft.body]) {
       await request(app.getHttpServer()).get(`/api/events/${id}`).expect(404);
+    }
+    const history = await request(app.getHttpServer()).get(`/api/organizations/${older.organizationId}`).expect(200);
+    expect(history.body.organization).toEqual({ id: older.organizationId, name: 'S3-01 fixture' });
+    expect(history.body.pastEvents.map((item: { id: string }) => item.id)).toEqual([
+      mostRecent.id, recent.id, completed.id, older.id,
+    ]);
+    for (const item of history.body.pastEvents) {
+      expect(item).not.toHaveProperty('onlineUrl');
+      expect(item).not.toHaveProperty('registrations');
     }
   });
 
@@ -948,6 +968,26 @@ describe('Organizer events with PostgreSQL and real JWT guards', () => {
     expect(
       await prisma.event.findUniqueOrThrow({ where: { id: draft.body.id } }),
     ).toMatchObject({ status: 'DRAFT', title: base.title });
+  });
+
+  it('rejects edits and publication from a tab with an older draft', async () => {
+    const draft = await createDraft();
+    const id = draft.body.id;
+    const previous = await prisma.event.update({
+      where: { id },
+      data: { updatedAt: new Date(Date.now() + 10000) },
+    });
+    const version = JSON.stringify(previous.updatedAt.toISOString());
+    const url = path(id);
+    const changed = await request(app.getHttpServer()).patch(url).set('Cookie', cookie)
+      .set('If-Match', version).send({ title: 'Reviewed in another tab' }).expect(200);
+    expect(Date.parse(changed.body.updatedAt)).toBeGreaterThan(previous.updatedAt.getTime());
+    await request(app.getHttpServer()).patch(url).set('Cookie', cookie)
+      .set('If-Match', version).send({ title: 'Lost update' }).expect(409);
+    await request(app.getHttpServer()).post(url + '/publish').set('Cookie', cookie)
+      .set('If-Match', version).expect(409);
+    expect(await prisma.event.findUniqueOrThrow({ where: { id } }))
+      .toMatchObject({ status: 'DRAFT', title: 'Reviewed in another tab' });
   });
 
   it.each(['edit', 'publish'])(

@@ -64,6 +64,8 @@ function AuthenticatedNotificationsProvider({
   request: typeof fetch;
   userId: string | number;
 }) {
+  // Each socket is authorized only until the JWT used for its handshake expires.
+  const extensions = useAuth().user?.timing?.extensions;
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -210,7 +212,7 @@ function AuthenticatedNotificationsProvider({
       pendingRefresh.current?.abort();
       lifetime.current = null;
     };
-  }, [refresh]);
+  }, [refresh, extensions]);
 
   return (
     <NotificationsContext.Provider

@@ -1,0 +1,132 @@
+chrome 159.0.8154.58
+scan /register/student 1280 {"title":"Student registration | Younity","overflow":false,"brand":null,"links":[["Terms","none"],["Privacy Policy","none"]],"rules":[["link-in-text-block",2,["a[href$=\"terms\"]"],"contrast of 1.04"]]}
+scan /register/student 320 {"title":"Student registration | Younity","overflow":false,"brand":null,"links":[["Terms","none"],["Privacy Policy","none"]],"rules":[["link-in-text-block",2,["a[href$=\"terms\"]"],"contrast of 1.04"]]}
+scan /register/organizer 1280 {"title":"Organizer registration | Younity","overflow":false,"brand":null,"links":[["Terms","none"],["Privacy Policy","none"]],"rules":[["link-in-text-block",2,["a[href$=\"terms\"]"],"contrast of 1.04"]]}
+scan /register/organizer 320 {"title":"Organizer registration | Younity","overflow":false,"brand":null,"links":[["Terms","none"],["Privacy Policy","none"]],"rules":[["link-in-text-block",2,["a[href$=\"terms\"]"],"contrast of 1.04"]]}
+scan /forgot-password 1280 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /forgot-password 320 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /reset-password 1280 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[["Request a new link","none"]],"rules":[["link-in-text-block",1,["a[href$=\"forgot-password\"]"],"contrast of 1.9"]]}
+scan /reset-password 320 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[["Request a new link","none"]],"rules":[["link-in-text-block",1,["a[href$=\"forgot-password\"]"],"contrast of 1.9"]]}
+scan same-document-fragment 1280 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[["Request a new link","none"]],"rules":[["link-in-text-block",1,["a[href$=\"forgot-password\"]"],"contrast of 1.9"]]}
+scan same-document-fragment 320 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[["Request a new link","none"]],"rules":[["link-in-text-block",1,["a[href$=\"forgot-password\"]"],"contrast of 1.9"]]}
+scan /events 1280 {"title":"Campus events | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /events 320 {"title":"Campus events | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /help 1280 {"title":"Help Center | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /help 320 {"title":"Help Center | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+footer /events 1280 Subscribe requests 0 newTabs 0 moved false changed false
+footer /events 1280 Instagram requests 0 newTabs 0 moved false changed false
+footer /events 1280 X requests 0 newTabs 0 moved false changed false
+footer /events 1280 LinkedIn requests 0 newTabs 0 moved false changed false
+footer /events 320 Subscribe requests 0 newTabs 0 moved false changed false
+footer /events 320 Instagram requests 0 newTabs 0 moved false changed false
+footer /events 320 X requests 0 newTabs 0 moved false changed false
+footer /events 320 LinkedIn requests 0 newTabs 0 moved false changed false
+footer /help 1280 Subscribe requests 0 newTabs 0 moved false changed false
+footer /help 1280 Instagram requests 0 newTabs 0 moved false changed false
+footer /help 1280 X requests 0 newTabs 0 moved false changed false
+footer /help 1280 LinkedIn requests 0 newTabs 0 moved false changed false
+footer /help 320 Subscribe requests 0 newTabs 0 moved false changed false
+footer /help 320 Instagram requests 0 newTabs 0 moved false changed false
+footer /help 320 X requests 0 newTabs 0 moved false changed false
+footer /help 320 LinkedIn requests 0 newTabs 0 moved false changed false
+user detail true Page not found | Younity
+scan /admin/applications 1280 {"title":"Application reviews | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/applications 320 {"title":"Application reviews | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/events 1280 {"title":"Event moderation | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/events 320 {"title":"Event moderation | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/users 1280 {"title":"Page not found | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/users 320 {"title":"Page not found | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+fresh reset 1280 Page not found | Younity [[5,"Fix any of the following:\n  Element has insufficient color contrast of 4.31 (foreground color: #64748b, background color: #f1f4f9, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"]]
+fresh reset 320 Page not found | Younity [[5,"Fix any of the following:\n  Element has insufficient color contrast of 4.31 (foreground color: #64748b, background color: #f1f4f9, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"]]
+malformed hash after form: form remains true
+malformed after reload: alert true
+well-shaped hash after alert: alert remains true
+well-shaped after reload: form true
+edge 159.0.4402.55
+scan /register/student 1280 {"title":"Student registration | Younity","overflow":false,"brand":null,"links":[["Terms","none"],["Privacy Policy","none"]],"rules":[["link-in-text-block",2,["a[href$=\"terms\"]"],"contrast of 1.04"]]}
+scan /register/student 320 {"title":"Student registration | Younity","overflow":false,"brand":null,"links":[["Terms","none"],["Privacy Policy","none"]],"rules":[["link-in-text-block",2,["a[href$=\"terms\"]"],"contrast of 1.04"]]}
+scan /register/organizer 1280 {"title":"Organizer registration | Younity","overflow":false,"brand":null,"links":[["Terms","none"],["Privacy Policy","none"]],"rules":[["link-in-text-block",2,["a[href$=\"terms\"]"],"contrast of 1.04"]]}
+scan /register/organizer 320 {"title":"Organizer registration | Younity","overflow":false,"brand":null,"links":[["Terms","none"],["Privacy Policy","none"]],"rules":[["link-in-text-block",2,["a[href$=\"terms\"]"],"contrast of 1.04"]]}
+scan /forgot-password 1280 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /forgot-password 320 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /reset-password 1280 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[["Request a new link","none"]],"rules":[["link-in-text-block",1,["a[href$=\"forgot-password\"]"],"contrast of 1.9"]]}
+scan /reset-password 320 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[["Request a new link","none"]],"rules":[["link-in-text-block",1,["a[href$=\"forgot-password\"]"],"contrast of 1.9"]]}
+scan same-document-fragment 1280 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[["Request a new link","none"]],"rules":[["link-in-text-block",1,["a[href$=\"forgot-password\"]"],"contrast of 1.9"]]}
+scan same-document-fragment 320 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[["Request a new link","none"]],"rules":[["link-in-text-block",1,["a[href$=\"forgot-password\"]"],"contrast of 1.9"]]}
+scan /events 1280 {"title":"Campus events | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /events 320 {"title":"Campus events | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /help 1280 {"title":"Help Center | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /help 320 {"title":"Help Center | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+footer /events 1280 Subscribe requests 0 newTabs 0 moved false changed false
+footer /events 1280 Instagram requests 0 newTabs 0 moved false changed false
+footer /events 1280 X requests 0 newTabs 0 moved false changed false
+footer /events 1280 LinkedIn requests 0 newTabs 0 moved false changed false
+footer /events 320 Subscribe requests 0 newTabs 0 moved false changed false
+footer /events 320 Instagram requests 0 newTabs 0 moved false changed false
+footer /events 320 X requests 0 newTabs 0 moved false changed false
+footer /events 320 LinkedIn requests 0 newTabs 0 moved false changed false
+footer /help 1280 Subscribe requests 0 newTabs 0 moved false changed false
+footer /help 1280 Instagram requests 0 newTabs 0 moved false changed false
+footer /help 1280 X requests 0 newTabs 0 moved false changed false
+footer /help 1280 LinkedIn requests 0 newTabs 0 moved false changed false
+footer /help 320 Subscribe requests 0 newTabs 0 moved false changed false
+footer /help 320 Instagram requests 0 newTabs 0 moved false changed false
+footer /help 320 X requests 0 newTabs 0 moved false changed false
+footer /help 320 LinkedIn requests 0 newTabs 0 moved false changed false
+user detail true Page not found | Younity
+scan /admin/applications 1280 {"title":"Application reviews | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/applications 320 {"title":"Application reviews | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/events 1280 {"title":"Event moderation | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/events 320 {"title":"Event moderation | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/users 1280 {"title":"Page not found | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/users 320 {"title":"Page not found | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+fresh reset 1280 Page not found | Younity [[5,"Fix any of the following:\n  Element has insufficient color contrast of 4.31 (foreground color: #64748b, background color: #f1f4f9, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"]]
+fresh reset 320 Page not found | Younity [[5,"Fix any of the following:\n  Element has insufficient color contrast of 4.31 (foreground color: #64748b, background color: #f1f4f9, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"]]
+malformed hash after form: form remains true
+malformed after reload: alert true
+well-shaped hash after alert: alert remains true
+well-shaped after reload: form true
+firefox 162.0
+scan /register/student 1280 {"title":"Student registration | Younity","overflow":false,"brand":null,"links":[["Terms","none"],["Privacy Policy","none"]],"rules":[["link-in-text-block",2,["a[href$=\"terms\"]"],"contrast of 1.04"]]}
+scan /register/student 320 {"title":"Student registration | Younity","overflow":false,"brand":null,"links":[["Terms","none"],["Privacy Policy","none"]],"rules":[["link-in-text-block",2,["a[href$=\"terms\"]"],"contrast of 1.04"]]}
+scan /register/organizer 1280 {"title":"Organizer registration | Younity","overflow":false,"brand":null,"links":[["Terms","none"],["Privacy Policy","none"]],"rules":[["link-in-text-block",2,["a[href$=\"terms\"]"],"contrast of 1.04"]]}
+scan /register/organizer 320 {"title":"Organizer registration | Younity","overflow":false,"brand":null,"links":[["Terms","none"],["Privacy Policy","none"]],"rules":[["link-in-text-block",2,["a[href$=\"terms\"]"],"contrast of 1.04"]]}
+scan /forgot-password 1280 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /forgot-password 320 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /reset-password 1280 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[["Request a new link","none"]],"rules":[["link-in-text-block",1,["a[href$=\"forgot-password\"]"],"contrast of 1.9"]]}
+scan /reset-password 320 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[["Request a new link","none"]],"rules":[["link-in-text-block",1,["a[href$=\"forgot-password\"]"],"contrast of 1.9"]]}
+scan same-document-fragment 1280 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[["Request a new link","none"]],"rules":[["link-in-text-block",1,["a[href$=\"forgot-password\"]"],"contrast of 1.9"]]}
+scan same-document-fragment 320 {"title":"Page not found | Younity","overflow":false,"brand":null,"links":[["Request a new link","none"]],"rules":[["link-in-text-block",1,["a[href$=\"forgot-password\"]"],"contrast of 1.9"]]}
+scan /events 1280 {"title":"Campus events | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /events 320 {"title":"Campus events | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /help 1280 {"title":"Help Center | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+scan /help 320 {"title":"Help Center | Younity","overflow":false,"brand":null,"links":[],"rules":[]}
+footer /events 1280 Subscribe requests 0 newTabs 0 moved false changed false
+footer /events 1280 Instagram requests 0 newTabs 0 moved false changed false
+footer /events 1280 X requests 0 newTabs 0 moved false changed false
+footer /events 1280 LinkedIn requests 0 newTabs 0 moved false changed false
+footer /events 320 Subscribe requests 0 newTabs 0 moved false changed false
+footer /events 320 Instagram requests 0 newTabs 0 moved false changed false
+footer /events 320 X requests 0 newTabs 0 moved false changed false
+footer /events 320 LinkedIn requests 0 newTabs 0 moved false changed false
+footer /help 1280 Subscribe requests 0 newTabs 0 moved false changed false
+footer /help 1280 Instagram requests 0 newTabs 0 moved false changed false
+footer /help 1280 X requests 0 newTabs 0 moved false changed false
+footer /help 1280 LinkedIn requests 0 newTabs 0 moved false changed false
+footer /help 320 Subscribe requests 0 newTabs 0 moved false changed false
+footer /help 320 Instagram requests 0 newTabs 0 moved false changed false
+footer /help 320 X requests 0 newTabs 0 moved false changed false
+footer /help 320 LinkedIn requests 0 newTabs 0 moved false changed false
+user detail true Page not found | Younity
+scan /admin/applications 1280 {"title":"Application reviews | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/applications 320 {"title":"Application reviews | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/events 1280 {"title":"Event moderation | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/events 320 {"title":"Event moderation | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/users 1280 {"title":"Page not found | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+scan /admin/users 320 {"title":"Page not found | Younity","overflow":false,"brand":["Younity Admin","Admin workspace",144],"links":[],"rules":[["label-content-name-mismatch",1,["._brand_712hq_13"],null]]}
+fresh reset 1280 Page not found | Younity [[5,"Fix any of the following:\n  Element has insufficient color contrast of 4.31 (foreground color: #64748b, background color: #f1f4f9, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"]]
+fresh reset 320 Page not found | Younity [[5,"Fix any of the following:\n  Element has insufficient color contrast of 4.31 (foreground color: #64748b, background color: #f1f4f9, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"]]
+malformed hash after form: form remains true
+malformed after reload: alert true
+well-shaped hash after alert: alert remains true
+well-shaped after reload: form true

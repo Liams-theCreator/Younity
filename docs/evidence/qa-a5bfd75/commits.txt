@@ -1,0 +1,12 @@
+a5bfd75 Disconnect idle sockets for the revoked session on logout
+0c1ef0a Reject stale draft publication and advance versions for every edit
+f49f242 Serialize browser session changes and bound recovery across account and page transitions
+4117566 Recheck realtime recipients and renewal eligibility and revoke legacy sessions
+1b719fb Record Phase 3 candidate matrix, security boundaries and open sign-off checks
+8167ce4 Finish auth responses and reconnect notifications on session renewal
+7541c8b Share the loaded symbol face across registration and admin navigation
+9d208a5 Warn before expiry, sync tabs and restore account-scoped edits with save preconditions
+6ebed6f Rotate live sessions atomically, limit renewals and revoke on logout
+2c0ccf9 Reset recovery form and isolate pending results on fragment navigation
+158b2f2 Correct route titles, admin name, link affordances and password contrast with regression probes
+a01938c Preserve Phase 1 and 2 QA reports and evidence from ab403bb

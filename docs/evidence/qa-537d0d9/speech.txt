@@ -1,0 +1,237 @@
+Orca excerpt 10
+Mozilla Firefox frame
+Mozilla Firefox frame
+Create Student Account heading 1 clickable.
+University / Academic Institution combo box Select your enrolled university.
+Confirm password password text required.
+invalid entry.
+Terms link.
+Privacy Policy link.
+Create student account button.
+Enter your first name.
+about:blank - Google Chrome frame
+Create Student Account heading 1 clickable.
+University / Academic Institution combo box Select your enrolled university.
+Confirm password password text required.
+Terms link.
+Privacy Policy link.
+Create student account button.
+invalid entry.
+Enter your first name.
+Younity - Microsoft Edge frame
+Create Student Account heading 1 clickable.
+Orca excerpt 11
+Younity - Google Chrome frame
+Create Student Account heading 1 clickable.
+University / Academic Institution combo box Select your enrolled university.
+Confirm password password text required.
+Terms link.
+Privacy Policy link.
+Create student account button.
+Verify email button.
+Save preferences & enter Younity button.
+Saving preferences…
+Younity - Google Chrome frame
+Save draft button.
+Apply Schedule button.
+Registration deadline 18 Dec 2026 Change date collapsed button.
+Publish event from action dock button.
+Event published! heading 1 clickable.
+Younity - Google Chrome frame
+Younity - Google Chrome frame
+Younity - Google Chrome frame
+form Application decision
+Choose a decision panel
+Choose a decision.
+Choose a decision.
+Confirm: Approve button.
+Decision saved. clickable.
+Decision saved.
+Orca excerpt 12
+Younity - Google Chrome frame
+Save draft button.
+Apply Schedule button.
+Registration deadline 18 Dec 2026 Change date collapsed button.
+Publish event from action dock button.
+Event published! heading 1 clickable.
+Younity - Google Chrome frame
+Create Student Account heading 1 clickable.
+University / Academic Institution combo box Select your enrolled university.
+Confirm password password text required.
+Terms link.
+Privacy Policy link.
+Create student account button.
+Verify email button.
+Save preferences & enter Younity button.
+Saving preferences…
+Reserve a place button.
+Cancel booking button.
+Your place is confirmed.
+Cancellation successful.
+Orca excerpt 13
+Younity - Microsoft Edge frame
+Create Student Account heading 1 clickable.
+University / Academic Institution combo box Select your enrolled university.
+Confirm password password text required.
+Terms link.
+Privacy Policy link.
+Create student account button.
+invalid entry.
+Enter your first name.
+Younity - Google Chrome frame
+Save draft button.
+Apply Schedule button.
+Registration deadline 18 Dec 2026 Change date collapsed button.
+Publish event from action dock button.
+Event published! heading 1 clickable.
+Orca excerpt 14
+Younity - Google Chrome frame
+Save draft button.
+Check the highlighted fields before continuing. Required before publishing. Required before publishing. Choose at least one category.
+Required before publishing.
+Check the highlighted fields before continuing. Required before publishing. Required before publishing. Choose at least one category.
+Check the highlighted fields before continuing. Required before publishing. Required before publishing. Choose at least one category.
+Required before publishing. link.
+Required before publishing. link.
+invalid entry.
+Required before publishing.
+invalid entry.
+Required before publishing.
+AI and Data check box not checked.
+Apply Schedule button.
+Check the highlighted fields before continuing. Required before publishing. Required before publishing.
+Check the highlighted fields before continuing. Required before publishing. Required before publishing.
+Required before publishing. Required before publishing.
+Orca excerpt 15
+Younity - Google Chrome frame
+Save draft button.
+Check the highlighted fields before continuing. Required before publishing. Required before publishing. Choose at least one category.
+Required before publishing. Required before publishing. Choose at least one category.
+Check the highlighted fields before continuing. Required before publishing. Required before publishing. Choose at least one category.
+Required before publishing. link.
+Required before publishing. link.
+invalid entry.
+Required before publishing.
+AI and Data check box not checked.
+Apply Schedule button.
+Registration deadline Choose a date Open calendar collapsed button.
+Registration deadline 18 Dec 2026 Change date collapsed button.
+Draft saved.
+Playwright core
+student
+tabs 1
+tabs 1
+tabs 1
+tabs 1
+tabs 1
+tabs 2
+tabs 1
+tabs 4
+POST 201
+POST 200
+tabs 2
+tabs 1
+POST 200
+tabs 12
+tabs 2
+tabs 12
+PATCH 200
+signup done
+publish
+POST 200
+tabs 18
+tabs 40
+TimeoutError [('<module>', 77), ('publish', 45)]
+booking
+POST 200
+POST 200
+TimeoutError [('<module>', 77), ('booking', 57), ('activate', 22), ('tab', 15)]
+admin
+POST 201
+POST 200
+POST 200
+POST 200
+tabs 8
+tabs 5
+tabs 6
+tabs 0
+tabs 1
+tabs 1
+POST 201
+admin done
+Playwright journey
+publish
+POST 200
+tabs 15
+tabs 40
+TimeoutError []
+booking
+POST 200
+tabs 1
+tabs 1
+tabs 1
+tabs 1
+tabs 1
+tabs 2
+tabs 1
+tabs 4
+POST 201
+POST 200
+tabs 2
+tabs 1
+POST 200
+tabs 12
+tabs 2
+tabs 13
+PATCH 200
+signup done
+tabs 5
+tabs 3
+tabs 1
+tabs 5
+POST 201
+tabs 1
+DELETE 200
+booking done
+Playwright publish
+publish
+POST 200
+tabs 9
+tabs 40
+POST 200
+publish done
+Playwright create
+POST 200
+tabs 7
+tabs 4
+tabs 1
+tabs 2
+tabs 13
+tabs 1
+tabs 1
+tabs 5
+day
+tabs 13
+tabs 4
+Playwright calendar
+POST 200
+tabs 7
+tabs 4
+tabs 1
+tabs 2
+tabs 13
+tabs 1
+tabs 1
+tabs 4
+day 2026-12-19
+tabs 16
+tabs 4
+tabs 2
+tabs 19
+tabs 5
+tabs 18
+POST 201
+tabs 9
+tabs 39
+POST 200
+create published

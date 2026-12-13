@@ -25,6 +25,7 @@ export type AuthAccessProfile = {
 }
 
 export type SessionUser = {
+  timing?: { deadline: number; extensions: number }
   application?: {
     id: string
     status: OrganizationStatus

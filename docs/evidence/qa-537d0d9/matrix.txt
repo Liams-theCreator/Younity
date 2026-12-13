@@ -1,0 +1,150 @@
+chrome 159.0.8154.58
+PASS chrome admin login
+PASS chrome student registration, verification, onboarding and profile
+PASS chrome student sign-in
+PASS chrome organizer registration, proof review, corrections and approval
+PASS chrome event cover, schedule, draft, reopen and publish
+PASS chrome equivalent event fixtures
+PASS chrome draft deletion, published edit and external registration
+PASS chrome discovery filters, pagination, failure, retry and mobile details
+PASS chrome reserve published event
+PASS chrome HTTPS realtime inbox, recipient isolation and reconnect
+PASS chrome PDF ticket contents
+PASS chrome online meeting, cancellation and new physical booking
+PASS chrome physical ticket
+PASS chrome scan actual ticket and detect repeat
+PASS chrome admin removal, public visibility and booking history
+PASS chrome admin user management
+PASS chrome declined application and verification recovery
+PASS chrome diagnostic audit
+1 x console | /api/events | Failed to load resource: the server responded with a status of 503 (Service Unavailable)
+1 x http | /api/events | 503
+3 x network | /api/admin/applications | GET net::ERR_ABORTED
+1 x network | /api/admin/applications/:id/review | GET net::ERR_ABORTED
+1 x network | /api/admin/applications/:id/review | GET net::ERR_ABORTED
+1 x network | /api/admin/events | GET net::ERR_ABORTED
+1 x network | /api/admin/events/:id | GET net::ERR_ABORTED
+1 x network | /api/admin/users | GET net::ERR_ABORTED
+1 x network | /api/admin/users/:id | GET net::ERR_ABORTED
+1 x network | /api/admin/users/:id | GET net::ERR_ABORTED
+7 x network | /api/categories | GET net::ERR_ABORTED
+3 x network | /api/email-verification/recovery-status | POST net::ERR_ABORTED
+5 x network | /api/events | GET net::ERR_ABORTED
+3 x network | /api/events/:id | GET net::ERR_ABORTED
+2 x network | /api/events/:id/my-booking | GET net::ERR_ABORTED
+1 x network | /api/events/:id | GET net::ERR_ABORTED
+1 x network | /api/events/:id/my-booking | GET net::ERR_ABORTED
+1 x network | /api/events/:id | GET net::ERR_ABORTED
+1 x network | /api/notifications | GET net::ERR_ABORTED
+2 x network | /api/notifications/unread-count | GET net::ERR_ABORTED
+1 x network | /api/organizer-applications/draft | GET net::ERR_ABORTED
+2 x network | /api/organizer-events | GET net::ERR_ABORTED
+2 x network | /api/organizer-events/:id | GET net::ERR_ABORTED
+2 x network | /api/organizer-events/published | GET net::ERR_ABORTED
+2 x network | /api/organizer/bookings | GET net::ERR_ABORTED
+1 x network | /api/organizer/dashboard | GET net::ERR_ABORTED
+3 x network | /api/student/bookings | GET net::ERR_ABORTED
+1 x network | /api/student/preferences | GET net::ERR_ABORTED
+1 x network | /api/student/profile | GET net::ERR_ABORTED
+8 x network | /api/student/social/avatar | GET net::ERR_ABORTED
+1 x network | /api/student/social/presence | GET net::ERR_ABORTED
+edge 159.0.4402.55
+PASS edge admin login
+PASS edge student registration, verification, onboarding and profile
+PASS edge student sign-in
+PASS edge organizer registration, proof review, corrections and approval
+PASS edge event cover, schedule, draft, reopen and publish
+PASS edge equivalent event fixtures
+PASS edge draft deletion, published edit and external registration
+PASS edge discovery filters, pagination, failure, retry and mobile details
+PASS edge reserve published event
+PASS edge HTTPS realtime inbox, recipient isolation and reconnect
+PASS edge PDF ticket contents
+PASS edge online meeting, cancellation and new physical booking
+PASS edge physical ticket
+PASS edge scan actual ticket and detect repeat
+PASS edge admin removal, public visibility and booking history
+PASS edge admin user management
+PASS edge declined application and verification recovery
+PASS edge diagnostic audit
+1 x console | /api/events | Failed to load resource: the server responded with a status of 503 (Service Unavailable)
+1 x http | /api/events | 503
+3 x network | /api/admin/applications | GET net::ERR_ABORTED
+1 x network | /api/admin/applications/:id/review | GET net::ERR_ABORTED
+1 x network | /api/admin/applications/:id/review | GET net::ERR_ABORTED
+1 x network | /api/admin/events | GET net::ERR_ABORTED
+1 x network | /api/admin/events/:id | GET net::ERR_ABORTED
+1 x network | /api/admin/users | GET net::ERR_ABORTED
+1 x network | /api/admin/users/:id | GET net::ERR_ABORTED
+1 x network | /api/admin/users/:id | GET net::ERR_ABORTED
+7 x network | /api/categories | GET net::ERR_ABORTED
+3 x network | /api/email-verification/recovery-status | POST net::ERR_ABORTED
+5 x network | /api/events | GET net::ERR_ABORTED
+3 x network | /api/events/:id | GET net::ERR_ABORTED
+2 x network | /api/events/:id/my-booking | GET net::ERR_ABORTED
+1 x network | /api/events/:id | GET net::ERR_ABORTED
+1 x network | /api/events/:id | GET net::ERR_ABORTED
+1 x network | /api/events/:id/my-booking | GET net::ERR_ABORTED
+1 x network | /api/notifications | GET net::ERR_ABORTED
+1 x network | /api/notifications/unread-count | GET net::ERR_ABORTED
+1 x network | /api/organizer-applications/draft | GET net::ERR_ABORTED
+2 x network | /api/organizer-events | GET net::ERR_ABORTED
+2 x network | /api/organizer-events/:id | GET net::ERR_ABORTED
+2 x network | /api/organizer-events/published | GET net::ERR_ABORTED
+2 x network | /api/organizer/bookings | GET net::ERR_ABORTED
+1 x network | /api/organizer/dashboard | GET net::ERR_ABORTED
+3 x network | /api/student/bookings | GET net::ERR_ABORTED
+1 x network | /api/student/preferences | GET net::ERR_ABORTED
+1 x network | /api/student/profile | GET net::ERR_ABORTED
+8 x network | /api/student/social/avatar | GET net::ERR_ABORTED
+1 x network | /api/student/social/presence | GET net::ERR_ABORTED
+firefox 162.0
+PASS firefox admin login
+PASS firefox student registration, verification, onboarding and profile
+PASS firefox student sign-in
+PASS firefox organizer registration, proof review, corrections and approval
+PASS firefox event cover, schedule, draft, reopen and publish
+PASS firefox equivalent event fixtures
+PASS firefox draft deletion, published edit and external registration
+PASS firefox discovery filters, pagination, failure, retry and mobile details
+PASS firefox reserve published event
+PASS firefox HTTPS realtime inbox, recipient isolation and reconnect
+PASS firefox PDF ticket contents
+PASS firefox online meeting, cancellation and new physical booking
+PASS firefox physical ticket
+PASS firefox scan actual ticket and detect repeat
+PASS firefox admin removal, public visibility and booking history
+PASS firefox admin user management
+PASS firefox declined application and verification recovery
+PASS firefox diagnostic audit
+1 x http | /api/events | 503
+2 x network | /api/admin/applications | GET NS_BINDING_ABORTED
+1 x network | /api/admin/applications/:id/review | GET NS_BINDING_ABORTED
+1 x network | /api/admin/applications/:id/review | GET NS_BINDING_ABORTED
+1 x network | /api/admin/events | GET NS_BINDING_ABORTED
+1 x network | /api/admin/events/:id | GET NS_BINDING_ABORTED
+1 x network | /api/admin/users | GET NS_BINDING_ABORTED
+1 x network | /api/admin/users/:id | GET NS_BINDING_ABORTED
+1 x network | /api/admin/users/:id | GET NS_BINDING_ABORTED
+1 x network | /api/auth/me | GET NS_BINDING_ABORTED
+7 x network | /api/categories | GET NS_BINDING_ABORTED
+3 x network | /api/email-verification/recovery-status | POST NS_BINDING_ABORTED
+6 x network | /api/events | GET NS_BINDING_ABORTED
+1 x network | /api/events/:id | GET NS_BINDING_ABORTED
+3 x network | /api/events/:id | GET NS_BINDING_ABORTED
+2 x network | /api/events/:id/my-booking | GET NS_BINDING_ABORTED
+1 x network | /api/events/:id | GET NS_BINDING_ABORTED
+1 x network | /api/events/:id/my-booking | GET NS_BINDING_ABORTED
+3 x network | /api/notifications | GET NS_BINDING_ABORTED
+3 x network | /api/notifications/unread-count | GET NS_BINDING_ABORTED
+1 x network | /api/organizer-applications/draft | GET NS_BINDING_ABORTED
+2 x network | /api/organizer-events | GET NS_BINDING_ABORTED
+2 x network | /api/organizer-events/:id | GET NS_BINDING_ABORTED
+2 x network | /api/organizer-events/published | GET NS_BINDING_ABORTED
+2 x network | /api/organizer/bookings | GET NS_BINDING_ABORTED
+2 x network | /api/organizer/dashboard | GET NS_BINDING_ABORTED
+3 x network | /api/student/bookings | GET NS_BINDING_ABORTED
+1 x network | /api/student/preferences | GET NS_BINDING_ABORTED
+1 x network | /api/student/profile | GET NS_BINDING_ABORTED
+8 x network | /api/student/social/avatar | GET NS_BINDING_ABORTED
+7 x network | /api/student/social/presence | GET NS_BINDING_ABORTED

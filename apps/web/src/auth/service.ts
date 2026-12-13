@@ -24,6 +24,7 @@ export async function getSession(
   request: typeof fetch = apiRequest,
 ): Promise<SessionUser | null> {
   try {
+    const started = Date.now()
     const response = await request('/api/auth/me', {
       credentials: 'include',
       cache: 'no-store',
@@ -41,7 +42,13 @@ export async function getSession(
 
     const data: unknown = await response.json().catch(() => null)
 
-    return parseSessionUser(data)
+    const user = parseSessionUser(data)
+    const remaining = response.headers.get('X-Session-Remaining')
+    const extensions = Number(response.headers.get('X-Session-Extensions'))
+    if (remaining && Number.isFinite(Number(remaining))) {
+      user.timing = { deadline: started + Number(remaining), extensions }
+    }
+    return user
   } catch (cause) {
     if (cause instanceof LoginError) throw cause
     throw new LoginError('NETWORK_ERROR')
@@ -74,6 +81,8 @@ export async function login(
       throw new LoginError('SERVICE_UNAVAILABLE')
     }
 
+    // Finish the login response before a redirect can interrupt its body.
+    await response.text()
     const user = await getSession(request)
 
     if (user === null) {
@@ -105,6 +114,8 @@ export async function logout(
       throw new LogoutError('SERVICE_UNAVAILABLE')
     }
 
+    // Finish the logout response before a redirect can interrupt its body.
+    await response.text()
     const user = await getSession(request)
 
     if (user !== null) {

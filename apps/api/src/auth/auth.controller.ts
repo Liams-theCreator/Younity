@@ -1,7 +1,7 @@
 import { jwtSettings } from '../config/jwt.js';
-import { writeSessionCookie } from './session-cookie.js';
+import { MAX_SESSION_EXTENSIONS, writeSessionCookie } from './session-cookie.js';
 import {
-	Body,
+	Body, Req, Headers, ForbiddenException, ConflictException,
 	Controller,
 	Post,
 	Get,
@@ -23,7 +23,7 @@ import type { AuthenticatedUser } from './types/authenticated-user.type.js';
 import { UserRole } from '../generated/prisma/enums.js';
 import { Roles } from './decorators/roles.decorator.js';
 import { RolesGuard } from './guards/roles.guard.js';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { EmailVerificationService } from './email-verification/email-verification.service.js';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
@@ -83,9 +83,34 @@ export class AuthController {
 		return { user: result.user };
 	}
 
+	@Post('extend')
+	@UseGuards(JwtAuthGuard)
+	@HttpCode(HttpStatus.NO_CONTENT)
+	@Header('Cache-Control', 'no-store')
+	async extend(
+		@CurrentUser() user: AuthenticatedUser,
+		@Headers('origin') origin: string,
+		@Headers('x-session-user') expectedUser: string,
+		@Headers('x-session-extensions') remaining: string | undefined,
+		@Res({ passthrough: true }) response: Response,
+	) {
+		if (!origin || origin !== this.config.get('FRONTEND_ORIGIN') || expectedUser !== user.id) {
+			throw new ForbiddenException();
+		}
+		// A queued click from another tab must not spend a second extension.
+		if (remaining !== undefined && user.rotation && remaining !== String(MAX_SESSION_EXTENSIONS - user.rotation.generation)) {
+			throw new ConflictException();
+		}
+		const { ttl } = jwtSettings(this.config);
+		writeSessionCookie(response, await this.authService.extend(user, ttl), ttl);
+	}
+
 	@Post('logout')
 	@HttpCode(HttpStatus.NO_CONTENT)
-	logout(@Res({ passthrough: true }) response: Response): void {
+	async logout(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
+		const origin = request.headers.origin;
+		if (origin && origin !== this.config.get('FRONTEND_ORIGIN')) throw new ForbiddenException();
+		await this.authService.revoke(request.cookies?.access_token);
 		response.clearCookie('access_token', {
 			httpOnly: true,
 			secure: true,
@@ -100,7 +125,9 @@ export class AuthController {
 	@ApiResponse({ status: 204, description: 'No valid session.' })
 	@UseFilters(SessionProbeFilter)
 	@UseGuards(JwtAuthGuard)
-	async me(@CurrentUser() user: AuthenticatedUser) {
+	async me(@CurrentUser() user: AuthenticatedUser, @Res({ passthrough: true }) response: Response) {
+		response.setHeader('X-Session-Remaining', String((user.sessionExpiresAt ?? 0) - Date.now()));
+		response.setHeader('X-Session-Extensions', String(user.rotation ? MAX_SESSION_EXTENSIONS - user.rotation.generation : 0));
 		const profile = {
 			id: user.id,
 			email: user.email,

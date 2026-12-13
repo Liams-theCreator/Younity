@@ -1,9 +1,12 @@
+import { Subject } from 'rxjs';
+import { legacySessionKey, MAX_SESSION_EXTENSIONS } from './session-cookie.js';
 import { PrismaService } from '../prisma/prisma.service.js'
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { JwtService } from '@nestjs/jwt';
 import type { OnModuleInit } from '@nestjs/common';
-import { randomBytes } from 'node:crypto';
+import type { AuthenticatedUser } from './types/authenticated-user.type.js';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { ForbiddenException } from '@nestjs/common';
 import { UserStatus } from '../generated/prisma/enums.js';
 
@@ -14,6 +17,9 @@ export class AuthService implements OnModuleInit
 		private readonly prisma: PrismaService,
 		private readonly jwtService: JwtService,
 	) {}
+	private readonly revoked = new Subject<string>();
+	readonly sessionRevoked = this.revoked.asObservable();
+
 	private dummyPasswordHash!: string;
 
 	async onModuleInit(): Promise<void> {
@@ -138,12 +144,69 @@ export class AuthService implements OnModuleInit
 		});
 	}
 
+	// A row survives until every token signed for this session has expired.
+	async revoke(token?: string) {
+		if (!token) return;
+		let claims: { sub?: string; sid?: string; exp: number };
+		try {
+			claims = await this.jwtService.verifyAsync(token, { algorithms: ['HS256'], ignoreExpiration: true });
+		} catch { return; }
+		if (!claims.sub || !Number.isFinite(claims.exp)) return;
+		const id = claims.sid ?? legacySessionKey(claims.sub, claims.exp);
+		await this.prisma.sessionRotation.upsert({
+			where: { id },
+			create: { id, generation: -1, expiresAt: new Date(claims.exp * 1000) },
+			update: { generation: -1 },
+		});
+		this.revoked.next(id);
+	}
+
+	async extend(user: AuthenticatedUser, ttl: number) {
+		if (!user.rotation || !user.sessionExpiresAt || user.rotation.generation >= MAX_SESSION_EXTENSIONS) {
+			throw new ForbiddenException();
+		}
+		const { sid, generation, sessionVersion } = user.rotation;
+		const expiresAt = user.sessionExpiresAt;
+		const now = Date.now();
+		if (now >= expiresAt) throw new UnauthorizedException();
+		const exp = Math.floor(now / 1000) + ttl;
+		const token = await this.jwtService.signAsync(
+			{ iat: Math.floor(now / 1000), sub: user.id, sid, generation: generation + 1, sessionVersion },
+			{ expiresIn: ttl },
+		);
+		// Serialize against simultaneous renewal and logout, including the first rotation.
+		await this.prisma.$transaction(async tx => {
+			// Recheck under a shared lock. An account change may have committed
+			// between passport validation and this transaction.
+			const eligible = await tx.$queryRaw<{ id: string }[]>`
+				SELECT id FROM users WHERE id = ${user.id}::uuid
+				AND session_version = ${sessionVersion} AND status <> 'SUSPENDED'
+				AND email_verified_at IS NOT NULL AND role::text = ${user.role}
+				FOR SHARE
+			`;
+			if (!eligible.length) throw new UnauthorizedException();
+			if (generation === 0) {
+				await tx.sessionRotation.createMany({
+					data: [{ id: sid, generation, expiresAt: new Date(expiresAt) }],
+					skipDuplicates: true,
+				});
+			}
+			const changed = await tx.sessionRotation.updateMany({
+				where: { id: sid, generation, expiresAt: { gt: new Date() } },
+				data: { generation: generation + 1, expiresAt: new Date(exp * 1000) },
+			});
+			if (!changed.count || Date.now() >= expiresAt) throw new UnauthorizedException();
+		});
+		return token;
+	}
+
 	async login(email: string, password: string)
 	{
 		const { sessionVersion, ...user } = await this.validateCredentials(email, password);
 
+		await this.prisma.sessionRotation.deleteMany({ where: { expiresAt: { lte: new Date() } } });
 		const token = await this.jwtService.signAsync({
-			sub: String(user.id),
+			sub: String(user.id), sid: randomUUID(),
 			sessionVersion,
 		});
 

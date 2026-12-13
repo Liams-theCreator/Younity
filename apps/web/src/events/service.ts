@@ -308,7 +308,7 @@ export const organizerEventService: EventServices = {
     ))
     if (!Object.keys(changes).length) return previous
     const saved = parseEvent(await json(await response(eventPath(previous.id), context, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes),
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', 'If-Match': JSON.stringify(previous.updatedAt) }, body: JSON.stringify(changes),
     }, true)), 'PUBLISHED')
     if (saved.id.toLowerCase() !== previous.id.toLowerCase()) throw new EventUiError('unavailable')
     return { ...saved, status: 'PUBLISHED' }
@@ -331,7 +331,10 @@ export const organizerEventService: EventServices = {
   },
   async saveDraft(input, context) {
     const saved = parseEvent(await json(await response(input.id ? eventPath(input.id) : base, context, {
-      method: input.id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' },
+      method: input.id ? 'PATCH' : 'POST', headers: {
+        'Content-Type': 'application/json',
+        ...(context.version && { 'If-Match': JSON.stringify(context.version) }),
+      },
       body: JSON.stringify(payload(input.values, 'draft')),
     }, Boolean(input.id))), 'DRAFT')
     if (input.id && saved.id.toLowerCase() !== input.id.toLowerCase()) throw new EventUiError('unavailable')
@@ -340,8 +343,8 @@ export const organizerEventService: EventServices = {
   async publish(input, context) {
     // Existing drafts publish their saved snapshot. The editor requires an explicit
     // save first when dirty, so publishing never performs an implicit PATCH.
-    const options = input.id
-      ? { method: 'POST' }
+    const options: RequestInit = input.id
+      ? { method: 'POST', ...(context.version && { headers: { 'If-Match': JSON.stringify(context.version) } }) }
       : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload(input.values, 'publish')) }
     const saved = parseEvent(await json(await response(input.id ? `${eventPath(input.id)}/publish` : `${base}/publish`, context, options)), 'PUBLISHED')
     if (input.id && saved.id.toLowerCase() !== input.id.toLowerCase()) throw new EventUiError('unavailable')

@@ -96,6 +96,7 @@ describe('OrganizerEventsController', () => {
       user!.id,
       eventId,
       expect.objectContaining({ title: 'Updated' }),
+      undefined,
     );
   });
 
@@ -134,7 +135,7 @@ describe('OrganizerEventsController', () => {
       .post(`/api/organizer-events/${eventId}/publish`)
       .expect(200);
     expect(response.body).toEqual(published);
-    expect(service.publishDraft).toHaveBeenCalledWith(user!.id, eventId);
+    expect(service.publishDraft).toHaveBeenCalledWith(user!.id, eventId, undefined);
     expect(service.publish).not.toHaveBeenCalled();
   });
 
@@ -268,6 +269,7 @@ describe('OrganizerEventsController', () => {
       user!.id,
       eventId,
       expect.objectContaining({ location: null }),
+      undefined,
     );
   });
 
