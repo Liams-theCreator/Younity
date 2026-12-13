@@ -220,7 +220,7 @@ def fixture_events(page, prefix):
     return physical, response.json()["id"]
 
 
-def public_event_history(page, event_id, title):
+def public_event_history(page, event_id, title, organization):
     # Publish through the organizer API first, then advance the fixture into the past.
     subprocess.run(
         ["docker", "exec", "-i", os.environ["COMPAT_DB_CONTAINER"],
@@ -236,13 +236,15 @@ WHERE id = :'event_id'::uuid;
     search(page, title)
     result = page.get_by_role("article").filter(has=page.get_by_role("heading", name=title, exact=True))
     expect(result.get_by_text("Ended", exact=True)).to_be_visible()
-    result.get_by_role("link", name=f"View event: {title}").click()
+    event_link = re.compile(r"^View event\b")
+    result.get_by_role("link", name=event_link).click()
     expect(page).to_have_url(BASE + "/events/" + event_id)
     expect(page.get_by_text("Registration closed", exact=True)).to_be_visible()
     expect(page.get_by_role("link", name=re.compile("open external registration", re.I))).to_have_count(0)
-    page.get_by_role("link", name=re.compile(r"^Campus Compat-")).click()
+    page.get_by_role("link", name=organization, exact=True).click()
     history = page.get_by_role("region", name="Past events")
-    expect(history.get_by_role("link", name=f"View event: {title}")).to_have_attribute("href", "/events/" + event_id)
+    archived = history.get_by_role("article").filter(has=page.get_by_role("heading", name=title, exact=True))
+    expect(archived.get_by_role("link", name=event_link)).to_have_attribute("href", "/events/" + event_id)
 
 
 def workspace(org, visitor, title, prefix, external):
@@ -609,7 +611,7 @@ def run(pw, product):
             step("admin removal, public visibility and booking history", moderation,
                  admin, visitor, student, physical_title)
         step("public ended event and organization history", public_event_history,
-             visitor, external, prefix + " external")
+             visitor, external, prefix + " external", org_name)
         step("admin user management", users, admin, email)
         stage = "organizer registration and rejection"
         # Register a separate applicant for the terminal rejection branch.
