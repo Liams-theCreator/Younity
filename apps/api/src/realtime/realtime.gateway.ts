@@ -1,3 +1,5 @@
+import { AuthService } from '../auth/auth.service.js';
+import { legacySessionKey } from '../auth/session-cookie.js';
 import { Logger, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -18,6 +20,7 @@ type SessionData = { user: AuthenticatedUser & { sessionExpiresAt: number } };
 type RealtimeServer = Server<never, ServerEvents, never, SessionData>;
 type RealtimeSocket = Socket<never, ServerEvents, never, SessionData>;
 
+const sessionRoom = (id: string) => `session:${id}`;
 const roomFor = (userId: string) => `user:${userId}`;
 
 @WebSocketGateway({ path: '/api/socket.io', transports: ['websocket'] })
@@ -29,6 +32,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnMo
     private readonly config: ConfigService,
     private readonly jwt: JwtService,
     private readonly strategy: JwtStrategy,
+    private readonly auth: AuthService,
     private readonly delivery: NotificationDeliveryService,
   ) {}
 
@@ -46,12 +50,19 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnMo
       );
     });
 
-    this.unsubscribe = this.delivery.subscribe(({ userId, notificationId }) => {
+    const revocations = this.auth.sessionRevoked.subscribe(id => {
+      server.in(sessionRoom(id)).disconnectSockets(true);
+    });
+    const unsubscribeDelivery = this.delivery.subscribe(({ userId, notificationId }) => {
       // A room identifies recipients, but a handshake can outlive authorization.
       void this.deliver(server, origins, userId, notificationId).catch(() => {
         this.logger.error('Unable to deliver realtime notification');
       });
     });
+    this.unsubscribe = () => {
+      unsubscribeDelivery();
+      revocations.unsubscribe();
+    };
   }
 
   private async deliver(server: RealtimeServer, origins: ReadonlySet<string>, userId: string, id: string) {
@@ -80,7 +91,8 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnMo
       socket.disconnect(true);
       return;
     }
-    await socket.join(roomFor(user.id));
+    const session = user.rotation?.sid ?? legacySessionKey(user.id, user.sessionExpiresAt / 1000);
+    await socket.join([roomFor(user.id), sessionRoom(session)]);
     if (!socket.connected) return;
 
     let timer: ReturnType<typeof setTimeout> | undefined;

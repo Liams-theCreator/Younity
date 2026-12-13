@@ -1,3 +1,4 @@
+import { Subject } from 'rxjs';
 import { legacySessionKey, MAX_SESSION_EXTENSIONS } from './session-cookie.js';
 import { PrismaService } from '../prisma/prisma.service.js'
 import { Injectable, UnauthorizedException } from '@nestjs/common';
@@ -16,6 +17,9 @@ export class AuthService implements OnModuleInit
 		private readonly prisma: PrismaService,
 		private readonly jwtService: JwtService,
 	) {}
+	private readonly revoked = new Subject<string>();
+	readonly sessionRevoked = this.revoked.asObservable();
+
 	private dummyPasswordHash!: string;
 
 	async onModuleInit(): Promise<void> {
@@ -154,6 +158,7 @@ export class AuthService implements OnModuleInit
 			create: { id, generation: -1, expiresAt: new Date(claims.exp * 1000) },
 			update: { generation: -1 },
 		});
+		this.revoked.next(id);
 	}
 
 	async extend(user: AuthenticatedUser, ttl: number) {

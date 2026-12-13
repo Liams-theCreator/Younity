@@ -116,7 +116,8 @@ describe('registration and email verification with PostgreSQL', () => {
           await http.post('/api/auth/logout').set('Cookie', cookie).expect(204);
           await extend().expect(401);
         }
-        if (reason !== 'expiry') publish();
+        // Logout must disconnect an idle socket without needing a delivery.
+        if (reason === 'rotation' || reason === 'suspension' || reason === 'reset') publish();
         await closed;
         expect(received.filter(frame => frame.includes('notification.created'))).toHaveLength(1);
       } finally {
