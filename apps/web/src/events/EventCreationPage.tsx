@@ -131,7 +131,11 @@ function Editor({
         : 'Saving drafts is currently unavailable.'
   const fieldName = (field: EventField) => field === 'imageUrl' ? 'event-banner-heading' : `event-${field}`
   function update<K extends EventField>(field: K, value: EventValues[K]) {
-    setValues((current) => ({ ...current, [field]: value }))
+    setValues((current) => ({
+      ...current,
+      [field]: value,
+      ...(field === 'registrationMode' && value === 'AUTOMATIC' ? { externalRegistrationUrl: '' } : {}),
+    }))
     setDirty(true)
     if (notice && !locked) setNotice(null)
     setErrors((current) => ({
@@ -851,6 +855,18 @@ function Editor({
                         : rules.capacityMax ? `Up to ${rules.capacityMax.toLocaleString('en-GB')} attendees.` : undefined,
                     })}
                   </div>
+                  {values.registrationMode && (
+                    <label className={styles.registrationCheckbox}>
+                      <input
+                        id={fieldName('registrationMode')}
+                        type="checkbox"
+                        checked={values.registrationMode === 'EXTERNAL'}
+                        disabled={busy || locked || published}
+                        onChange={(event) => update('registrationMode', event.target.checked ? 'EXTERNAL' : 'AUTOMATIC')}
+                      />
+                      Use an external registration link
+                    </label>
+                  )}
                   {(values.registrationMode === 'AUTOMATIC' || (rules.draftCoreRequired && values.registrationDeadline)) &&
                     <RegistrationDeadlinePicker
                       value={values.registrationDeadline}

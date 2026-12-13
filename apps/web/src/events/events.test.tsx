@@ -278,6 +278,16 @@ describe('creation reference design and write handoff', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Apply Schedule' }))
     await next()
     expect(screen.getByRole('heading', { name: 'Registration & Ticketing' })).toHaveFocus()
+    const externalRegistration = screen.getByRole('checkbox', { name: 'Use an external registration link' })
+    expect(externalRegistration).not.toBeChecked()
+    expect(screen.queryByRole('textbox', { name: 'External registration link' })).not.toBeInTheDocument()
+    await userEvent.click(externalRegistration)
+    await userEvent.type(screen.getByRole('textbox', { name: 'External registration link' }), 'https://example.test/register')
+    await userEvent.click(externalRegistration)
+    expect(externalRegistration).not.toBeChecked()
+    expect(screen.queryByRole('textbox', { name: 'External registration link' })).not.toBeInTheDocument()
+    await next()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter the registration deadline.')
     const deadlinePicker = screen.getByRole('button', { name: /^Registration deadline/ })
     expect(deadlinePicker).toHaveTextContent('Open calendar')
     await userEvent.click(deadlinePicker)
@@ -361,31 +371,83 @@ describe('creation reference design and write handoff', () => {
     expect(screen.getByLabelText(/Capacity/)).toHaveAttribute('inputmode', 'numeric')
     expect(screen.queryByRole('option', { name: /Approval Required/ })).not.toBeInTheDocument()
   })
-  it('retains external registration on a loaded draft without exposing a mode selector', async () => {
-    const service = services()
-    service.draft.mockResolvedValueOnce({
-      ...draft,
-      values: {
-        ...values,
-        registrationMode: 'EXTERNAL',
-        externalRegistrationUrl: 'https://example.test/register',
-      },
+  it('round-trips an API-created external draft and clears the URL when switching to Younity registration', async () => {
+    const id = '11111111-1111-4111-8111-111111111111'
+    const path = `/api/organizer-events/${id}`
+    const url = 'https://example.test/register'
+    let saved = {
+      id,
+      status: 'DRAFT',
+      updatedAt: draft.updatedAt,
+      title: values.title,
+      description: values.description,
+      format: 'IN_PERSON',
+      location: values.location,
+      categoryIds: ['22222222-2222-4222-8222-222222222222'],
+      startDate: '2035-12-10T10:00:00Z',
+      endDate: '2035-12-10T12:00:00Z',
+      registrationMode: 'EXTERNAL',
+      registrationDeadline: null,
+      externalRegistrationUrl: url,
+      imageUrl: null,
+      onlineUrl: null,
+      capacity: null,
+    }
+    const save = vi.fn((event) => Response.json(saved = { ...saved, ...event }))
+    const fallback = request.getMockImplementation()!
+    request.mockImplementation(async (input, options) => {
+      if (input === path) {
+        return options?.method === 'PATCH' ? save(JSON.parse(String(options.body))) : Response.json(saved)
+      }
+      if (input === '/api/categories') return Response.json({ categories: [] })
+      return fallback(input, options)
     })
-    await openDraft(service)
-    expect(screen.queryByLabelText(/Registration mode/i)).not.toBeInTheDocument()
+    mount(organizerEventService, `/organizer/events/${id}/edit`)
+    const checkbox = await screen.findByRole('checkbox', { name: 'Use an external registration link' })
+    expect(checkbox).toBeChecked()
     expect(screen.queryByLabelText(/Registration deadline/)).not.toBeInTheDocument()
-    expect(screen.getByLabelText(/External registration link/)).toHaveValue(
-      'https://example.test/register',
-    )
+    expect(screen.getByRole('textbox', { name: 'External registration link' })).toHaveValue(url)
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
-    await waitFor(() =>
-      expect(service.saveDraft).toHaveBeenCalledWith(
-        expect.objectContaining({
-          values: expect.objectContaining({ registrationMode: 'EXTERNAL' }),
-        }),
-        expect.anything(),
-      ),
-    )
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({
+      registrationMode: 'EXTERNAL', externalRegistrationUrl: url,
+    })))
+    await userEvent.click(checkbox)
+    expect(checkbox).not.toBeChecked()
+    expect(screen.queryByRole('textbox', { name: 'External registration link' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Registration deadline/ })).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({
+      registrationMode: 'AUTOMATIC', externalRegistrationUrl: null,
+    })))
+  })
+  it('saves a blank external draft and requires an HTTP(S) link to publish', async () => {
+    const service = services()
+    service.draft.mockResolvedValue({ ...draft, values: { ...values, registrationDeadline: '' } })
+    await openDraft(service)
+    const user = userEvent.setup()
+    const checkbox = screen.getByRole('checkbox', { name: 'Use an external registration link' })
+    await user.click(checkbox)
+    const link = screen.getByRole('textbox', { name: 'External registration link' })
+    expect(link).not.toBeRequired()
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    await waitFor(() => expect(service.saveDraft).toHaveBeenCalledWith(expect.objectContaining({
+      values: expect.objectContaining({ registrationMode: 'EXTERNAL', externalRegistrationUrl: '' }),
+    }), expect.anything()))
+    const publish = screen.getByRole('button', { name: 'Publish' })
+    await user.click(publish)
+    expect(link).toHaveAccessibleDescription('Enter the external registration link.')
+    await user.type(link, 'ftp://example.test/register')
+    await user.click(publish)
+    expect(link).toHaveAccessibleDescription('Enter a complete http:// or https:// link without credentials.')
+    expect(service.publish).not.toHaveBeenCalled()
+    await user.clear(link)
+    await user.type(link, 'https://example.test/register')
+    await user.click(publish)
+    await waitFor(() => expect(service.publish).toHaveBeenCalledWith(expect.objectContaining({
+      values: expect.objectContaining({
+        registrationMode: 'EXTERNAL', externalRegistrationUrl: 'https://example.test/register',
+      }),
+    }), expect.anything()))
   })
   it('allows partial saving but does not guess registration settings for new events', async () => {
     const service = services()
@@ -1090,6 +1152,7 @@ describe('organizer event controls', () => {
     mount(service, `/organizer/events/${draft.id}/edit`)
     const title = await screen.findByDisplayValue(values.title)
     expect(screen.getByText(/Confirmed attendees are emailed/)).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Use an external registration link' })).toBeDisabled()
     expect(screen.getByRole('textbox', { name: /Capacity/ })).toHaveAccessibleDescription('Capacity is locked while the event has confirmed bookings.')
     expect(screen.queryByRole('button', { name: /^Publish/ })).not.toBeInTheDocument()
     fireEvent.change(title, { target: { value: 'Edited title' } })
