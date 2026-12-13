@@ -33,6 +33,8 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     sub?: unknown;
     sessionVersion?: unknown;
     exp?: unknown;
+    sid?: unknown;
+    generation?: number;
   }): Promise<AuthenticatedUser & { sessionExpiresAt: number }> {
     if (
       typeof payload.sub !== 'string' ||
@@ -79,6 +81,14 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     }
 
     const { sessionVersion: _version, ...profile } = user;
-    return { ...profile, sessionExpiresAt: payload.exp * 1000 };
+    const sessionExpiresAt = payload.exp * 1000;
+    if (payload.sid === undefined) return { ...profile, sessionExpiresAt };
+    if (typeof payload.sid !== 'string' || !isUUID(payload.sid)) throw new UnauthorizedException();
+    const generation = payload.generation ?? 0;
+    const row = await this.prisma.sessionRotation.findUnique({ where: { id: payload.sid } });
+    if (generation < 0 || (row?.generation ?? 0) !== generation || sessionExpiresAt <= Date.now()) {
+      throw new UnauthorizedException();
+    }
+    return { ...profile, sessionExpiresAt, rotation: { sid: payload.sid, generation, sessionVersion: _version } };
   }
 }

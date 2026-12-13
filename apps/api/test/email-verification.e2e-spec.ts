@@ -75,6 +75,31 @@ describe('registration and email verification with PostgreSQL', () => {
     }
   });
 
+  it('rotates only live sessions, permits ten renewals and revokes the chain on logout', async () => {
+    const { credentials, user } = await register();
+    await verify(lastCode()).expect(200);
+    const http = request(app.getHttpServer());
+    const login = await http.post('/api/auth/login').send({ email: credentials.email, password }).expect(200);
+    let cookie = login.get('Set-Cookie')![0]!.split(';')[0]!;
+    const extend = (value: string, origin = 'https://localhost:8443') =>
+      http.post('/api/auth/extend').set('Cookie', value).set('Origin', origin).set('X-Session-User', user.id);
+    await extend(cookie, 'https://example.test').expect(403);
+    const expired = await jwt.signAsync({ sub: user.id, sid: randomUUID() }, { expiresIn: -1 });
+    await extend('access_token=' + expired).expect(401);
+    const race = await Promise.all([extend(cookie), extend(cookie)]);
+    expect(race.map(r => r.status).sort()).toEqual([204, 401]);
+    await extend(cookie).expect(401);
+    cookie = race.find(r => r.status === 204)!.get('Set-Cookie')![0]!.split(';')[0]!;
+    for (let i = 1; i < 10; ++i) {
+      const next = await extend(cookie).expect(204);
+      cookie = next.get('Set-Cookie')![0]!.split(';')[0]!;
+    }
+    await extend(cookie).expect(403);
+    await http.post('/api/auth/logout').set('Cookie', cookie).expect(204);
+    await http.get('/api/auth/me').set('Cookie', cookie).expect(204);
+    await extend(cookie).expect(401);
+  });
+
   it('resets a password once, expires links and revokes prior sessions', async () => {
     const { credentials, user } = await register();
     const { email } = credentials;
@@ -100,6 +125,8 @@ describe('registration and email verification with PostgreSQL', () => {
     expect((await Promise.all([reset(), reset()])).map(r => r.status).sort()).toEqual([204, 400]);
     await reset().expect(400);
     await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', cookie).expect(204);
+    await request(app.getHttpServer()).post('/api/auth/extend').set('Cookie', cookie)
+      .set('Origin', 'https://localhost:8443').set('X-Session-User', user.id).expect(401);
     await post('login', { email, password }).expect(401);
     await post('login', { email, password: next }).expect(200);
     await forgot().expect(204);

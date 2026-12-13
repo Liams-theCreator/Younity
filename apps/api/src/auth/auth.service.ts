@@ -3,7 +3,8 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { JwtService } from '@nestjs/jwt';
 import type { OnModuleInit } from '@nestjs/common';
-import { randomBytes } from 'node:crypto';
+import type { AuthenticatedUser } from './types/authenticated-user.type.js';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { ForbiddenException } from '@nestjs/common';
 import { UserStatus } from '../generated/prisma/enums.js';
 
@@ -138,12 +139,57 @@ export class AuthService implements OnModuleInit
 		});
 	}
 
+	// A row survives until every token signed for this session has expired.
+	async revoke(token?: string) {
+		if (!token) return;
+		let claims: { sid?: string; exp: number };
+		try {
+			claims = await this.jwtService.verifyAsync(token, { algorithms: ['HS256'], ignoreExpiration: true });
+		} catch { return; }
+		if (!claims.sid) return;
+		await this.prisma.sessionRotation.upsert({
+			where: { id: claims.sid },
+			create: { id: claims.sid, generation: -1, expiresAt: new Date(claims.exp * 1000) },
+			update: { generation: -1 },
+		});
+	}
+
+	async extend(user: AuthenticatedUser, ttl: number) {
+		if (!user.rotation || !user.sessionExpiresAt || user.rotation.generation >= 10) {
+			throw new ForbiddenException();
+		}
+		const { sid, generation, sessionVersion } = user.rotation;
+		const now = Date.now();
+		if (now >= user.sessionExpiresAt) throw new UnauthorizedException();
+		const exp = Math.floor(now / 1000) + ttl;
+		const token = await this.jwtService.signAsync(
+			{ iat: Math.floor(now / 1000), sub: user.id, sid, generation: generation + 1, sessionVersion },
+			{ expiresIn: ttl },
+		);
+		// Serialize against simultaneous renewal and logout, including the first rotation.
+		await this.prisma.$transaction(async tx => {
+			if (generation === 0) {
+				await tx.sessionRotation.createMany({
+					data: [{ id: sid, generation, expiresAt: new Date(user.sessionExpiresAt!) }],
+					skipDuplicates: true,
+				});
+			}
+			const changed = await tx.sessionRotation.updateMany({
+				where: { id: sid, generation, expiresAt: { gt: new Date() } },
+				data: { generation: generation + 1, expiresAt: new Date(exp * 1000) },
+			});
+			if (!changed.count || Date.now() >= user.sessionExpiresAt!) throw new UnauthorizedException();
+		});
+		return token;
+	}
+
 	async login(email: string, password: string)
 	{
 		const { sessionVersion, ...user } = await this.validateCredentials(email, password);
 
+		await this.prisma.sessionRotation.deleteMany({ where: { expiresAt: { lte: new Date() } } });
 		const token = await this.jwtService.signAsync({
-			sub: String(user.id),
+			sub: String(user.id), sid: randomUUID(),
 			sessionVersion,
 		});
 
