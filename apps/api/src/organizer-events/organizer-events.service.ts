@@ -243,10 +243,13 @@ export class OrganizerEventsService {
     return this.withCategoryIds(event);
   }
 
-  async update(userId: string, id: string, dto: UpdateOrganizerEventDto) {
+  async update(userId: string, id: string, dto: UpdateOrganizerEventDto, version?: string) {
     const event = await this.findOne(userId, id);
+    if (version !== undefined && version !== JSON.stringify(event.updatedAt.toISOString())) {
+      throw new ConflictException('Event changed. Reload before saving.');
+    }
     if (event.status === EventStatus.PUBLISHED) {
-      return this.updatePublished(userId, id, dto);
+      return this.updatePublished(userId, id, dto, version);
     }
 
     if (event.status !== EventStatus.DRAFT) {
@@ -346,6 +349,7 @@ export class OrganizerEventsService {
     userId: string,
     id: string,
     dto: UpdateOrganizerEventDto,
+    version?: string,
   ) {
     const { saved, recipients, changes, previousImage, deliveries } = await this.prisma.$transaction(
       async (tx) => {
@@ -356,7 +360,8 @@ export class OrganizerEventsService {
           include: { categories: { select: { categoryId: true } } },
         });
         if (!row) throw new NotFoundException('Event not found');
-        if (row.status !== EventStatus.PUBLISHED || row.removedAt) {
+        if (row.status !== EventStatus.PUBLISHED || row.removedAt ||
+            (version !== undefined && version !== JSON.stringify(row.updatedAt.toISOString()))) {
           throw new ConflictException(
             'Event changed; reload it before saving again',
           );

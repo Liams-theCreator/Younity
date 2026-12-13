@@ -1,5 +1,5 @@
 import { bannerUploadRequest, hasBannerSignature, validBannerSelection } from './bannerUpload'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import PreferenceIcon from '../components/PreferenceIcon'
@@ -54,9 +54,15 @@ function Editor({
   initial?: EventDraft
   reload?: () => void
 }) {
-  const { requestProtected } = useAuth()
+  const { requestProtected, user, recovery } = useAuth()
+  const owner = user?.id
+  const [edit] = useState(() => {
+    const pending = owner && recovery?.read(owner)
+    return pending && pending.event === initial?.id ? pending : undefined
+  })
+  const conflict = edit && (edit.uncertain || edit.version !== initial?.updatedAt)
   const [values, setValues] = useState<EventValues>(() =>
-    initial
+    edit ? edit.values : initial
       ? { ...initial.values, categoryIds: [...initial.values.categoryIds] }
       : { ...emptyEvent, categoryIds: [], registrationMode: service.registrationMode ?? '' },
   )
@@ -77,12 +83,26 @@ function Editor({
       : undefined,
   )
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null)
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(
+    edit ? { error: Boolean(conflict), text: conflict
+      ? 'The saved event changed or a save was interrupted. Copy your edits before reloading the saved version.'
+      : 'Your unsaved changes were restored. Review them before saving.' } : null,
+  )
   const [pending, setPending] = useState<'draft' | 'publish' | null>(null)
-  const [locked, setLocked] = useState(false)
+  const [locked, setLocked] = useState(Boolean(conflict))
   const [denied, setDenied] = useState<EventUiError | null>(null)
   const [publication, setPublication] = useState<{ message: string; eventId?: string } | null>(null)
-  const [dirty, setDirty] = useState(false)
+  const [dirty, setDirty] = useState(Boolean(edit))
+  useLayoutEffect(() => {
+    if (edit) recovery?.clear()
+  }, [edit, recovery])
+  useLayoutEffect(() => {
+    if (!owner || !dirty || publication || denied) return
+    return recovery?.track({
+      owner, event: id, version: savedDraft?.updatedAt, values,
+      uncertain: locked || pending !== null,
+    })
+  }, [owner, dirty, publication, denied, recovery, id, savedDraft, values, locked, pending])
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [schedulePending, setSchedulePending] = useState(false)
   const [resetNonce, setResetNonce] = useState(0)
@@ -183,7 +203,7 @@ function Editor({
         ...(id ? { id } : {}),
         values: { ...values, categoryIds: [...values.categoryIds] },
       }
-      const context = { request: requestProtected, signal: controller.signal }
+      const context = { request: requestProtected, signal: controller.signal, version: savedDraft?.updatedAt }
       if (intent === 'draft') {
         const saved = published
           ? await service.savePublished!({ values: input.values, previous: savedDraft! }, context)
@@ -1035,9 +1055,10 @@ function SavedEditor({ id, service }: { id: string; service: EventServices }) {
 }
 export default function EventCreationPage({ service }: { service: EventServices }) {
   const { eventId } = useParams()
+  const { user } = useAuth()
   return eventId ? (
-    <SavedEditor key={eventId} id={eventId} service={service} />
+    <SavedEditor key={JSON.stringify([user?.id, eventId])} id={eventId} service={service} />
   ) : (
-    <Editor service={service} />
+    <Editor key={user?.id} service={service} />
   )
 }

@@ -96,6 +96,7 @@ describe('OrganizerEventsController', () => {
       user!.id,
       eventId,
       expect.objectContaining({ title: 'Updated' }),
+      undefined,
     );
   });
 
@@ -268,6 +269,7 @@ describe('OrganizerEventsController', () => {
       user!.id,
       eventId,
       expect.objectContaining({ location: null }),
+      undefined,
     );
   });
 

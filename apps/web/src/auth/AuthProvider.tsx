@@ -14,6 +14,8 @@ import {
 } from './model'
 import { getSession, login, logout, readForbiddenCode } from './service'
 import { getAuthDestination } from './getAuthDestination'
+import { DraftRecovery } from './draftRecovery'
+import SessionWarning from './SessionWarning'
 import { apiRequest } from '../api/client'
 
 const loadingState: AuthState = {
@@ -35,6 +37,8 @@ export default function AuthProvider({
 }) {
   const [state, setState] = useState<AuthState>(loadingState)
 
+  const [recovery] = useState(() => new DraftRecovery())
+  const channel = useRef<BroadcastChannel | null>(null)
   const requestId = useRef(0)
   const hadSession = useRef(false)
   const pendingLogin = useRef<Promise<SessionUser> | null>(null)
@@ -47,7 +51,10 @@ export default function AuthProvider({
       (user) => {
         if (currentRequest !== requestId.current) return
 
-        if (user !== null) hadSession.current = true
+        if (user !== null) {
+          recovery.restrictTo(user.id)
+          hadSession.current = true
+        } else if (hadSession.current) recovery.expire()
         setState(
           user === null
             ? hadSession.current ? { ...anonymousState, reason: 'expired' } : anonymousState
@@ -65,6 +72,7 @@ export default function AuthProvider({
           cause instanceof LoginError &&
           (cause.code === 'EMAIL_NOT_VERIFIED' || cause.code === 'ACCOUNT_SUSPENDED')
         ) {
+          recovery.clear()
           hadSession.current = false
           setState({
             status: 'anonymous',
@@ -75,6 +83,7 @@ export default function AuthProvider({
           return
         }
 
+        recovery.expire()
         setState({
           status: 'error',
           user: null,
@@ -83,7 +92,7 @@ export default function AuthProvider({
         })
       },
     )
-  }, [])
+  }, [recovery])
 
   const refreshSession = useCallback(
     async (options?: { background?: boolean }) => {
@@ -110,6 +119,8 @@ export default function AuthProvider({
 
       if (currentRequest !== requestId.current) return
 
+      recovery.restrictTo(user.id)
+      channel.current?.postMessage('login')
       hadSession.current = true
       setState({
         status: 'authenticated',
@@ -121,7 +132,7 @@ export default function AuthProvider({
         pendingLogin.current = null
       }
     }
-  }, [])
+  }, [recovery])
 
   const signOut = useCallback((): Promise<void> => {
     if (pendingLogout.current) {
@@ -129,6 +140,7 @@ export default function AuthProvider({
     }
 
     const currentRequest = ++requestId.current
+    recovery.clear()
     const loginToFinish = pendingLogin.current
 
     setState(loadingState)
@@ -141,6 +153,7 @@ export default function AuthProvider({
         }
 
         await logout()
+        channel.current?.postMessage('logout')
 
         if (currentRequest === requestId.current) {
           hadSession.current = false
@@ -170,7 +183,7 @@ export default function AuthProvider({
     pendingLogout.current = operation
 
     return operation
-  }, [])
+  }, [recovery])
 
   const requestProtected = useCallback(
     async (
@@ -195,6 +208,8 @@ export default function AuthProvider({
         !pendingLogout.current
       ) {
         requestId.current += 1
+        if (suspended) recovery.clear()
+        else recovery.expire()
         hadSession.current = !suspended
 
         setState({
@@ -207,16 +222,39 @@ export default function AuthProvider({
 
       return response
     },
-    [],
+    [recovery],
   )
 
   useEffect(() => {
     void loadSession()
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel.current = new BroadcastChannel('younity-session')
+      channel.current.onmessage = ({ data }) => {
+        if (data === 'logout') {
+          recovery.clear()
+          hadSession.current = false
+        }
+        void refreshSession({ background: true })
+      }
+    }
 
     return () => {
+      channel.current?.close()
+      recovery.clear()
       requestId.current += 1
     }
-  }, [loadSession])
+  }, [loadSession, recovery, refreshSession])
+
+  const check = useCallback(() => refreshSession({ background: true }), [refreshSession])
+  async function extend() {
+    if (!state.user || pendingLogout.current) return
+    const result = await apiRequest('/api/auth/extend', {
+      method: 'POST', headers: { 'X-Session-User': String(state.user.id) },
+    })
+    if (result.ok) channel.current?.postMessage('extended')
+    else if (result.status !== 401 && result.status !== 403) throw new Error()
+    await check()
+  }
 
   const destination =
     state.status === 'authenticated'
@@ -227,6 +265,7 @@ export default function AuthProvider({
     <AuthContext.Provider
       value={{
         ...state,
+        recovery,
         destination,
         refreshSession,
         signIn,
@@ -235,6 +274,8 @@ export default function AuthProvider({
       }}
     >
       {children}
+      {state.user?.timing && <SessionWarning key={state.user.timing.deadline}
+        timing={state.user.timing} extend={extend} check={check} />}
     </AuthContext.Provider>
   )
 }

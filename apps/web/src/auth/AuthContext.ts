@@ -1,3 +1,4 @@
+import type { DraftRecovery } from './draftRecovery'
 import { createContext } from 'react'
 import type { LoginCredentials, SessionUser } from './model'
 import type { AuthDestination } from './getAuthDestination'
@@ -27,6 +28,7 @@ export type AuthState =
     }
 
 type AuthContextValue = AuthState & {
+  recovery?: DraftRecovery
   destination: AuthDestination | null
   refreshSession: (options?: { background?: boolean }) => Promise<void>
   signIn: (credentials: LoginCredentials) => Promise<void>
