@@ -1,16 +1,18 @@
-# Improve accessibility, secure session renewal and recover organizer drafts
+# fix: improve accessibility, session security and organizer draft recovery
 
-Related issues [#45](https://github.com/Liams-theCreator/Younity/issues/45) and [#46](https://github.com/Liams-theCreator/Younity/issues/46) remain open. Review against d1df8b1. Phase 5 validated 01ab944 and adds documentation only. See the [operational report](evidence/qa-01ab944/README.md) and [Phase 4 security review](evidence/qa-a5bfd75/README.md).
+Related issues [#45](https://github.com/Liams-theCreator/Younity/issues/45) and [#46](https://github.com/Liams-theCreator/Younity/issues/46) remain open. Publication for team review was authorized. Manual acceptance, merge and deployment remain outstanding. **This change is not production-ready.**
 
-## Changes
+Incorrect page titles and low contrast hindered navigation. Reset forms retained stale state, session expiry interrupted editing, and socket authorization could outlive the original login. See the [operational report](evidence/qa-01ab944/README.md) and [Phase 4 security review](evidence/qa-a5bfd75/README.md).
 
-- Correct recovery and admin titles, admin brand naming, inline link differentiation and password guidance contrast. Share the symbol font face.
+## Implementation
+
+- **Frontend** — Correct recovery and admin titles, admin brand naming, inline link differentiation and password guidance contrast. Share the symbol font face.
 - Remount the recovery form when its fragment changes. Clear stale fields and errors, isolate old responses and keep token consumption on the server.
-- Warn 30 seconds before session expiry. Provide a keyboard action, dismissal and reminder. Coordinate login, extension and logout across tabs. Recheck the session on back-forward cache restoration.
-- Recover unsaved edits after same-owner reauthentication. Check event ownership and version for edits and publication. Reject stale versions with 409. Never replay an uncertain save automatically.
+- **Authentication** — Warn 30 seconds before session expiry. Provide a keyboard action, dismissal and reminder. Coordinate login, extension and logout across tabs. Recheck the session on back-forward cache restoration.
+- **Organizer** — Recover unsaved edits after same-owner reauthentication. Check event ownership and version for edits and publication. Reject stale versions with 409. Never replay an uncertain save automatically.
 - Add regression probes, live socket coverage and historical evidence. No new production dependency or external integration.
 
-## Security and architecture
+## Backend and realtime authorization
 
 An authenticated probe returns remaining time and renewal count. POST renewal checks the frontend Origin, expected user, account eligibility, session version and unexpired generation. A shared user-row lock and atomic generation update protect against stale authorization and competing renewals. The browser uses Web Locks where supported, broadcasts change events and re-reads the session. The API remains authoritative. Cookies stay HttpOnly, Secure and SameSite=Lax. No refresh token or draft is written to browser storage.
 
@@ -23,7 +25,7 @@ Pending edits live in one tab for up to 15 minutes after expiry. Logout and acco
 ## Regression results
 
 - Production builds, type compilation, lint, Prisma validation and schema diff passed. API passed 339 unit and 278 integration tests. Web passed 611 default cases and all nine separately gated live cases. The isolated admin dependency passed 32 tests. Eleven startup unit tests passed.
-- PostgreSQL 17.12 passed clean installation, populated upgrade, failed migration repair, persistence across restart and credential-invalidating rollback. Both Compose configurations validated. Docker runtime checks remain blocked by socket permissions.
+- PostgreSQL 17.12 passed clean installation, populated upgrade, failed migration repair, persistence across restart and credential-invalidating rollback. Both Compose configurations validated. [GitHub startup smoke test](https://github.com/Liams-theCreator/Younity/actions/runs/49137297962/job/151153925770) passed on 180f182 with Docker, HTTPS, auth journeys and migration status. Full runtime verification remains outstanding, including volume recreation, proxy recovery and graceful shutdown.
 - Chrome 159, Firefox 162 and Edge 159 each passed 18 business journeys, 18 focused route and width scans and timed recovery. CI's Playwright 1.62.0 diagnostic audits passed. An additional Chrome audit with 1.66.0 failed on a cancelled favicon GET. All 15 destination icons decoded in navigation controls. No diagnostic filter changed.
 - The 40-second tests used isolated settings. Earlier [ten-extension runs](evidence/qa-a5bfd75/extensions.txt) passed on all products. No human accessibility or external integration sign-off. Caddy logged cancelled reads. The pg deprecation and Vite chunk advisory remain.
 
@@ -42,10 +44,10 @@ Pending edits live in one tab for up to 15 minutes after expiry. Logout and acco
 
 ## Reviewer checklist and approvals
 
+- [ ] Navigate recovery links with Back and Forward, inspect titles and focus, then race renewal in two tabs. Log out and check that no protected notifications arrive.
+- [ ] Expire a session mid-edit. Restore as the same owner, repeat with another account and verify isolation. Change the event elsewhere and confirm stale save and publication fail.
 - [ ] Security reviews cumulative lifetime, reactivation and distributed guarantees. The unchanged 1,800-second interval and ten explicit renewals allow up to 5.5 hours per chain.
 - [ ] Product and privacy approve pending-edit retention, shared-device behavior and communication of loss scenarios.
 - [ ] Product approves removal or supplies newsletter ownership, consent, unsubscribe, failure handling and official Instagram, X and LinkedIn URLs. Current actions remain inert. See [decision options](phase-5-decisions.md).
 - [ ] Perform the [human checklist](evidence/qa-01ab944/human-checklist.md), including keyboard focus, NVDA, VoiceOver, timing, validation, reflow and contrast. Verify sleep and resume, interrupted saves, physical camera, audio and approved mail delivery separately.
 - [ ] Review browser cancellations and check proxy failure, reconnection and graceful shutdown under representative load. Local Caddy shutdown succeeded. Prior Vite shutdown delays remain a staging check.
-
-This draft requests review only. It does not authorize merge, deployment or issue closure.
