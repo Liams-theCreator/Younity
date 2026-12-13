@@ -52,7 +52,9 @@ All five members contributed development work. The table records responsibilitie
 
 ## Project Management
 
-The team used Trello backlog/sprint cards and GitHub issues for task ownership and acceptance criteria, feature branches and pull requests for integration, and Discord for coordination. API contracts and cross-role acceptance tests supported frontend/backend integration. Historical handoffs retain decisions and ownership. Meeting frequency requires team confirmation. [Historical records](docs/archive/README.md)
+We split the backlog into sprint cards in Trello. Each card identified an owner, dependencies and acceptance checks. The Product Owner set priorities, the Project Manager coordinated handoffs, and the Technical Lead guided API decisions. The team used Discord to discuss blockers and agree on shared behavior before changing the frontend and API.
+
+Feature branches and pull requests kept changes reviewable. GitHub issues tracked final checks across roles, including booking a seat as a student and validating the ticket as an organizer. See the [handoff records](docs/archive/README.md) and [release checklist](https://github.com/Liams-theCreator/Younity/issues/94).
 
 ## Technical Stack
 
@@ -76,7 +78,7 @@ Malformed JSON uses the standard bad-request fields `statusCode` (400), `error` 
 
 ## Database Schema
 
-The Prisma schema and committed migrations define the database. IDs use UUIDs, dates use timestamps, lifecycle states use enums, and relations enforce ownership. Users own organizations and student profiles. Organizations have applications and events. Events link to categories and registrations. A registration joins a student and event and can have one attendance record. Notifications belong to users. Additional tables store avatars, friendships, proof documents, image metadata and API keys. [Schema](apps/api/prisma/schema.prisma) · [Database background](docs/database-foundation.md)
+The Prisma schema and committed migrations define the database. IDs use UUIDs, dates use timestamps, lifecycle states use enums, and relations enforce ownership. Users own organizations and student profiles. Organizations have applications and events. Events link to categories and registrations. A registration joins a student and event and can have one attendance record. Notifications belong to users. The [Prisma schema](apps/api/prisma/schema.prisma) defines the fields and constraints. For example, `Event.startDate` is a timestamp and `capacity` is a nullable integer. A friendship stays pending until `acceptedAt` receives a timestamp. Each attendance record stores `checkedInAt` with a time zone. Organizer API keys are identified by a unique 64-character hash. [Database background](docs/database-foundation.md)
 
 | Relation | Cardinality and purpose |
 | --- | --- |
@@ -99,31 +101,31 @@ The Prisma schema and committed migrations define the database. IDs use UUIDs, d
 | Reservations and admission | Capacity/deadline checks, cancellation, PDF tickets, online joining, QR check-in and saved attendance | Aadel, Abdellah, Oussama, Smail |
 | Administration | Organization decisions, proof review, event removal and user/role management | Said, Oussama, Smail, Abdellah |
 | Student social features | Profiles, avatars, friend requests, acceptance and presence | Oussama |
-| Notifications | Persistent inbox, read/unseen state, lifecycle delivery and real-time refresh | Said |
+| Notifications | Persistent inbox, unread counts, event updates, friend requests and acceptance alerts | Said, Smail |
 | File management | Event covers and organizer proof upload, replacement and deletion | Oussama |
 | Public API | Five organizer-draft operations with API keys, rate limits and Swagger | Abdellah |
 | Monitoring | Metrics, dashboards, database monitoring and email alerts | Abdellah |
 
 ## Modules
 
-The subject requires at least 14 points. Major modules are worth 2 and minor modules 1. The implemented candidate modules total 19 points, subject to complete demonstration and evaluator acceptance. The evaluation guide maps each requirement to code, owners, demonstrations and remaining evidence. Accessibility is tracked separately because its audit contains an unresolved conformance limitation. [Subject mapping](docs/evaluation.md) · [Subject v21.2](docs/resources/ft-transcendence-v21.2.pdf)
+The [subject](docs/resources/ft-transcendence-v21.2.pdf) requires 14 validated points. Six major modules at two points each and seven minor modules at one point each give **19 candidate points**. Up to five extra points count only after the mandatory requirements pass. Accessibility is tracked separately and excluded from this total. See the [demonstration guide](docs/evaluation.md).
 
-| Candidate module | Points | Contributors |
-| --- | --- | --- |
-| Frontend and backend frameworks | 2 | All |
-| Real-time WebSocket features | 2 | Said |
-| API-key protected public API | 2 | Abdellah |
-| ORM | 1 | All backend contributors |
-| Lifecycle notification system | 1 | Said, integration contributors |
-| Reusable design system | 1 | Oussama, Smail, Said |
-| Advanced search | 1 | Said, Smail |
-| File upload and management | 1 | Oussama |
-| Two additional browsers | 1 | Smail |
-| Standard user management | 2 | Oussama, authentication contributors |
-| Advanced permissions | 2 | Oussama, authorization contributors |
-| User activity analytics | 1 | Oussama, Smail |
-| Prometheus and Grafana monitoring | 2 | Abdellah |
-| **Candidate total** | **19** | |
+| Candidate module | Points | Contributors | Purpose and implementation |
+| --- | ---: | --- | --- |
+| Frontend and backend frameworks | 2 | All | React handles role-specific screens while NestJS guards and validates shared API operations. |
+| Real-time WebSocket features | 2 | Said | Socket.IO delivers inbox changes to the intended user without a page refresh. |
+| API-key protected public API | 2 | Abdellah | Organizers can automate draft management through five rate-limited endpoints without granting publishing access. |
+| ORM | 1 | All backend contributors | Prisma migrations keep PostgreSQL constraints and typed application queries in sync. |
+| Lifecycle notification system | 1 | Said, Smail | The inbox preserves booking, event and friendship updates for users who were offline. |
+| Reusable design system | 1 | Oussama, Smail, Said | Shared form controls, icons, color tokens and CSS modules keep registration and dashboards consistent. |
+| Advanced search | 1 | Said, Smail | Students can combine filters, sort upcoming events and page through results without losing their search. |
+| File upload and management | 1 | Oussama | Organizers can preview and replace files while access checks protect private application proofs. |
+| Two additional browsers | 1 | Smail | Chrome, Firefox and Edge journeys check that browser differences do not interrupt registration, booking or ticket downloads. |
+| Standard user management | 2 | Oussama, authentication contributors | Profiles, avatars, friendships and presence help students recognize and connect with classmates. |
+| Advanced permissions | 2 | Oussama, authorization contributors | Role guards and ownership checks separate student bookings, organizer tools and administrative review. |
+| User activity analytics | 1 | Oussama, Smail | Booking totals, utilization and recent activity help organizers track demand and cancellations. |
+| Prometheus and Grafana monitoring | 2 | Abdellah | Prometheus scrapes API and database metrics. Grafana displays them and Alertmanager reports outages and recovery. |
+| **Candidate total** | **19** | | |
 
 ## Individual Contributions
 
@@ -133,7 +135,7 @@ The subject requires at least 14 points. Major modules are worth 2 and minor mod
 - **Oussama** implemented registration, organizer and admin interfaces, student social features, file management and shared UI improvements. Validation, upload authorization, integration tests and responsive controls support those flows.
 - **Said** established authentication and runtime foundations, organizer review decisions, discovery and moderation services, notifications and real-time delivery. Decision revision checks, ownership checks and per-user socket rooms protect concurrent and private operations.
 
-These summaries follow merged pull-request authorship and handoff records. Each member should review their attribution before the defense. [Merged pull requests](https://github.com/Liams-theCreator/Younity/pulls?q=is%3Apr+is%3Amerged)
+These summaries follow merged pull-request authorship and handoff records. [Merged pull requests](https://github.com/Liams-theCreator/Younity/pulls?q=is%3Apr+is%3Amerged)
 
 ## Resources
 

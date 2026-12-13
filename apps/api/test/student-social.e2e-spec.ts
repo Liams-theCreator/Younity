@@ -133,6 +133,22 @@ describe('Student avatar and friend APIs', () => {
     await send(alice, bob).expect(201);
   });
 
+  it('keeps acceptance retryable if its notification cannot be saved', async () => {
+    const { body } = await send(alice, bob).expect(201);
+    const create = vi.spyOn(app.get(NotificationsService), 'create')
+      .mockRejectedValueOnce(new Error('Notification persistence failure'));
+    const publish = vi.spyOn(app.get(NotificationDeliveryService), 'publish');
+    try {
+      await accept(bob, body.id).expect(500);
+      expect(publish).not.toHaveBeenCalled();
+      expect(await prisma.notification.count({ where: { userId: alice.id } })).toBe(0);
+    } finally {
+      create.mockRestore();
+      publish.mockRestore();
+    }
+    await accept(bob, body.id).expect(204);
+  });
+
   it('searches by display name, protects user fields, and rejects anonymous and suspended access', async () => {
     await http().get(`${base}/search?q=Alice`).expect(401);
     const result = await http()
@@ -174,7 +190,19 @@ describe('Student avatar and friend APIs', () => {
     expect(incoming.body).toEqual([
       expect.objectContaining({ state: 'incoming', requestId: id }),
     ]);
-    await accept(recipient, id).expect(204);
+    const deliveries: { userId: string; notificationId: string }[] = [];
+    const unsubscribe = app.get(NotificationDeliveryService).subscribe(item => deliveries.push(item));
+    try {
+      const responses = await Promise.all([accept(recipient, id), accept(recipient, id)]);
+      expect(responses.map(response => response.status).sort((a, b) => a - b)).toEqual([204, 404]);
+      const saved = await prisma.notification.findMany({
+        where: { type: 'FRIEND_REQUEST_ACCEPTED', userId: { in: [sender.id, recipient.id, outsider.id] } },
+      });
+      expect(saved).toEqual([expect.objectContaining({ userId: sender.id, isRead: false })]);
+      expect(deliveries).toEqual([{ userId: sender.id, notificationId: saved[0].id }]);
+    } finally {
+      unsubscribe();
+    }
     for (const [viewer, other] of [
       [alice, bob],
       [bob, alice],

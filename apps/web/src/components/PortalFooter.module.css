@@ -40,26 +40,6 @@
   line-height: 1.55;
 }
 
-.subscription {
-  min-width: 0;
-  margin: .875rem 0 0;
-  padding: 0;
-  border: 0;
-}
-.subscriptionControls { display: flex; flex-wrap: wrap; gap: .5rem; }
-.subscription input, .subscription button {
-  min-width: 0;
-  min-height: 44px;
-  padding: .5rem .75rem;
-  border: 1px solid var(--border);
-  border-radius: .5rem;
-  font: inherit;
-  font-size: .875rem;
-}
-.subscription input { flex: 1 1 12rem; background: var(--page); color: var(--muted); }
-.subscription button { background: var(--primary); color: #fff; font-weight: 750; cursor: pointer; }
-.subscription button:hover { background: var(--link); }
-.subscription input::placeholder { color: var(--muted); }
 
 .columns {
   position: relative;
@@ -107,18 +87,3 @@
 .resources a { padding: 0; border: 0; background: transparent; text-align: start; cursor: pointer; }
 .resources a:hover { color: var(--link); text-decoration: underline; text-underline-offset: .2em; }
 .resources a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-.social { display: flex; align-items: center; gap: .875rem; color: #64748b; }
-.social svg { width: 1rem; height: 1rem; }
-.social button {
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  border: 0;
-  border-radius: .5rem;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-.social button:hover { color: var(--link); background: var(--page); }
-.social button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
