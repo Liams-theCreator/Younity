@@ -177,6 +177,36 @@ describe('S3-07 proposed discovery contract', () => {
     expect(bookingCalls()).toHaveLength(0)
   })
 
+  it('labels ended matches, keeps their public links and links to organization history', async () => {
+    const ended = {
+      ...event,
+      startDate: '2026-01-12T10:00:00Z', endDate: '2026-01-12T12:00:00Z',
+      ended: true, availability: 'CLOSED', registrationMode: 'EXTERNAL',
+      registrationDeadline: null, externalRegistrationUrl: null,
+    }
+    request.mockImplementation(async input => {
+      if (input === '/api/auth/me') return Response.json(student())
+      if (input === '/api/categories') return Response.json({ categories: [category] })
+      if (input === '/api/events/event-1') return Response.json({ event: ended })
+      if (input === '/api/organizations/org-1') return Response.json({ organization: event.organization, pastEvents: [ended] })
+      return Response.json({ ...results(1), items: [ended], total: 1 })
+    })
+
+    mount('/events?q=Campus')
+    const link = await screen.findByRole('link', { name: `View event: ${event.title}` })
+    expect(within(link.closest('article')!).getByText('Ended')).toBeVisible()
+    await userEvent.click(link)
+    expect(await screen.findByRole('heading', { name: event.title })).toBeVisible()
+    expect(screen.getByText('Ended')).toBeVisible()
+    expect(screen.getByText('Registration closed')).toBeVisible()
+    expect(screen.queryByRole('link', { name: /open external registration/i })).not.toBeInTheDocument()
+    expect(bookingCalls()).toHaveLength(0)
+
+    await userEvent.click(screen.getByRole('link', { name: event.organization.name }))
+    const history = await screen.findByRole('region', { name: 'Past events' })
+    expect(within(history).getByRole('link', { name: `View event: ${event.title}` })).toHaveAttribute('href', '/events/event-1')
+  })
+
   it('shows closed automatic events with no deadline in the list and detail', async () => {
     const closed = { ...event, registrationDeadline: null, availability: 'CLOSED' }
     request.mockImplementation(async input => {

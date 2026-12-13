@@ -54,7 +54,8 @@ export default function EventDetailPage() {
             <div className={styles.heroContent}>
               <span className={styles.format}><ReferenceIcon name={formats[event.format]} /> {formatLabels[event.format]}</span>
               <h1>{event.title}</h1>
-              <p>Organized by <strong>{event.organization.name}</strong></p>
+              <p>Organized by <Link className={styles.organizerLink} to={`/organizations/${encodeURIComponent(event.organization.id)}`}>{event.organization.name}</Link></p>
+              {event.ended && <span className={styles.format}>Ended</span>}
               {event.categories.length > 0 && (
                 <ul className={styles.categories} aria-label="Event categories">
                   {event.categories.map(category => <li key={category.id}>{category.name}</li>)}
@@ -79,7 +80,7 @@ export default function EventDetailPage() {
                   <div><dt>Registration method</dt><dd>{event.registrationMode === 'AUTOMATIC' ? 'Through Younity' : 'External registration'}</dd></div>
                   {event.registrationDeadline && <div><dt>Registration deadline</dt><dd><time dateTime={event.registrationDeadline}>{eventDate(event.registrationDeadline)}</time></dd></div>}
                 </dl>
-                {event.registrationMode === 'EXTERNAL' ? (
+                {!event.ended && (event.registrationMode === 'EXTERNAL' ? (
                   <div className={styles.registrationAction}>
                     <p>Confirmation and joining instructions are handled by the external organizer. Opening this link does not reserve a place through Younity.</p>
                     <a className={styles.primary} href={event.externalRegistrationUrl!} target="_blank" rel="noopener noreferrer">
@@ -120,7 +121,7 @@ export default function EventDetailPage() {
                     )}
                     {eligible && original && <StudentBooking event={event} onEventRefresh={updated => setRefresh({ source: original, event: updated })} />}
                   </>
-                )}
+                ))}
               </section>
             </aside>
 

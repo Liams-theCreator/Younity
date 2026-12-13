@@ -78,6 +78,7 @@
 .state button { margin-top: 1rem; }
 .information h2, .registrationCard h2, .booking h3 { margin: 0; font-weight: 800; }
 .information h2, .registrationCard h2 { font-size: 1.1875rem; }
+.organizerLink { color: var(--link); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .description { max-width: 68ch; margin: .75rem 0 0; white-space: pre-wrap; color: var(--muted); line-height: 1.75; }
 
 .facts { display: grid; gap: .875rem; margin: 1rem 0 0; }

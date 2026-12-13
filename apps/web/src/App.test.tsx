@@ -130,7 +130,7 @@ describe('S4-05 protected pages', () => {
       format: 'HYBRID', location: 'Campus library', imageUrl: null,
       categories: [{ id: 'design', name: 'Design', slug: 'design' }],
       registrationMode: 'AUTOMATIC', registrationDeadline: '2099-12-11T10:00:00Z',
-      availability: 'OPEN', externalRegistrationUrl: null,
+      ended: false, availability: 'OPEN', externalRegistrationUrl: null,
     }
     let booking: Booking = null
     vi.mocked(apiRequest).mockImplementation(async (input, options) => {

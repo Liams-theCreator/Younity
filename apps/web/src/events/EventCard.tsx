@@ -54,7 +54,7 @@ export default function EventCard({ event }: { event: EventSummary }) {
           <span><ReferenceIcon name={formatIcons[event.format]} />{formatLabels[event.format]}</span>
         </div>
         <div className={styles.cardFooter}>
-          <span className={styles.availability}>{availabilityLabels[event.availability]}</span>
+          <span className={styles.availability}>{event.ended ? 'Ended' : availabilityLabels[event.availability]}</span>
           <Link className={styles.primaryButton} to={`/events/${encodeURIComponent(event.id)}`}>
             View event<span className="sr-only">: {event.title}</span> <ReferenceIcon name="arrow_forward" />
           </Link>

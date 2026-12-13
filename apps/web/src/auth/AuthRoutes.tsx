@@ -21,6 +21,7 @@ import OrganizerDraftPage from '../pages/OrganizerDraftPage'
 import OrganizerApprovalPage from '../pages/OrganizerApprovalPage'
 import EventsPage from '../events/EventsPage'
 import EventDetailPage from '../events/EventDetailPage'
+import OrganizationHistoryPage from '../events/OrganizationHistoryPage'
 import { useAuth } from './useAuth'
 import AdminApplicationsPage from '../admin/AdminApplicationsPage'
 import AdminApplicationDetailPage from '../admin/AdminApplicationDetailPage'
@@ -111,6 +112,7 @@ export default function AuthRoutes({
       />
       <Route path="/events" element={<EventsPage />} />
       <Route path="/events/:eventId" element={<EventDetailPage />} />
+      <Route path="/organizations/:organizationId" element={<OrganizationHistoryPage />} />
       <Route
         path="/organizer/approved"
         element={<OrganizerApprovalPage />}

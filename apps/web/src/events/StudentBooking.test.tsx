@@ -16,7 +16,7 @@ const event: EventDetail = {
   startDate: '2099-01-03T10:00:00Z', endDate: '2099-01-03T12:00:00Z', format: 'ONLINE',
   location: null, imageUrl: null, categories: [{ id: 'category', name: 'AI', slug: 'ai' }],
   registrationMode: 'AUTOMATIC', registrationDeadline: '2099-01-02T10:00:00Z',
-  availability: 'OPEN', externalRegistrationUrl: null,
+  ended: false, availability: 'OPEN', externalRegistrationUrl: null,
 }
 const confirmed = { id: 'booking-1', status: 'CONFIRMED' } as const
 const cancelled = { ...confirmed, status: 'CANCELLED' } as const

@@ -27,6 +27,7 @@ export VERIFICATION_TEST_MAIL_DIR="$tmp/verification-mail"
 mkdir -m 700 "$VERIFICATION_TEST_MAIL_DIR"
 export EMAIL_VERIFICATION_CODE_SECRET="$(openssl rand -hex 32)"
 prefix="younity-compat-$$"
+export COMPAT_DB_CONTAINER="$prefix-db"
 api_pid=
 cleanup() {
   if [[ -n "$api_pid" ]]; then kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true; fi
