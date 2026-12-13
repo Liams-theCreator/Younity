@@ -1,5 +1,9 @@
 # Accessibility audit for issue 45
 
+## Phase 3 · 13 December 2026
+
+**#45 remains open.** Recovery and admin titles, label matching, link cues and password guidance passed focused checks. Chrome 159, Firefox 162 and Edge 159 showed at least 28.596 seconds remaining and supported keyboard renewal and draft restoration. Human keyboard and screen-reader review remains outstanding. See the [8167ce4 report and evidence](evidence/qa-8167ce4/README.md).
+
 ## Target retest, 12 December 2026
 
 **#45 remains open.** On `537d0d99f50596b6d4412bdd648d0832a45975d5`, a 35-second isolated session expired without advance warning in Chrome 159, Firefox 162 and Edge 159. Saving the reopened draft returned 401. Sign-in led to the dashboard. The saved version survived and the edited title was lost. The Compose default on this revision is 1,800 seconds. The historical 900-second figure below belongs to an earlier run.

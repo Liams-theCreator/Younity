@@ -1,0 +1,23 @@
+chrome 159.0.8154.58
+warning ms 29494
+keyboard extension and second tab PASS
+expiry, denied save, reauthentication, restore, explicit save, conflict PASS
+diagnostics [('fetch', 'net::ERR_ABORTED'), ('fetch', 'net::ERR_ABORTED')]
+
+firefox 162.0
+warning ms 29258
+keyboard extension and second tab PASS
+expiry, denied save, reauthentication, restore, explicit save, conflict PASS
+diagnostics []
+
+edge 159.0.4402.55
+warning ms 28596
+keyboard extension and second tab PASS
+expiry, denied save, reauthentication, restore, explicit save, conflict PASS
+diagnostics [('fetch', 'net::ERR_ABORTED')]
+
+edge 155.0.4283.62
+warning ms 28990
+keyboard extension and second tab PASS
+expiry, denied save, reauthentication, restore, explicit save, conflict PASS
+diagnostics [('fetch', 'net::ERR_ABORTED')]

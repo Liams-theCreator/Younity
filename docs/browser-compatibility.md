@@ -1,5 +1,9 @@
 # Browser compatibility
 
+## Phase 3 · 13 December 2026
+
+**#46 remains open.** Chrome 159, Firefox 162 and Edge 159 passed 18 journeys each and the diagnostic audit. Reset history, session recovery and shared font loading passed. An additional Edge 155 run cancelled a favicon request. Footer actions await approved destinations and subscription requirements. Hardware and external checks remain outstanding. See the [8167ce4 report and evidence](evidence/qa-8167ce4/README.md).
+
 ## Target retest, 12 December 2026
 
 **#46 remains open.** All 18 runner stages passed separately on `537d0d99f50596b6d4412bdd648d0832a45975d5` in Google Chrome 159.0.8154.58, Mozilla Firefox 162.0 and Microsoft Edge 159.0.4402.55. A separate rapid admin navigation reproduced a Firefox font exception twice. Waiting for fonts before navigating succeeded. Footer subscription and three social buttons were inert across products.
