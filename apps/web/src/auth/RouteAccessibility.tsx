@@ -15,6 +15,7 @@ const pageNames: Record<string, string> = {
   '/student/bookings': 'My bookings',
   '/events': 'Campus events',
   '/events/:eventId': 'Event details',
+  '/organizations/:organizationId': 'Organization profile',
   '/organizer': 'Organizer dashboard',
   '/organizer/approved': 'Application approved',
   '/organizer/pending': 'Application pending',

@@ -8,6 +8,7 @@ export type EventSummary = {
   organization: { id: string; name: string }
   startDate: string
   endDate: string
+  ended: boolean
   format: EventFormat
   location: string | null
   imageUrl: string | null
@@ -19,6 +20,10 @@ export type EventSummary = {
 export type EventDetail = EventSummary & {
   description: string
   externalRegistrationUrl: string | null
+}
+export type OrganizationHistory = {
+  organization: EventSummary['organization']
+  pastEvents: EventSummary[]
 }
 export type EventResults = {
   items: EventSummary[]
