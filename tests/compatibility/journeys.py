@@ -630,7 +630,7 @@ def run(pw, product):
                 path == "/api/events" and "503" in detail and current.startswith("discovery"))
             cancelled_read = kind == "network" and detail in (
                 "GET net::ERR_ABORTED", "GET NS_BINDING_ABORTED") and re.fullmatch(
-                r"/api/(auth/me|categories|notifications(?:/unread-count)?|events(?:/[^/]+(?:/my-booking)?)?|student/(preferences|profile|bookings|social/(avatar|friends|presence))|organizer-applications/draft|organizer-events(?:/[^/]+)?|organizer/bookings|organizer/dashboard|admin/(applications|events|users)(?:/[^/]+(?:/review)?)?|email-verification/recovery-status)", path)
+                r"/api/(auth/me|categories|notifications(?:/unread-count)?|events(?:/[^/]+(?:/my-booking)?)?|organizations/[^/]+|student/(preferences|profile|bookings|social/(avatar|friends|presence))|organizer-applications/draft|organizer-events(?:/[^/]+)?|organizer/bookings|organizer/dashboard|admin/(applications|events|users)(?:/[^/]+(?:/review)?)?|email-verification/recovery-status)", path)
             cancelled_recovery_read = (
                 kind == "network" and path == "/api/email-verification/recovery-status"
                 and detail in ("POST net::ERR_ABORTED", "POST NS_BINDING_ABORTED")
